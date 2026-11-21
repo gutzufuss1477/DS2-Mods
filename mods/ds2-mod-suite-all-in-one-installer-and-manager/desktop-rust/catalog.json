@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "suiteVersion": "1.16.0",
+  "suiteVersion": "1.16.1",
   "quarantinedBinaries": {
     "58F7007F9C4727D6173D623A5FB5762BF48DC720D88A265F6D88874DBDB93373": "Gloves 1.1.1 (Nexus 349)",
     "C91E7C097AB8C284F8FF951CBC156AA3809371E709479FAECCED75725C3E6914": "APAS (Nexus 280)",

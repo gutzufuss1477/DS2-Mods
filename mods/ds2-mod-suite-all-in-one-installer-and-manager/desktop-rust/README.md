@@ -1,10 +1,13 @@
-# DS2 Mod Suite 1.16.0
+# DS2 Mod Suite 1.16.1
 
 Install, update and configure DS2 mods in one window. All mod files are included.
 
 1. Close Death Stranding 2. Extract the **entire ZIP into a new folder**.
 2. Start `DS2ModManager.exe` from the extracted folder.
 3. Check the detected game folder, choose mods/settings, then **Apply changes**.
+
+Version 1.16.1 checks backed-up mod binaries and the ASI loader against the
+built-in catalog before restoring them. Personal INI values are supported.
 
 Existing installations are detected. Your current INI values, comments and
 personal keys are retained. Do not copy the payload folders into the game by hand.
