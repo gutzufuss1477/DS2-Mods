@@ -19,9 +19,48 @@ bool portablePaths(){
  return true;
 }
 bool ensureCacheDirectory(){
- if(CreateDirectoryW(cacheFolder,nullptr))return true;
+ CreateDirectoryW(cacheFolder,nullptr);
  DWORD attributes=GetFileAttributesW(cacheFolder);
- return attributes!=0xffffffffu&&(attributes&0x10)!=0;
+ return attributes!=0xffffffffu&&(attributes&0x10)!=0&&(attributes&0x400)==0;
+}
+HANDLE createCacheWorkFile(const WCHAR* folder){
+ // CREATE_NEW gives each builder exclusive ownership, including after a crash.
+ constexpr DWORD createNew=1, readWriteDelete=0xc0010000u;
+ constexpr WCHAR hex[]=L"0123456789abcdef";
+ WCHAR name[]=L"atlas-00000000-00.building";
+ DWORD process=GetCurrentProcessId();
+ for(unsigned i=0;i<8;++i)name[6+i]=hex[(process>>(28-4*i))&15];
+ static WCHAR path[2048]; // Cache preparation is serialized by the host.
+ for(unsigned slot=0;slot<256;++slot){
+  name[15]=hex[slot>>4];name[16]=hex[slot&15];
+  if(!pathJoin(path,folder,name))return InvalidHandle;
+  HANDLE file=CreateFileW(path,readWriteDelete,0,nullptr,createNew,0x80,nullptr);
+  if(file!=InvalidHandle)return file;
+  DWORD error=GetLastError();
+  if(error!=80&&error!=183)return InvalidHandle;
+ }
+ return InvalidHandle;
+}
+void discardCacheWorkFile(HANDLE file){
+ // FileDispositionInfo addresses the open file, even if another builder is active.
+ unsigned char remove=1;
+ SetFileInformationByHandle(file,4,&remove,sizeof(remove));
+ CloseHandle(file);
+}
+bool publishCacheWorkFile(HANDLE file,const WCHAR*target,const char*expected){
+ char digest[65];
+ if(!FlushFileBuffers(file)||!hashOpenFile(file,digest)||!sameDigest(digest,expected))return false;
+ // Windows FILE_RENAME_INFO. Keep the verified file open until the rename completes.
+ struct RenameInfo {DWORD flags;HANDLE directory;DWORD bytes;WCHAR name[2048];};
+ static_assert(__builtin_offsetof(RenameInfo,name)==20);
+ static RenameInfo rename; // The host serializes cache preparation.
+ rename.flags=1;rename.directory=nullptr;
+ unsigned length=0;
+ while(length<2048&&target[length]){rename.name[length]=target[length];++length;}
+ if(length==0||length==2048)return false;
+ rename.name[length]=0;
+ rename.bytes=length*sizeof(WCHAR);
+ return SetFileInformationByHandle(file,3,&rename,sizeof(rename))!=0;
 }
 const EmbeddedPayload* validatedEmbedded(const WCHAR*name,const char*expected){
  const auto*p=findEmbeddedPayload(name);
@@ -34,13 +73,12 @@ const EmbeddedPayload* validatedEmbedded(const WCHAR*name,const char*expected){
 bool buildPortableFile(u32 index){
  const auto&spec=PortableFiles[index];auto&f=CacheFiles[index];char hash[65];
  sourcePins[index]=CreateFileW(f.original,0x80000000u,1,nullptr,3,0x80,nullptr);
- if(sourcePins[index]==InvalidHandle||!hashFile(f.original,hash)||!sameDigest(hash,spec.originalHash))return false;
+ if(sourcePins[index]==InvalidHandle||!hashOpenFile(sourcePins[index],hash)||!sameDigest(hash,spec.originalHash))return false;
  cachePins[index]=CreateFileW(f.cache,0x80000000u,1,nullptr,3,0x80,nullptr);
- if(cachePins[index]!=InvalidHandle&&hashFile(f.cache,hash)&&sameDigest(hash,spec.resultHash))return true;
+ if(cachePins[index]!=InvalidHandle&&hashOpenFile(cachePins[index],hash)&&sameDigest(hash,spec.resultHash))return true;
  if(cachePins[index]!=InvalidHandle)CloseHandle(cachePins[index]);cachePins[index]=nullptr;
  // Own temporary file only. Original archives are never opened for writing.
- static WCHAR tmp[2048];if(!pathJoin(tmp,cacheFolder,index?L"links-v1.building":L"geometry-v1.building"))return false;
- HANDLE output=CreateFileW(tmp,0x40000000u,0,nullptr,2,0x80,nullptr);if(output==InvalidHandle)return false;
+ HANDLE output=createCacheWorkFile(cacheFolder);if(output==InvalidHandle)return false;
  u8*block=(u8*)VirtualAlloc(nullptr,1024*1024,0x3000,4);bool ok=block!=nullptr;u64 total=0;
  log("CHIRAL_CACHE_BUILD: reconstructing own cache from unchanged original + embedded assets.");
  for(u32 i=0;i<spec.count&&ok;++i){const auto&s=spec.segments[i];HANDLE input=sourcePins[index];const u8*embedded=nullptr;
@@ -54,11 +92,13 @@ bool buildPortableFile(u32 index){
    if(ok)ok=WriteFile(output,data,chunk,&wrote,nullptr)&&wrote==chunk;
    left-=chunk;total+=chunk;}
  }
- if(ok)ok=total==spec.resultSize&&FlushFileBuffers(output);CloseHandle(output);if(block)VirtualFree(block,0,0x8000);
- if(ok)ok=hashFile(tmp,hash)&&sameDigest(hash,spec.resultHash);
- if(ok)ok=MoveFileExW(tmp,f.cache,1|8)!=0;
- if(!ok){DeleteFileW(tmp);return false;}
- cachePins[index]=CreateFileW(f.cache,0x80000000u,1,nullptr,3,0x80,nullptr);return cachePins[index]!=InvalidHandle;
+ if(block)VirtualFree(block,0,0x8000);
+ if(!ok||total!=spec.resultSize||!publishCacheWorkFile(output,f.cache,spec.resultHash)){
+  discardCacheWorkFile(output);return false;
+ }
+ CloseHandle(output);
+ cachePins[index]=CreateFileW(f.cache,0x80000000u,1,nullptr,3,0x80,nullptr);
+ return cachePins[index]!=InvalidHandle&&hashOpenFile(cachePins[index],hash)&&sameDigest(hash,spec.resultHash);
 }
 void closeCachePins(){for(auto&h:cachePins){if(h&&h!=InvalidHandle)CloseHandle(h);h=nullptr;}
  for(auto&h:sourcePins){if(h&&h!=InvalidHandle)CloseHandle(h);h=nullptr;}}

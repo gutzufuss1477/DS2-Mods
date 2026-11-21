@@ -18,6 +18,7 @@ API HANDLE WINAPI CreateFileW(const WCHAR*,DWORD,DWORD,void*,DWORD,DWORD,HANDLE)
 API BOOL WINAPI ReadFile(HANDLE,void*,DWORD,DWORD*,void*);
 API BOOL WINAPI WriteFile(HANDLE,const void*,DWORD,DWORD*,void*);
 API BOOL WINAPI GetFileSizeEx(HANDLE,long long*);
+API BOOL WINAPI SetFileInformationByHandle(HANDLE,int,void*,DWORD);
 API BOOL WINAPI SetFilePointerEx(HANDLE,long long,long long*,DWORD);
 API BOOL WINAPI FlushFileBuffers(HANDLE);
 API BOOL WINAPI ReadProcessMemory(HANDLE,const void*,void*,SIZE_T,SIZE_T*);

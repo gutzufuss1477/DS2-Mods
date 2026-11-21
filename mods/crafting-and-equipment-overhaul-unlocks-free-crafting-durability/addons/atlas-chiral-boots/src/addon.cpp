@@ -53,17 +53,25 @@ void logValue(const char* label,const char* value){
  for(u32 i=0;value[i]&&n<999;++i)line[n++]=value[i];
  line[n]=0;log(line);
 }
-bool hashFile(const WCHAR*path,char (&digest)[65]){
+bool hashOpenFile(HANDLE f,char (&digest)[65]){
  digest[0]=0;
- HANDLE f=CreateFileW(path,0x80000000u,3,nullptr,3,0x80,nullptr);if(f==InvalidHandle)return false;
- u8* block=(u8*)VirtualAlloc(nullptr,65536,0x3000,4);if(!block){CloseHandle(f);return false;}
+ if(!SetFilePointerEx(f,0,nullptr,0))return false;
+ u8* block=(u8*)VirtualAlloc(nullptr,65536,0x3000,4);if(!block)return false;
  craft::Sha256 hash;DWORD n=0;bool ok=true;
  while(true){if(!ReadFile(f,block,65536,&n,nullptr)){ok=false;break;}if(!n)break;hash.update(block,n);}
- CloseHandle(f);VirtualFree(block,0,0x8000);
+ VirtualFree(block,0,0x8000);
  if(!ok)return false;
  u8 result[32];hash.finish(result);constexpr char hex[]="0123456789abcdef";
  for(u32 i=0;i<32;++i){digest[2*i]=hex[result[i]>>4];digest[2*i+1]=hex[result[i]&15];}
  digest[64]=0;return true;
+}
+bool hashFile(const WCHAR*path,char (&digest)[65]){
+ digest[0]=0;
+ HANDLE file=CreateFileW(path,0x80000000u,3,nullptr,3,0x80,nullptr);
+ if(file==InvalidHandle)return false;
+ bool ok=hashOpenFile(file,digest);
+ CloseHandle(file);
+ return ok;
 }
 bool moduleDigest(HMODULE module,char (&digest)[65]){
  WCHAR path[1024];digest[0]=0;u32 n=GetModuleFileNameW(module,path,1024);

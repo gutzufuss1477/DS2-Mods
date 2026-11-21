@@ -2,9 +2,55 @@
 #include "../src/addon.cpp"
 #include "equipment_type_fixture.hpp"
 API HANDLE WINAPI GetStdHandle(DWORD);
+API BOOL WINAPI RemoveDirectoryW(const WCHAR*);
 namespace {
 u32 tests=0,failures=0;
 void check(bool value){++tests;if(!value)++failures;}
+void checkCacheFiles(){
+ static WCHAR temp[2048],folder[2048],prefix[2048],target[2048],shorter[2048];
+ WCHAR name[]=L"atlas-cache-test-0000000000000000";
+ const u64 id=(u64(GetCurrentProcessId())<<32)^GetTickCount64();
+ for(unsigned i=0;i<16;++i)name[17+i]=L"0123456789abcdef"[(id>>(60-4*i))&15];
+ DWORD len=GetTempPathW(2048,temp);
+ bool created=len&&len<2048&&pathJoin(folder,temp,name)&&CreateDirectoryW(folder,nullptr);
+ check(created);
+ if(!created)return;
+ if(!pathJoin(prefix,folder,L"\\")||!pathJoin(target,prefix,L"geometry-v1.cache")||
+    !pathJoin(shorter,prefix,L"links-v1.cache")){
+  check(false);RemoveDirectoryW(folder);return;
+ }
+ constexpr char abcSHA[]="ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
+ constexpr char emptySHA[]="e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
+ HANDLE old=CreateFileW(target,0x40000000u,0,nullptr,1,0x80,nullptr);
+ check(old!=InvalidHandle);
+ if(old!=InvalidHandle)CloseHandle(old);
+ HANDLE writer=createCacheWorkFile(prefix);
+ check(writer!=InvalidHandle);
+ if(writer!=InvalidHandle){
+  DWORD n=0;char digest[65];
+  check(WriteFile(writer,"abc",3,&n,nullptr)&&n==3);
+  HANDLE other=createCacheWorkFile(prefix);
+  check(other!=InvalidHandle);
+  if(other!=InvalidHandle)discardCacheWorkFile(other);
+  check(!publishCacheWorkFile(writer,target,emptySHA));
+  check(hashFile(target,digest)&&sameDigest(digest,emptySHA));
+  bool published=publishCacheWorkFile(writer,target,abcSHA);
+  check(published);
+  if(published)CloseHandle(writer);else discardCacheWorkFile(writer);
+  check(hashFile(target,digest)&&sameDigest(digest,abcSHA));
+  HANDLE second=createCacheWorkFile(prefix);
+  check(second!=InvalidHandle);
+  if(second!=InvalidHandle){
+   bool saved=publishCacheWorkFile(second,shorter,emptySHA);
+   check(saved);
+   if(saved)CloseHandle(second);else discardCacheWorkFile(second);
+   check(hashFile(shorter,digest)&&sameDigest(digest,emptySHA));
+  }
+ }
+ DeleteFileW(target);
+ DeleteFileW(shorter);
+ check(RemoveDirectoryW(folder)!=0); // Staging files were either renamed or discarded.
+}
 alignas(8)u8 hostResource[0x50],hostRows[3][RowSize],component[0x500],component2[0x500];
 alignas(8)u8 bodyArt[0x100],bodyResource[0x100],bodyControllers[167*0x30],bodyRender[0x80],entity[0x100],parent[0x100];
 u32 bodyNames[167]={};u8 visibleParts[55]={};
@@ -136,6 +182,7 @@ __declspec(noinline) void fakeHostImage(){
 }
 extern "C" void mainCRTStartup(){
  using namespace crafting_addon;
+ checkCacheFiles();
  HostV1 host={sizeof(HostV1),Version,NativeLayout,103,0xB7AE21D89446A581ull,0x4A634CBDCE790267ull};
  AddonV1 callbacks={};callbacks.size=sizeof(callbacks);callbacks.version=Version;
  check(DS2CraftingAddonQueryV1(&host,&callbacks)&&callbacks.worn&&callbacks.hanging&&callbacks.icon&&callbacks.mergeGraph);

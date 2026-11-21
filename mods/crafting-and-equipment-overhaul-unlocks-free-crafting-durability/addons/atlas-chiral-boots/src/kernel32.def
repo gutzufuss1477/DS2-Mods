@@ -14,6 +14,7 @@ EXPORTS
  ReadFile
  WriteFile
  GetFileSizeEx
+ SetFileInformationByHandle
  SetFilePointerEx
  FlushFileBuffers
  ReadProcessMemory
@@ -49,4 +50,5 @@ EXPORTS
 
  MoveFileExW
  CreateDirectoryW
+ RemoveDirectoryW
  GetFileAttributesW
