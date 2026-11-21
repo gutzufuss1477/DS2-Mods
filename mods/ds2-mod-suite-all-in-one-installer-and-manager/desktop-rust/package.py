@@ -1,11 +1,29 @@
 """Create the complete portable release. Never modifies source payloads."""
 import argparse, hashlib, json, tempfile, zipfile
+import os
+import re
+import shutil
+import subprocess
 from pathlib import Path
 
 def digest(p): return hashlib.sha256(p.read_bytes()).hexdigest()
 
 
-def write_variant(out, flavor, version, files, expected):
+def verify_control_flow_guard(path):
+    reader = shutil.which('llvm-readobj')
+    if not reader:
+        reader = Path(os.environ.get('ProgramFiles', 'C:/Program Files')) / 'LLVM/bin/llvm-readobj.exe'
+        if not reader.is_file():
+            raise FileNotFoundError('LLVM llvm-readobj is required to verify the native release files.')
+    result = subprocess.run([reader, '--file-headers', '--coff-load-config', path],
+                            capture_output=True, text=True, check=True)
+    required = ('IMAGE_DLL_CHARACTERISTICS_GUARD_CF (', 'CF_INSTRUMENTED (', 'CF_FUNCTION_TABLE_PRESENT (')
+    count = re.search(r'^\s*GuardCFFunctionCount:\s*(\d+)\s*$', result.stdout, re.MULTILINE)
+    if not all(flag in result.stdout for flag in required) or not count or int(count[1]) == 0:
+        raise ValueError(f'Missing Control Flow Guard instrumentation or target table: {path.name}')
+
+
+def write_variant(out, flavor, version, files, expected, guarded_files=()):
     filename = (f'DS2_Mod_Suite_v{version}.zip' if flavor == 'complete'
                 else f'DS2_Manager_Only_v{version}_diagnostic.zip')
     archive = out / filename
@@ -25,6 +43,8 @@ def write_variant(out, flavor, version, files, expected):
             target = folder / name
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(raw)
+            if name in guarded_files:
+                verify_control_flow_guard(target)
         meta = {'variant': flavor, 'version': version, 'files': manifest}
         (folder / 'manifest.json').write_text(json.dumps(meta, indent=2) + '\n', encoding='utf-8')
         members = sorted([*manifest, 'manifest.json'])
@@ -79,6 +99,7 @@ def main():
     for flavor in (['manager-only','complete'] if args.include_diagnostic else ['complete']):
         files=dict(common)
         expected = {}
+        guarded_files = set()
         if flavor=='complete':
             specs=[data['catalog']['loader']]+[f for m in data['catalog']['mods'] for f in m['files']]
             for f in specs:
@@ -88,8 +109,10 @@ def main():
                 if name in expected and expected[name].lower() != f['sha256'].lower():
                     raise ValueError(f'Conflicting catalog hashes: {name}')
                 expected[name] = f['sha256']
+                if f.get('requireControlFlowGuard'):
+                    guarded_files.add(name)
                 files[name] = args.payload_root / name
-        manifests[flavor] = write_variant(args.out, flavor, version, files, expected)
+        manifests[flavor] = write_variant(args.out, flavor, version, files, expected, guarded_files)
     (args.out/'artifacts.json').write_text(json.dumps(manifests,indent=2)+'\n',encoding='utf-8')
     print(json.dumps(manifests,indent=2))
 if __name__=='__main__':main()

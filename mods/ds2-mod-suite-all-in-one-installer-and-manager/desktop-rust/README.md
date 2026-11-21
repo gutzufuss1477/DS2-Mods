@@ -1,4 +1,4 @@
-# DS2 Mod Suite 1.15.1
+# DS2 Mod Suite 1.15.2-dev.1
 
 Install, update and configure DS2 mods in one window. All mod files are included.
 
@@ -66,6 +66,10 @@ There are no remote payload downloads or changes to antivirus settings.
 
 Use `stage_release.py --help` to stage the 1.14 baseline, Container ASI and
 Nexus archives (files 243, 245, 260, 414 and 429), then `build.ps1 -PayloadRoot <staged-folder> -OutputRoot <fresh-folder>`.
+Lost Cargo and Chiral Bandwidth use the Control Flow Guard builds from the Suite
+and the configuration templates from their standalone archives. To stage freshly
+compiled ASIs, pass their native build output directory with `--native-build-dir`.
+Packaging checks the staged ASIs with LLVM's `llvm-readobj` before writing the release ZIP.
 Rust MSVC, Visual Studio C++ Build Tools, Node/npm and Python are required. Cargo
 and npm lockfiles are checked in. Release builds request administrator access;
 debug/test builds use writable temporary fixtures without elevation.

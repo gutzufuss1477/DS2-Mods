@@ -17,6 +17,8 @@ def main():
     parser.add_argument("--lost-cargo-archive", type=Path, required=True)
     parser.add_argument("--bandwidth-archive", type=Path, required=True)
     parser.add_argument("--gloves-archive", type=Path, required=True)
+    parser.add_argument("--native-build-dir", type=Path,
+                        help="Output of the Suite native build. Defaults to the checked 1.14 baseline for guarded modules.")
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
     archives = {
@@ -31,7 +33,11 @@ def main():
     specs = [(None, catalog["loader"])]
     specs.extend((mod["id"], f) for mod in catalog["mods"] for f in mod["files"])
     for mod, f in specs:
-        if mod in archives:
+        if f.get("requireControlFlowGuard"):
+            source = (args.native_build_dir / mod / f["target"] if args.native_build_dir
+                      else args.baseline / f["payload"])
+            raw = source.read_bytes()
+        elif mod in archives:
             with zipfile.ZipFile(archives[mod]) as archive:
                 names = [n for n in archive.namelist() if Path(n).name == f["target"]]
                 if len(names) != 1:

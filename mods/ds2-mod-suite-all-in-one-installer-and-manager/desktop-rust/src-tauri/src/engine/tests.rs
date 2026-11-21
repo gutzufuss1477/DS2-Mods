@@ -742,6 +742,8 @@ fn published_binaries_upgrade_without_losing_settings_or_originals() {
     )
     .unwrap();
     let cfg = "ds2_lost_cargo_likes_booster.ini";
+    let bandwidth_ini = game.join("ds2_chiral_bandwidth_costs.ini");
+    fs::write(&bandwidth_ini, b"[ChiralBandwidthCosts]\r\nPostbox=13\r\n").unwrap();
     let glove_ini = game.join("ds2_climbing_gloves_range.ini");
     fs::write(&glove_ini, b"[ClimbingGlovesRange]\r\nLevel1RangeMeters=8\r\nLevel2RangeMeters=10\r\n[CombatGloves]\r\nEnableCargoPickup=0\r\n").unwrap();
     fs::write(
@@ -758,6 +760,26 @@ fn published_binaries_upgrade_without_losing_settings_or_originals() {
     let plan = e.preview(view.installed, view.values).unwrap();
     e.apply(&plan.token).unwrap();
     let current = e.inspect(Some(game.clone())).unwrap();
+    assert!(fs::read_to_string(&bandwidth_ini)
+        .unwrap()
+        .contains("Postbox=13"));
+    for id in ["lost-cargo-likes-booster", "chiral-bandwidth-costs"] {
+        let binary = e
+            .data
+            .catalog
+            .mods
+            .iter()
+            .find(|m| m.id == id)
+            .unwrap()
+            .files
+            .iter()
+            .find(|f| f.kind == "binary")
+            .unwrap();
+        assert_eq!(
+            hash_file(&game.join(&binary.target)).unwrap(),
+            binary.sha256
+        );
+    }
     let gloves = e
         .data
         .catalog

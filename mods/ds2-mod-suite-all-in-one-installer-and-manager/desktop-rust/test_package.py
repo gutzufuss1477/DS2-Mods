@@ -9,6 +9,14 @@ from unittest.mock import patch
 from package import write_variant
 
 
+class CatalogProtectionTests(unittest.TestCase):
+    def test_suite_builds_keep_control_flow_guard(self):
+        catalog = json.loads(Path(__file__).with_name('catalog.json').read_text(encoding='utf-8'))
+        guarded = {f['target'] for mod in catalog['mods'] for f in mod['files']
+                   if f.get('requireControlFlowGuard')}
+        self.assertLessEqual({'ds2_chiral_bandwidth_costs.asi', 'ds2_lost_cargo_likes_booster.asi'}, guarded)
+
+
 class PackageIntegrityTests(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory()

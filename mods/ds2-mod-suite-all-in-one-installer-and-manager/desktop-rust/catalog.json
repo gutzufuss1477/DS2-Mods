@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "suiteVersion": "1.15.1",
+  "suiteVersion": "1.15.2-dev.1",
   "quarantinedBinaries": {
     "58F7007F9C4727D6173D623A5FB5762BF48DC720D88A265F6D88874DBDB93373": "Gloves 1.1.1 (Nexus 349)",
     "C91E7C097AB8C284F8FF951CBC156AA3809371E709479FAECCED75725C3E6914": "APAS (Nexus 280)",
@@ -309,10 +309,11 @@
         {
           "payload": "payload/mods/lost-cargo-likes-booster/ds2_lost_cargo_likes_booster.asi",
           "target": "ds2_lost_cargo_likes_booster.asi",
-          "sha256": "AB5771528603819D193748394F7BD90A5EFF6F588E110C9ED91087728E24C71A",
+          "sha256": "1A3024022B7DC7CCD73D0EC0442BE3F8117EB969B0AF63D356226D821E86AB9B",
+          "requireControlFlowGuard": true,
           "kind": "binary",
           "previousHashes": [
-            "1A3024022B7DC7CCD73D0EC0442BE3F8117EB969B0AF63D356226D821E86AB9B"
+            "AB5771528603819D193748394F7BD90A5EFF6F588E110C9ED91087728E24C71A"
           ]
         },
         {
@@ -466,10 +467,11 @@
         {
           "payload": "payload/mods/chiral-bandwidth-costs/ds2_chiral_bandwidth_costs.asi",
           "target": "ds2_chiral_bandwidth_costs.asi",
-          "sha256": "BA49FAEBC661633945A19AFEDFAE0F3D7A88FA62DCA752735692AA3D436DFC2B",
+          "sha256": "28DCE50C4C489F489224946A1951C22916462F3E1F58B6FA2BA581BCFECEDE2E",
+          "requireControlFlowGuard": true,
           "kind": "binary",
           "previousHashes": [
-            "28DCE50C4C489F489224946A1951C22916462F3E1F58B6FA2BA581BCFECEDE2E"
+            "BA49FAEBC661633945A19AFEDFAE0F3D7A88FA62DCA752735692AA3D436DFC2B"
           ]
         },
         {
