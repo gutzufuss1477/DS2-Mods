@@ -12,6 +12,8 @@ def main():
     parser.add_argument("--baseline", type=Path, required=True,
                         help="Suite 1.14 input folder, or extracted DS2-Mod-Suite folder")
     parser.add_argument("--container-asi", type=Path, required=True)
+    parser.add_argument("--atlas-boots-asi", type=Path,
+                        help="Cache-fixed ATLAS Chiral Boots ASI. May be omitted for baselines that already include it.")
     parser.add_argument("--boot-archive", type=Path, required=True)
     parser.add_argument("--remote-archive", type=Path, required=True)
     parser.add_argument("--lost-cargo-archive", type=Path, required=True)
@@ -45,6 +47,8 @@ def main():
                 raw = archive.read(names[0])
         elif mod == "all-containers-small":
             raw = args.container_asi.read_bytes()
+        elif mod == "atlas-chiral-boots" and args.atlas_boots_asi:
+            raw = args.atlas_boots_asi.read_bytes()
         else:
             raw = (args.baseline / f["payload"]).read_bytes()
         if hashlib.sha256(raw).hexdigest().lower() != f["sha256"].lower():

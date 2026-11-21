@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "suiteVersion": "1.15.2-dev.2",
+  "suiteVersion": "1.15.2-dev.3",
   "quarantinedBinaries": {
     "58F7007F9C4727D6173D623A5FB5762BF48DC720D88A265F6D88874DBDB93373": "Gloves 1.1.1 (Nexus 349)",
     "C91E7C097AB8C284F8FF951CBC156AA3809371E709479FAECCED75725C3E6914": "APAS (Nexus 280)",
@@ -917,7 +917,7 @@
     {
       "id": "atlas-chiral-boots",
       "name": "ATLAS Chiral Boots Addon",
-      "version": "1.0.1",
+      "version": "1.0.1+cache.1",
       "category": "Equipment & Progression",
       "categoryDe": "Ausrüstung & Fortschritt",
       "description": "Optional ATLAS Chiral Boots. Requires Crafting Overhaul; selecting this addon also selects the main mod.",
@@ -929,9 +929,10 @@
         {
           "payload": "payload/mods/atlas-chiral-boots/ds2_atlas_chiral_addon.asi",
           "target": "ds2_atlas_chiral_addon.asi",
-          "sha256": "0E80CD46DB1AE2F0A8A853248E3464045A3D70FEAE513F54BFA7394DE8ECCD16",
+          "sha256": "A85230CAEE06E6A3DCF9C36FCA83718F8B97BC030B7743C42952A94B7C4B158B",
           "kind": "binary",
           "previousHashes": [
+            "0E80CD46DB1AE2F0A8A853248E3464045A3D70FEAE513F54BFA7394DE8ECCD16",
             "F2193E540A04E9B30507EE69A325B91FEACDBED97ECC4DD9FA6D70B5FC5B172B"
           ]
         }

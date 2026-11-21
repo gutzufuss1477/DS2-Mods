@@ -1,4 +1,4 @@
-# DS2 Mod Suite 1.15.2-dev.2
+# DS2 Mod Suite 1.15.2-dev.3
 
 Install, update and configure DS2 mods in one window. All mod files are included.
 
@@ -30,6 +30,9 @@ The manager checks the supported game fingerprint before making changes.
 model test. Select the test to choose a boot model. The Chiral Boots addon takes
 priority. **Remote Orders** offers the multilingual overlay and the German/English
 Nexus V4 overlay with adjustable scaling. Select one build per mod.
+
+The bundled ATLAS Chiral Boots update preserves existing cache work files and
+checks the contents of each new cache before replacing the previous copy.
 
 If you use a graphics mod with an additional dxgi.dll, winhttp.dll or d3d12.dll,
 confirm the listed filenames belong to that graphics mod before applying changes.
@@ -68,7 +71,9 @@ mods remain ordinary ASI/DLL/INI files, verified against the compiled catalog.
 There are no remote payload downloads or changes to antivirus settings.
 
 Use `stage_release.py --help` to stage the 1.14 baseline, Container ASI and
-Nexus archives (files 243, 245, 260, 414 and 429), then `build.ps1 -PayloadRoot <staged-folder> -OutputRoot <fresh-folder>`.
+Nexus archives (files 243, 245, 260, 414 and 429). Supply the cache-fixed
+Chiral Boots ASI built by the addon's `build-api.ps1` with `--atlas-boots-asi`.
+Then run `build.ps1 -PayloadRoot <staged-folder> -OutputRoot <fresh-folder>`.
 Lost Cargo and Chiral Bandwidth use the Control Flow Guard builds from the Suite
 and the configuration templates from their standalone archives. To stage freshly
 compiled ASIs, pass their native build output directory with `--native-build-dir`.

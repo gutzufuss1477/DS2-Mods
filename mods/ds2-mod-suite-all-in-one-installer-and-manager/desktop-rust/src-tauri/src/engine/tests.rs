@@ -840,6 +840,7 @@ fn published_binaries_upgrade_without_losing_settings_or_originals() {
         "chiral-bandwidth-costs",
         "remote-orders-scaled",
         "crafting-unlocks",
+        "atlas-chiral-boots",
         "apas-memory-costs",
         "infrastructure-free-mining",
     ];
@@ -894,7 +895,11 @@ fn published_binaries_upgrade_without_losing_settings_or_originals() {
     assert!(fs::read_to_string(&bandwidth_ini)
         .unwrap()
         .contains("Postbox=13"));
-    for id in ["lost-cargo-likes-booster", "chiral-bandwidth-costs"] {
+    for id in [
+        "lost-cargo-likes-booster",
+        "chiral-bandwidth-costs",
+        "atlas-chiral-boots",
+    ] {
         let binary = e
             .data
             .catalog

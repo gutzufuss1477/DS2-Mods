@@ -1,6 +1,6 @@
 [package]
 name = "ds2-mod-suite"
-version = "1.15.2-dev.2"
+version = "1.15.2-dev.3"
 edition = "2021"
 description = "Offline DS2 mod installation and configuration manager"
 authors = ["gutzufuss1477"]
