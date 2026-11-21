@@ -282,6 +282,52 @@ fn dangerous_names_and_paths_are_rejected() {
     safe_name("DS2_APAS.ini").unwrap();
 }
 #[test]
+fn quarantined_old_builds_cannot_enter_or_leave_a_backup() {
+    for id in ["apas-memory-costs", "climbing-power-gloves-range"] {
+        let (_temp, mut e) = fixture();
+        let game = e.game.clone().unwrap();
+        let old = b"harmless historical file fixture";
+        let sha = hash(old);
+        let binary = e
+            .data
+            .catalog
+            .mods
+            .iter_mut()
+            .find(|m| m.id == id)
+            .unwrap()
+            .files
+            .iter_mut()
+            .find(|f| f.kind == "binary")
+            .unwrap();
+        binary.previous_hashes.push(sha.clone());
+        let target = game.join(&binary.target);
+        let new_hash = binary.sha256.clone();
+        fs::write(&target, old).unwrap();
+        e.data
+            .catalog
+            .quarantined_binaries
+            .insert(sha.clone(), id.into());
+        let installed = e.inspect(Some(game.clone())).unwrap();
+        assert!(installed.warnings.iter().any(|w| w.contains(id)));
+        assert!(e
+            .preview(vec![id.into()], installed.values.clone())
+            .is_err());
+        let remove = e.preview(vec![], installed.values.clone()).unwrap();
+        assert!(e.apply(&remove.token).unwrap_err().contains("quarantine"));
+        assert!(!game.join("DS2SuiteBackups").exists());
+        assert_eq!(fs::read(&target).unwrap(), old);
+
+        // A backup created before the release was quarantined is still on disk.
+        e.data.catalog.quarantined_binaries.remove(&sha);
+        let update = e.preview(vec![id.into()], installed.values).unwrap();
+        e.apply(&update.token).unwrap();
+        e.data.catalog.quarantined_binaries.insert(sha, id.into());
+        assert!(e.restore_latest().unwrap_err().contains("quarantine"));
+        assert_eq!(hash_file(&target).unwrap(), new_hash);
+    }
+}
+
+#[test]
 fn apas_update_preserves_all_settings_and_restores_previous_build() {
     let (_temp, mut e) = fixture();
     let m = e
@@ -658,6 +704,7 @@ fn published_binaries_upgrade_without_losing_settings_or_originals() {
         "extended-bt-cord-cutting-range",
     ];
     let installed_mods = [
+        "climbing-power-gloves-range",
         "lost-cargo-likes-booster",
         "chiral-bandwidth-costs",
         "remote-orders-scaled",
@@ -695,6 +742,8 @@ fn published_binaries_upgrade_without_losing_settings_or_originals() {
     )
     .unwrap();
     let cfg = "ds2_lost_cargo_likes_booster.ini";
+    let glove_ini = game.join("ds2_climbing_gloves_range.ini");
+    fs::write(&glove_ini, b"[ClimbingGlovesRange]\r\nLevel1RangeMeters=8\r\nLevel2RangeMeters=10\r\n[CombatGloves]\r\nEnableCargoPickup=0\r\n").unwrap();
     fs::write(
         game.join(cfg),
         "; my profile\r\n[LostCargoLikesBooster]\r\nExtraLikes=12345\r\n",
@@ -709,6 +758,31 @@ fn published_binaries_upgrade_without_losing_settings_or_originals() {
     let plan = e.preview(view.installed, view.values).unwrap();
     e.apply(&plan.token).unwrap();
     let current = e.inspect(Some(game.clone())).unwrap();
+    let gloves = e
+        .data
+        .catalog
+        .mods
+        .iter()
+        .find(|m| m.id == "climbing-power-gloves-range")
+        .unwrap();
+    assert_eq!(
+        hash_file(&game.join(&gloves.files[0].target)).unwrap(),
+        gloves.files[0].sha256
+    );
+    let updated_ini = Ini::parse(&fs::read_to_string(glove_ini).unwrap());
+    for (key, expected) in [
+        ("Level1RangeMeters", "8"),
+        ("Level2RangeMeters", "10"),
+        ("EnableCargoPickup", "0"),
+    ] {
+        let field = e
+            .data
+            .fields
+            .iter()
+            .find(|f| f.mod_id == gloves.id && f.key == key)
+            .unwrap();
+        assert_eq!(updated_ini.get(field).as_deref(), Some(expected));
+    }
     assert!(current.installed.contains(&"all-containers-small".into()));
     assert!(fs::read_to_string(game.join(cfg))
         .unwrap()

@@ -1,8 +1,56 @@
 """Create the complete portable release. Never modifies source payloads."""
-import argparse, hashlib, json, shutil, zipfile
+import argparse, hashlib, json, tempfile, zipfile
 from pathlib import Path
 
 def digest(p): return hashlib.sha256(p.read_bytes()).hexdigest()
+
+
+def write_variant(out, flavor, version, files, expected):
+    filename = (f'DS2_Mod_Suite_v{version}.zip' if flavor == 'complete'
+                else f'DS2_Manager_Only_v{version}_diagnostic.zip')
+    archive = out / filename
+    if archive.exists() or (out / flavor).exists():
+        raise FileExistsError(f'Choose a fresh release destination: {out / flavor}')
+    manifest = {}
+    with tempfile.TemporaryDirectory(dir=out) as scratch:
+        stage = Path(scratch)
+        folder = stage / flavor / 'DS2-Mod-Suite'
+        folder.mkdir(parents=True)
+        for name, source in sorted(files.items()):
+            raw = source.read_bytes()
+            sha = hashlib.sha256(raw).hexdigest()
+            if name in expected and sha != expected[name].lower():
+                raise ValueError(f'Catalog hash mismatch: {name}')
+            manifest[name] = {'sha256': sha, 'bytes': len(raw)}
+            target = folder / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(raw)
+        meta = {'variant': flavor, 'version': version, 'files': manifest}
+        (folder / 'manifest.json').write_text(json.dumps(meta, indent=2) + '\n', encoding='utf-8')
+        members = sorted([*manifest, 'manifest.json'])
+        with zipfile.ZipFile(stage / filename, 'w', compression=zipfile.ZIP_DEFLATED,
+                             compresslevel=9) as packed:
+            for name in members:
+                packed.write(folder / name, 'DS2-Mod-Suite/' + name)
+        with zipfile.ZipFile(stage / filename) as packed:
+            if packed.namelist() != ['DS2-Mod-Suite/' + name for name in members]:
+                raise ValueError('Archived file list mismatch')
+            if json.loads(packed.read('DS2-Mod-Suite/manifest.json')) != meta:
+                raise ValueError('Archived manifest mismatch')
+            for name, record in manifest.items():
+                raw = packed.read('DS2-Mod-Suite/' + name)
+                if hashlib.sha256(raw).hexdigest() != record['sha256']:
+                    raise ValueError(f'Archived file hash mismatch: {name}')
+        (stage / flavor).rename(out / flavor)
+        try:
+            (stage / filename).rename(archive)
+        except OSError:
+            (out / flavor).rename(stage / flavor)
+            raise
+    return {'archive': str(archive), 'sha256': digest(archive), 'bytes': archive.stat().st_size,
+            'exe_sha256': manifest['DS2ModManager.exe']['sha256'], 'file_count': len(manifest) + 1}
+
+
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument('--payload-root',type=Path,required=True)
@@ -30,22 +78,18 @@ def main():
     manifests={}
     for flavor in (['manager-only','complete'] if args.include_diagnostic else ['complete']):
         files=dict(common)
+        expected = {}
         if flavor=='complete':
             specs=[data['catalog']['loader']]+[f for m in data['catalog']['mods'] for f in m['files']]
             for f in specs:
-                src=args.payload_root/f['payload']
-                assert digest(src).lower()==f['sha256'].lower(),f['payload']
-                files[f['payload']]=src
-        folder=args.out/flavor/'DS2-Mod-Suite';folder.mkdir(parents=True,exist_ok=False)
-        for name,src in files.items():
-            dest=folder/name;dest.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(src,dest)
-        manifest={name:{'sha256':digest(src),'bytes':src.stat().st_size} for name,src in sorted(files.items())}
-        (folder/'manifest.json').write_text(json.dumps({'variant':flavor,'version':version,'files':manifest},indent=2)+'\n',encoding='utf-8')
-        archive=args.out/(f'DS2_Mod_Suite_v{version}.zip' if flavor=='complete' else f'DS2_Manager_Only_v{version}_diagnostic.zip')
-        with zipfile.ZipFile(archive,'w',compression=zipfile.ZIP_DEFLATED,compresslevel=9) as z:
-            for path in sorted(folder.rglob('*')):
-                if path.is_file():z.write(path,'DS2-Mod-Suite/'+path.relative_to(folder).as_posix())
-        manifests[flavor]={'archive':str(archive),'sha256':digest(archive),'bytes':archive.stat().st_size,'exe_sha256':digest(args.exe),'file_count':len(manifest)+1}
+                name = f['payload']
+                if f['sha256'].upper() in data['catalog'].get('quarantinedBinaries', {}):
+                    raise ValueError(f'Quarantined catalog binary: {name}')
+                if name in expected and expected[name].lower() != f['sha256'].lower():
+                    raise ValueError(f'Conflicting catalog hashes: {name}')
+                expected[name] = f['sha256']
+                files[name] = args.payload_root / name
+        manifests[flavor] = write_variant(args.out, flavor, version, files, expected)
     (args.out/'artifacts.json').write_text(json.dumps(manifests,indent=2)+'\n',encoding='utf-8')
     print(json.dumps(manifests,indent=2))
 if __name__=='__main__':main()

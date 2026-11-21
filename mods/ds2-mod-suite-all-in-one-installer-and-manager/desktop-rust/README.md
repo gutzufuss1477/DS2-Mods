@@ -1,4 +1,4 @@
-# DS2 Mod Suite 1.15.0
+# DS2 Mod Suite 1.15.1
 
 Install, update and configure DS2 mods in one window. All mod files are included.
 
@@ -42,6 +42,10 @@ options are off by default. Unlocks and other changes saved by the game can pers
 The new APAS lifecycle build has offline validation; a fresh in-game test of that
 exact build is still outstanding.
 
+Climbing and Combat Gloves 1.1.3 share one pickup distance per glove level.
+The manager checks APAS and glove files against the hashes of quarantined
+Nexus releases before copying them into a backup or restoring from a backup.
+
 ## Update, remove and restore
 
 Use the new manager with your existing game folder, review the detected selection
@@ -61,7 +65,7 @@ mods remain ordinary ASI/DLL/INI files, verified against the compiled catalog.
 There are no remote payload downloads or changes to antivirus settings.
 
 Use `stage_release.py --help` to stage the 1.14 baseline, Container ASI and
-Nexus archives (files 243, 245, 260 and 414), then `build.ps1 -PayloadRoot <staged-folder> -OutputRoot <fresh-folder>`.
+Nexus archives (files 243, 245, 260, 414 and 429), then `build.ps1 -PayloadRoot <staged-folder> -OutputRoot <fresh-folder>`.
 Rust MSVC, Visual Studio C++ Build Tools, Node/npm and Python are required. Cargo
 and npm lockfiles are checked in. Release builds request administrator access;
 debug/test builds use writable temporary fixtures without elevation.

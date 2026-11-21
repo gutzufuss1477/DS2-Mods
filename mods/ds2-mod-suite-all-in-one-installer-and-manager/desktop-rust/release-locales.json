@@ -7,7 +7,14 @@
     "Unsupported game build": "Unsupported game build",
     "Save configuration": "Save configuration",
     "Install / update": "Install / update",
-    "Remove known mod binary": "Remove known mod binary"
+    "Remove known mod binary": "Remove known mod binary",
+    "Climbing and Combat Gloves share the same pickup ranges. Defaults are 30 m at level 1 and 50 m at level 2.": "Climbing and Combat Gloves share the same pickup ranges. Defaults are 30 m at level 1 and 50 m at level 2.",
+    "Enables pickup settings for both glove types.": "Enables pickup settings for both glove types.",
+    "Pickup range Lv.1 (m)": "Pickup range Lv.1 (m)",
+    "Pickup range Lv.2 (m)": "Pickup range Lv.2 (m)",
+    "10–100 m. Set this at least as high as level 1.": "10–100 m. Set this at least as high as level 1.",
+    "Applies the same pickup distances to Combat Gloves.": "Applies the same pickup distances to Combat Gloves.",
+    "Cargo pickup for Climbing and Combat Gloves Level 1, accepted range 8-100 m.": "Cargo pickup for Climbing and Combat Gloves Level 1, accepted range 8-100 m."
   },
   "de": {
     "Infrastructure + Free Mining (Beta)": "Infrastruktur + Free Mining (Beta)",
@@ -25,7 +32,14 @@
     "Choose the ATLAS boot model. The Chiral Boots addon overrides this setting.": "Wählt das Modell der ATLAS-Stiefel. Das Chiral-Boots-Addon hat Vorrang.",
     "Resolution-aware overlay with German and English text.": "Overlay mit Auflösungsskalierung und deutschen oder englischen Texten.",
     "Set a cost for each structure. Native keeps the original cost, 0 makes it free. Restart DS2 after editing.": "Kosten je Bauwerk einstellen. Native behält die Spielkosten bei, 0 macht den Bau kostenlos. DS2 nach Änderungen neu starten.",
-    "ATLAS N02 Exoskeleton for Crafting Overhaul. A player reported a crash at the transition after the final Higgs fight while using this addon.": "ATLAS-N02-Exoskelett für Crafting Overhaul. Ein Spieler meldet mit diesem Addon einen Absturz beim Missionswechsel nach dem letzten Higgs-Kampf."
+    "ATLAS N02 Exoskeleton for Crafting Overhaul. A player reported a crash at the transition after the final Higgs fight while using this addon.": "ATLAS-N02-Exoskelett für Crafting Overhaul. Ein Spieler meldet mit diesem Addon einen Absturz beim Missionswechsel nach dem letzten Higgs-Kampf.",
+    "Climbing and Combat Gloves share the same pickup ranges. Defaults are 30 m at level 1 and 50 m at level 2.": "Kletter- und Kampfhandschuhe verwenden dieselben Aufnahmereichweiten. Standard sind 30 m auf Stufe 1 und 50 m auf Stufe 2.",
+    "Enables pickup settings for both glove types.": "Aktiviert die Aufnahmeeinstellungen für beide Handschuhtypen.",
+    "Pickup range Lv.1 (m)": "Aufnahmereichweite Stufe 1 (m)",
+    "Pickup range Lv.2 (m)": "Aufnahmereichweite Stufe 2 (m)",
+    "10–100 m. Set this at least as high as level 1.": "10–100 m. Der Wert muss mindestens so hoch sein wie auf Stufe 1.",
+    "Applies the same pickup distances to Combat Gloves.": "Übernimmt die eingestellten Reichweiten für Kampfhandschuhe.",
+    "Cargo pickup for Climbing and Combat Gloves Level 1, accepted range 8-100 m.": "Aufnahmereichweite für beide Handschuhtypen auf Stufe 1, einstellbar von 8 bis 100 m."
   },
   "fr": {
     "Infrastructure + Free Mining (Beta)": "Infrastructures + extraction gratuite (bêta)",
@@ -43,7 +57,14 @@
     "Choose the ATLAS boot model. The Chiral Boots addon overrides this setting.": "Choisissez le modèle des bottes ATLAS. Le module Chiral Boots est prioritaire.",
     "Resolution-aware overlay with German and English text.": "Affichage adapté à la résolution, en allemand et en anglais.",
     "Set a cost for each structure. Native keeps the original cost, 0 makes it free. Restart DS2 after editing.": "Réglez le coût par structure. Native conserve le coût du jeu, 0 le supprime. Redémarrez DS2.",
-    "ATLAS N02 Exoskeleton for Crafting Overhaul. A player reported a crash at the transition after the final Higgs fight while using this addon.": "Exosquelette N02 pour Crafting Overhaul. Un joueur signale un plantage après le dernier combat contre Higgs."
+    "ATLAS N02 Exoskeleton for Crafting Overhaul. A player reported a crash at the transition after the final Higgs fight while using this addon.": "Exosquelette N02 pour Crafting Overhaul. Un joueur signale un plantage après le dernier combat contre Higgs.",
+    "Climbing and Combat Gloves share the same pickup ranges. Defaults are 30 m at level 1 and 50 m at level 2.": "Les gants d’escalade et de combat ont la même portée de ramassage. Par défaut, elle est de 30 m au niveau 1 et de 50 m au niveau 2.",
+    "Enables pickup settings for both glove types.": "Active les réglages de ramassage des deux types de gants.",
+    "Pickup range Lv.1 (m)": "Portée de ramassage niv. 1 (m)",
+    "Pickup range Lv.2 (m)": "Portée de ramassage niv. 2 (m)",
+    "10–100 m. Set this at least as high as level 1.": "De 10 à 100 m. La valeur doit être au moins égale à celle du niveau 1.",
+    "Applies the same pickup distances to Combat Gloves.": "Applique les mêmes distances de ramassage aux gants de combat.",
+    "Cargo pickup for Climbing and Combat Gloves Level 1, accepted range 8-100 m.": "Portée de ramassage des deux types de gants au niveau 1, de 8 à 100 m."
   },
   "es": {
     "Infrastructure + Free Mining (Beta)": "Infraestructura + extracción gratuita (beta)",
@@ -61,7 +82,14 @@
     "Choose the ATLAS boot model. The Chiral Boots addon overrides this setting.": "Elige el modelo de botas ATLAS. El complemento Chiral Boots tiene prioridad.",
     "Resolution-aware overlay with German and English text.": "Superposición que se adapta a la resolución, con texto en alemán e inglés.",
     "Set a cost for each structure. Native keeps the original cost, 0 makes it free. Restart DS2 after editing.": "Ajusta el coste por estructura. Native conserva el coste del juego y 0 lo elimina. Reinicia DS2.",
-    "ATLAS N02 Exoskeleton for Crafting Overhaul. A player reported a crash at the transition after the final Higgs fight while using this addon.": "Exoesqueleto N02 para Crafting Overhaul. Un jugador informó de un cierre tras la última lucha contra Higgs."
+    "ATLAS N02 Exoskeleton for Crafting Overhaul. A player reported a crash at the transition after the final Higgs fight while using this addon.": "Exoesqueleto N02 para Crafting Overhaul. Un jugador informó de un cierre tras la última lucha contra Higgs.",
+    "Climbing and Combat Gloves share the same pickup ranges. Defaults are 30 m at level 1 and 50 m at level 2.": "Los guantes de escalada y de combate comparten el alcance de recogida. Por defecto es de 30 m en el nivel 1 y de 50 m en el nivel 2.",
+    "Enables pickup settings for both glove types.": "Activa los ajustes de recogida de ambos tipos de guantes.",
+    "Pickup range Lv.1 (m)": "Alcance de recogida niv. 1 (m)",
+    "Pickup range Lv.2 (m)": "Alcance de recogida niv. 2 (m)",
+    "10–100 m. Set this at least as high as level 1.": "De 10 a 100 m. El valor debe ser igual o superior al del nivel 1.",
+    "Applies the same pickup distances to Combat Gloves.": "Aplica los mismos alcances a los guantes de combate.",
+    "Cargo pickup for Climbing and Combat Gloves Level 1, accepted range 8-100 m.": "Alcance de recogida de ambos guantes en el nivel 1, de 8 a 100 m."
   },
   "it": {
     "Infrastructure + Free Mining (Beta)": "Infrastrutture + estrazione gratuita (beta)",
@@ -79,7 +107,14 @@
     "Choose the ATLAS boot model. The Chiral Boots addon overrides this setting.": "Scegli il modello degli stivali ATLAS. Chiral Boots ha la precedenza.",
     "Resolution-aware overlay with German and English text.": "Finestra adattata alla risoluzione, con testo in tedesco e inglese.",
     "Set a cost for each structure. Native keeps the original cost, 0 makes it free. Restart DS2 after editing.": "Imposta il costo per struttura. Native mantiene il costo del gioco, 0 lo azzera. Riavvia DS2.",
-    "ATLAS N02 Exoskeleton for Crafting Overhaul. A player reported a crash at the transition after the final Higgs fight while using this addon.": "Esoscheletro N02 per Crafting Overhaul. Un giocatore ha segnalato un crash dopo lo scontro finale con Higgs."
+    "ATLAS N02 Exoskeleton for Crafting Overhaul. A player reported a crash at the transition after the final Higgs fight while using this addon.": "Esoscheletro N02 per Crafting Overhaul. Un giocatore ha segnalato un crash dopo lo scontro finale con Higgs.",
+    "Climbing and Combat Gloves share the same pickup ranges. Defaults are 30 m at level 1 and 50 m at level 2.": "I guanti da arrampicata e da combattimento condividono la distanza di raccolta. I valori predefiniti sono 30 m al livello 1 e 50 m al livello 2.",
+    "Enables pickup settings for both glove types.": "Attiva le impostazioni di raccolta per entrambi i tipi di guanti.",
+    "Pickup range Lv.1 (m)": "Distanza di raccolta liv. 1 (m)",
+    "Pickup range Lv.2 (m)": "Distanza di raccolta liv. 2 (m)",
+    "10–100 m. Set this at least as high as level 1.": "Da 10 a 100 m. Il valore deve essere almeno pari a quello del livello 1.",
+    "Applies the same pickup distances to Combat Gloves.": "Applica le stesse distanze ai guanti da combattimento.",
+    "Cargo pickup for Climbing and Combat Gloves Level 1, accepted range 8-100 m.": "Distanza di raccolta per entrambi i guanti al livello 1, da 8 a 100 m."
   },
   "zh-CN": {
     "Infrastructure + Free Mining (Beta)": "基础设施 + 免费采矿（测试版）",
@@ -97,7 +132,14 @@
     "Choose the ATLAS boot model. The Chiral Boots addon overrides this setting.": "选择 ATLAS 靴子模型。开罗尔靴子插件优先。",
     "Resolution-aware overlay with German and English text.": "根据分辨率缩放，文字支持德语和英语。",
     "Set a cost for each structure. Native keeps the original cost, 0 makes it free. Restart DS2 after editing.": "按建筑设置消耗。Native 保留原值，0 表示免费。修改后重启游戏。",
-    "ATLAS N02 Exoskeleton for Crafting Overhaul. A player reported a crash at the transition after the final Higgs fight while using this addon.": "适用于 Crafting Overhaul 的 N02 外骨骼。有玩家报告在与希格斯的最终战后崩溃。"
+    "ATLAS N02 Exoskeleton for Crafting Overhaul. A player reported a crash at the transition after the final Higgs fight while using this addon.": "适用于 Crafting Overhaul 的 N02 外骨骼。有玩家报告在与希格斯的最终战后崩溃。",
+    "Climbing and Combat Gloves share the same pickup ranges. Defaults are 30 m at level 1 and 50 m at level 2.": "攀爬手套和战斗手套共用拾取距离。1 级默认 30 米，2 级默认 50 米。",
+    "Enables pickup settings for both glove types.": "启用两种手套的拾取设置。",
+    "Pickup range Lv.1 (m)": "1 级拾取距离（米）",
+    "Pickup range Lv.2 (m)": "2 级拾取距离（米）",
+    "10–100 m. Set this at least as high as level 1.": "10 至 100 米。此值必须大于或等于 1 级的距离。",
+    "Applies the same pickup distances to Combat Gloves.": "将相同的拾取距离应用于战斗手套。",
+    "Cargo pickup for Climbing and Combat Gloves Level 1, accepted range 8-100 m.": "两种手套的 1 级货物拾取距离，可设置为 8 至 100 米。"
   },
   "ja": {
     "Infrastructure + Free Mining (Beta)": "インフラ＋無料採掘（ベータ）",
@@ -115,7 +157,14 @@
     "Choose the ATLAS boot model. The Chiral Boots addon overrides this setting.": "ATLASブーツのモデルを選べます。カイラルブーツのアドオンが優先されます。",
     "Resolution-aware overlay with German and English text.": "解像度に応じて表示倍率が変わります。表示言語はドイツ語と英語です。",
     "Set a cost for each structure. Native keeps the original cost, 0 makes it free. Restart DS2 after editing.": "建設物ごとの消費量です。Native は元の値、0 は無料です。変更後にDS2を再起動してください。",
-    "ATLAS N02 Exoskeleton for Crafting Overhaul. A player reported a crash at the transition after the final Higgs fight while using this addon.": "Crafting Overhaul用N02外骨格。ヒッグスとの最終戦後にクラッシュしたとの報告があります。"
+    "ATLAS N02 Exoskeleton for Crafting Overhaul. A player reported a crash at the transition after the final Higgs fight while using this addon.": "Crafting Overhaul用N02外骨格。ヒッグスとの最終戦後にクラッシュしたとの報告があります。",
+    "Climbing and Combat Gloves share the same pickup ranges. Defaults are 30 m at level 1 and 50 m at level 2.": "クライミンググローブとコンバットグローブは同じ回収距離を使用します。初期値はレベル1で30 m、レベル2で50 mです。",
+    "Enables pickup settings for both glove types.": "両方のグローブの回収設定を有効にします。",
+    "Pickup range Lv.1 (m)": "レベル1の回収距離（m）",
+    "Pickup range Lv.2 (m)": "レベル2の回収距離（m）",
+    "10–100 m. Set this at least as high as level 1.": "10～100 m。レベル1以上の値を指定してください。",
+    "Applies the same pickup distances to Combat Gloves.": "同じ回収距離をコンバットグローブにも適用します。",
+    "Cargo pickup for Climbing and Combat Gloves Level 1, accepted range 8-100 m.": "両方のグローブのレベル1の荷物回収距離。8～100 mで設定できます。"
   },
   "ko": {
     "Infrastructure + Free Mining (Beta)": "인프라 + 무료 채굴 (베타)",
@@ -133,7 +182,14 @@
     "Choose the ATLAS boot model. The Chiral Boots addon overrides this setting.": "ATLAS 부츠 모델을 선택합니다. 키랄 부츠 애드온이 우선합니다.",
     "Resolution-aware overlay with German and English text.": "해상도에 맞춰 크기를 조정합니다. 독일어와 영어를 지원합니다.",
     "Set a cost for each structure. Native keeps the original cost, 0 makes it free. Restart DS2 after editing.": "구조물별 비용을 설정합니다. Native는 기본값이며 0은 무료입니다. 변경 후 게임을 재시작하세요.",
-    "ATLAS N02 Exoskeleton for Crafting Overhaul. A player reported a crash at the transition after the final Higgs fight while using this addon.": "Crafting Overhaul용 N02 외골격입니다. 힉스와의 마지막 전투 후 충돌 보고가 있습니다."
+    "ATLAS N02 Exoskeleton for Crafting Overhaul. A player reported a crash at the transition after the final Higgs fight while using this addon.": "Crafting Overhaul용 N02 외골격입니다. 힉스와의 마지막 전투 후 충돌 보고가 있습니다.",
+    "Climbing and Combat Gloves share the same pickup ranges. Defaults are 30 m at level 1 and 50 m at level 2.": "등반 장갑과 전투 장갑은 같은 회수 거리를 사용합니다. 기본값은 1레벨 30 m, 2레벨 50 m입니다.",
+    "Enables pickup settings for both glove types.": "두 종류의 장갑에 화물 회수 설정을 적용합니다.",
+    "Pickup range Lv.1 (m)": "1레벨 회수 거리(m)",
+    "Pickup range Lv.2 (m)": "2레벨 회수 거리(m)",
+    "10–100 m. Set this at least as high as level 1.": "10~100 m. 1레벨 거리 이상의 값을 설정하세요.",
+    "Applies the same pickup distances to Combat Gloves.": "전투 장갑에도 같은 회수 거리를 적용합니다.",
+    "Cargo pickup for Climbing and Combat Gloves Level 1, accepted range 8-100 m.": "두 장갑의 1레벨 화물 회수 거리입니다. 8~100 m로 설정할 수 있습니다."
   },
   "pt-BR": {
     "Infrastructure + Free Mining (Beta)": "Infraestrutura + mineração gratuita (beta)",
@@ -151,7 +207,14 @@
     "Choose the ATLAS boot model. The Chiral Boots addon overrides this setting.": "Escolha o modelo das botas ATLAS. O complemento Chiral Boots tem prioridade.",
     "Resolution-aware overlay with German and English text.": "Sobreposição adaptada à resolução, com texto em alemão e inglês.",
     "Set a cost for each structure. Native keeps the original cost, 0 makes it free. Restart DS2 after editing.": "Defina o custo por estrutura. Native mantém o custo original e 0 o zera. Reinicie o jogo.",
-    "ATLAS N02 Exoskeleton for Crafting Overhaul. A player reported a crash at the transition after the final Higgs fight while using this addon.": "Exoesqueleto N02 para Crafting Overhaul. Um jogador relatou uma falha após a luta final com Higgs."
+    "ATLAS N02 Exoskeleton for Crafting Overhaul. A player reported a crash at the transition after the final Higgs fight while using this addon.": "Exoesqueleto N02 para Crafting Overhaul. Um jogador relatou uma falha após a luta final com Higgs.",
+    "Climbing and Combat Gloves share the same pickup ranges. Defaults are 30 m at level 1 and 50 m at level 2.": "As luvas de escalada e de combate usam o mesmo alcance de coleta. O padrão é 30 m no nível 1 e 50 m no nível 2.",
+    "Enables pickup settings for both glove types.": "Ativa os ajustes de coleta para os dois tipos de luva.",
+    "Pickup range Lv.1 (m)": "Alcance de coleta nv. 1 (m)",
+    "Pickup range Lv.2 (m)": "Alcance de coleta nv. 2 (m)",
+    "10–100 m. Set this at least as high as level 1.": "De 10 a 100 m. Use um valor igual ou superior ao do nível 1.",
+    "Applies the same pickup distances to Combat Gloves.": "Aplica as mesmas distâncias de coleta às luvas de combate.",
+    "Cargo pickup for Climbing and Combat Gloves Level 1, accepted range 8-100 m.": "Alcance de coleta de carga das duas luvas no nível 1, de 8 a 100 m."
   },
   "ru": {
     "Infrastructure + Free Mining (Beta)": "Инфраструктура + бесплатная добыча (бета)",
@@ -169,6 +232,13 @@
     "Choose the ATLAS boot model. The Chiral Boots addon overrides this setting.": "Выберите модель ботинок ATLAS. Дополнение Chiral Boots имеет приоритет.",
     "Resolution-aware overlay with German and English text.": "Масштаб зависит от разрешения. Текст на немецком и английском.",
     "Set a cost for each structure. Native keeps the original cost, 0 makes it free. Restart DS2 after editing.": "Задайте стоимость для каждого сооружения. Native сохраняет исходную стоимость, 0 обнуляет её. Перезапустите DS2.",
-    "ATLAS N02 Exoskeleton for Crafting Overhaul. A player reported a crash at the transition after the final Higgs fight while using this addon.": "Экзоскелет N02 для Crafting Overhaul. Один игрок сообщил о вылете после последней битвы с Хиггсом."
+    "ATLAS N02 Exoskeleton for Crafting Overhaul. A player reported a crash at the transition after the final Higgs fight while using this addon.": "Экзоскелет N02 для Crafting Overhaul. Один игрок сообщил о вылете после последней битвы с Хиггсом.",
+    "Climbing and Combat Gloves share the same pickup ranges. Defaults are 30 m at level 1 and 50 m at level 2.": "Альпинистские и боевые перчатки используют общую дальность подбора. По умолчанию это 30 м на первом уровне и 50 м на втором.",
+    "Enables pickup settings for both glove types.": "Включает настройки подбора для обоих типов перчаток.",
+    "Pickup range Lv.1 (m)": "Дальность подбора, ур. 1 (м)",
+    "Pickup range Lv.2 (m)": "Дальность подбора, ур. 2 (м)",
+    "10–100 m. Set this at least as high as level 1.": "От 10 до 100 м. Значение должно быть не меньше, чем на первом уровне.",
+    "Applies the same pickup distances to Combat Gloves.": "Применяет те же дистанции подбора к боевым перчаткам.",
+    "Cargo pickup for Climbing and Combat Gloves Level 1, accepted range 8-100 m.": "Дальность подбора груза для обоих типов перчаток на первом уровне, от 8 до 100 м."
   }
 }

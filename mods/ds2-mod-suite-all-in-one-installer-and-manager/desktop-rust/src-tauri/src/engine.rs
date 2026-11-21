@@ -195,6 +195,14 @@ impl Engine {
                 warnings.push("Unsupported game build: installation is disabled.".into());
             }
             let snapshot = self.scan(game)?;
+            for (name, sha) in &snapshot.hashes {
+                if let Some(error) = sha
+                    .as_ref()
+                    .and_then(|h| self.data.catalog.check_file_hash(name, h).err())
+                {
+                    warnings.push(error);
+                }
+            }
             auxiliary_proxies = self.proxy_roles(&snapshot).auxiliary;
             let mut variants: BTreeMap<String, (usize, Vec<String>)> = BTreeMap::new();
             for m in &self.data.catalog.mods {
@@ -470,6 +478,11 @@ impl Engine {
                     continue;
                 }
                 let installed = snapshot.hashes.get(&f.target).and_then(|h| h.as_ref());
+                if enabled {
+                    if let Some(sha) = installed {
+                        self.data.catalog.check_file_hash(&f.target, sha)?;
+                    }
+                }
                 let known = installed.is_none_or(|h| self.data.known_binary(&f.target, h));
                 if !known {
                     if enabled {
@@ -649,6 +662,11 @@ impl Engine {
         if changes.iter().any(|c| !allowed.contains(&c.name)) {
             return Err("Unmanaged write target rejected".into());
         }
+        for change in changes {
+            for sha in change.before_hash.iter().chain(&change.after_hash) {
+                self.data.catalog.check_file_hash(&change.name, sha)?;
+            }
+        }
         let root = game.join("DS2SuiteBackups");
         check_path(&root)?;
         fs::create_dir_all(&root).map_err(err)?;
@@ -808,6 +826,9 @@ impl Engine {
             }
             if h != c.after_hash {
                 return Err(format!("Changed file retained: {}", c.name));
+            }
+            if let Some(sha) = &c.before_hash {
+                self.data.catalog.check_file_hash(&c.name, sha)?;
             }
             let original = if c.before_hash.is_some() {
                 read(&backup.join(&c.name))?

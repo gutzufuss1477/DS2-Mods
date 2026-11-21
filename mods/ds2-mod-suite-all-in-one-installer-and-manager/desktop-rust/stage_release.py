@@ -16,9 +16,11 @@ def main():
     parser.add_argument("--remote-archive", type=Path, required=True)
     parser.add_argument("--lost-cargo-archive", type=Path, required=True)
     parser.add_argument("--bandwidth-archive", type=Path, required=True)
+    parser.add_argument("--gloves-archive", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
     archives = {
+        "climbing-power-gloves-range": args.gloves_archive,
         "crafting-boot-selector": args.boot_archive,
         "remote-orders-scaled": args.remote_archive,
         "lost-cargo-likes-booster": args.lost_cargo_archive,

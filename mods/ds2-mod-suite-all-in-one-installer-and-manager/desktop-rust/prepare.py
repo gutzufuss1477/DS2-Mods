@@ -17,7 +17,8 @@ def main():
         for f in mod['files']:
             if f['kind']!='config':continue
             raw=(args.payload_root/f['payload']).read_bytes()
-            assert hashlib.sha256(raw).hexdigest().lower()==f['sha256'].lower(),f['target']
+            if hashlib.sha256(raw).hexdigest() != f['sha256'].lower():
+                raise ValueError(f"Configuration hash mismatch: {f['target']}")
             # Shared variant INIs use one canonical template and common fields.
             template = raw.decode('utf-8-sig')
             if templates.setdefault(f['target'], template) != template:

@@ -14,6 +14,8 @@ New-Item -ItemType Directory -Path $buildRoot -Force | Out-Null
 $env:CARGO_TARGET_DIR = Join-Path $buildRoot 'target'
 $catalogArgs = @()
 if ($Catalog) { $catalogArgs = @('--catalog', (Resolve-Path -LiteralPath $Catalog).Path) }
+& $Python -B -O -m unittest test_package
+if ($LASTEXITCODE -ne 0) { throw 'Package integrity tests failed.' }
 & $Python prepare.py --payload-root $payloadPath @catalogArgs
 if ($LASTEXITCODE -ne 0) { throw 'Data generation failed.' }
 & npm.cmd ci --ignore-scripts

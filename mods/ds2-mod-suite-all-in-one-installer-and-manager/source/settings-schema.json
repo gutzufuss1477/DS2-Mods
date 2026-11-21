@@ -229,26 +229,26 @@
                   "type": "bool",
                   "label": "Enable glove mod",
                   "labelDe": "Handschuh-Mod aktivieren",
-                  "description": "Master switch for both Climbing range changes and Combat cargo pickup.",
-                  "descriptionDe": "Hauptschalter für die Kletterhandschuh-Reichweiten und das Aufnehmen mit Kampfhandschuhen."
+                  "description": "Enables pickup settings for both glove types.",
+                  "descriptionDe": "Aktiviert die Aufnahmeeinstellungen für beide Handschuhtypen."
                 },
                 {
                   "key": "Level1RangeMeters",
                   "type": "decimal",
                   "min": 8,
                   "max": 100,
-                  "label": "Climbing gloves Lv.1 range (m)",
-                  "labelDe": "Kletterhandschuhe Stufe 1: Reichweite (m)"
+                  "label": "Pickup range Lv.1 (m)",
+                  "labelDe": "Aufnahmereichweite Stufe 1 (m)"
                 },
                 {
                   "key": "Level2RangeMeters",
                   "type": "decimal",
                   "min": 10,
                   "max": 100,
-                  "label": "Climbing gloves Lv.2 range (m)",
-                  "labelDe": "Kletterhandschuhe Stufe 2: Reichweite (m)",
-                  "description": "10–100 m; must be at least the Level 1 range. Default: 50 m. Applies only to Climbing Power Gloves.",
-                  "descriptionDe": "10–100 m; mindestens so groß wie die Reichweite von Stufe 1. Standard: 50 m. Gilt nur für Kletterhandschuhe."
+                  "label": "Pickup range Lv.2 (m)",
+                  "labelDe": "Aufnahmereichweite Stufe 2 (m)",
+                  "description": "10–100 m. Set this at least as high as level 1.",
+                  "descriptionDe": "10–100 m. Der Wert muss mindestens so hoch sein wie auf Stufe 1."
                 },
                 {
                   "key": "DebugLog",
@@ -265,8 +265,8 @@
                   "type": "bool",
                   "label": "Magnetic cargo pickup with Combat gloves",
                   "labelDe": "Magnetisches Aufnehmen mit Kampfhandschuhen",
-                  "description": "Enabled by default in v1.1.0. Requires the glove master switch. Combat attacks stay native; this release has no separate Combat range controls.",
-                  "descriptionDe": "In v1.1.0 standardmäßig an. Benötigt den Hauptschalter. Normale Angriffe bleiben erhalten; diese Version hat keine eigenen Kampfhandschuh-Reichweitenregler."
+                  "description": "Applies the same pickup distances to Combat Gloves.",
+                  "descriptionDe": "Übernimmt die eingestellten Reichweiten für Kampfhandschuhe."
                 }
               ]
             }

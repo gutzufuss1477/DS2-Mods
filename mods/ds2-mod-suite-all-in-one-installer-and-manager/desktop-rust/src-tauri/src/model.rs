@@ -14,9 +14,19 @@ pub struct Data {
 #[serde(rename_all = "camelCase")]
 pub struct Catalog {
     pub suite_version: String,
+    #[serde(default)]
+    pub quarantined_binaries: BTreeMap<String, String>,
     pub game: Game,
     pub loader: Loader,
     pub mods: Vec<Mod>,
+}
+impl Catalog {
+    pub fn check_file_hash(&self, name: &str, sha: &str) -> Result<(), String> {
+        match self.quarantined_binaries.get(&sha.to_ascii_uppercase()) {
+            Some(build) => Err(format!("Nexus quarantine: {build} — {name}")),
+            None => Ok(()),
+        }
+    }
 }
 #[derive(Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
