@@ -6,6 +6,7 @@ let lang=localStorage.getItem('ds2-language')||languages.find(l=>navigator.langu
 if(!languages.includes(lang))lang='en';
 let view=null,values=Object.fromEntries(data.fields.map(f=>[f.id,f.defaultValue])),selected=new Set(),active=data.catalog.mods[0].id,busy=false,plan=null;
 const extra={
+ 'Write access to the game backup folder is required.':['Write access to the game backup folder is required.','Zum Speichern der Sicherung werden Schreibrechte im Spielordner benötigt.','Un accès en écriture au dossier des sauvegardes du jeu est nécessaire.','Se necesita permiso de escritura en la carpeta de copias de seguridad del juego.','Serve il permesso di scrittura nella cartella dei backup del gioco.','需要游戏备份目录的写入权限。','ゲームのバックアップフォルダーへの書き込み権限が必要です。','게임 백업 폴더에 쓰기 권한이 필요합니다.','É necessária permissão de gravação na pasta de backups do jogo.','Требуется разрешение на запись в папку резервных копий игры.'],
  'Game folder':['Game folder','Spielordner','Dossier du jeu','Carpeta del juego','Cartella del gioco','游戏文件夹','ゲームフォルダー','게임 폴더','Pasta do jogo','Папка игры'],
  'Browse…':['Browse…','Durchsuchen …','Parcourir…','Examinar…','Sfoglia…','浏览…','参照…','찾아보기…','Procurar…','Обзор…'],
  'Reset to defaults':['Reset to defaults','Standardwerte','Valeurs par défaut','Valores predeterminados','Valori predefiniti','恢复默认','既定値に戻す','기본값 복원','Restaurar padrões','Сбросить настройки'],
@@ -25,7 +26,7 @@ function t(s,de){return extra[s]?.[languages.indexOf(lang)]??data.locales[lang]?
 const el=(tag,cls,content)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(content!=null)e.textContent=content;return e;};
 function message(s,error=false){$('message').hidden=!s;$('message').textContent=s;$('message').className=error?'error':'';}
 function status(){document.querySelectorAll('button,input,select').forEach(b=>b.disabled=busy);$('apply').disabled=busy||!view?.gamePath||!view.supported||view.running||!view.payloadReady;$('restore').disabled=busy||!view?.backupAvailable||view.running;$('busy').hidden=!busy;$('busy').textContent=t('Checking…');}
-async function run(fn){if(busy)return;busy=true;status();try{await fn();}catch(e){message(typeof e==='string'?e:e.message,true);}finally{busy=false;status();}}
+async function run(fn){if(busy)return;busy=true;status();try{await fn();}catch(e){message(t(typeof e==='string'?e:e.message),true);}finally{busy=false;status();}}
 async function invoke(command,args={}){if(!window.__TAURI__?.core?.invoke)throw Error(t('Browser preview — no game files accessed'));return window.__TAURI__.core.invoke(command,args);}
 async function inspect(path=null){const result=await invoke('inspect',{path});view=result;$('proxy-confirm').checked=false;$('proxy-review').hidden=!result.auxiliaryProxies.length;$('proxy-names').textContent=result.auxiliaryProxies.join(', ');values={...result.values};selected=new Set(result.installed);message(result.warnings.join('\n'));render();}
 function visibleField(field, mod) {

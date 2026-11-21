@@ -48,6 +48,91 @@ fn chosen(e: &Engine) -> Vec<String> {
 }
 
 #[test]
+#[ignore = "requires an extracted release in DS2_NEW_PACKAGE and a supported DS2_TEST_GAME_EXE"]
+fn complete_release_installs_on_a_clean_game_and_switches_variants() {
+    let temp = tempfile::tempdir().unwrap();
+    let game = temp.path().join("game");
+    fs::create_dir(&game).unwrap();
+    let mut engine = Engine::new();
+    engine.package = PathBuf::from(std::env::var_os("DS2_NEW_PACKAGE").unwrap());
+    engine.settings_dir = temp.path().join("profile");
+    let exe = game.join(&engine.data.catalog.game.executable);
+    fs::copy(std::env::var_os("DS2_TEST_GAME_EXE").unwrap(), &exe).unwrap();
+    let game_hash = hash_file(&exe).unwrap();
+    engine.verify_package().unwrap();
+    let initial = engine.inspect(Some(game.clone())).unwrap();
+    assert!(initial.supported && initial.payload_ready && initial.installed.is_empty());
+    let empty = engine.scan(&game).unwrap().hashes;
+    let primary = chosen(&engine);
+    let alternate: Vec<_> = engine
+        .data
+        .catalog
+        .mods
+        .iter()
+        .filter(|m| m.exclusive_group.is_none() || !primary.contains(&m.id))
+        .map(|m| m.id.clone())
+        .collect();
+    let components: BTreeSet<_> = primary.iter().chain(&alternate).collect();
+    assert_eq!(components.len(), engine.data.catalog.mods.len());
+    let setting = engine
+        .data
+        .fields
+        .iter()
+        .find(|f| f.mod_id == "climbing-power-gloves-range" && f.key == "Level1RangeMeters")
+        .unwrap()
+        .id
+        .clone();
+    let mut values = initial.values;
+    values.insert(setting.clone(), "12".into());
+    let mut first_install = None;
+    // Restore the first clean install, then install again and switch all variant groups.
+    for (index, selection) in [&primary, &primary, &alternate].into_iter().enumerate() {
+        let plan = engine.preview(selection.clone(), values.clone()).unwrap();
+        engine.apply(&plan.token).unwrap();
+        let installed = engine.inspect(Some(game.clone())).unwrap();
+        let ids: BTreeSet<_> = installed.installed.into_iter().collect();
+        assert_eq!(ids, selection.iter().cloned().collect());
+        assert_eq!(installed.values[&setting], "12");
+        let state = engine.scan(&game).unwrap().hashes;
+        let loader = &engine.data.catalog.loader;
+        assert_eq!(state[&loader.file_name].as_ref(), Some(&loader.sha256));
+        for m in engine
+            .data
+            .catalog
+            .mods
+            .iter()
+            .filter(|m| ids.contains(&m.id))
+        {
+            for f in &m.files {
+                if f.kind == "config" {
+                    assert!(state[&f.target].is_some(), "{}", f.target);
+                } else {
+                    assert_eq!(state[&f.target].as_ref(), Some(&f.sha256), "{}", f.target);
+                }
+            }
+        }
+        let repeated = engine
+            .preview(selection.clone(), installed.values.clone())
+            .unwrap();
+        assert!(
+            repeated.changes.is_empty(),
+            "Unexpected repeat changes for selection {index}"
+        );
+        values = installed.values;
+        if index == 0 {
+            engine.restore_latest().unwrap();
+            assert_eq!(engine.scan(&game).unwrap().hashes, empty);
+            engine.inspect(Some(game.clone())).unwrap();
+        } else if index == 1 {
+            first_install = Some(state);
+        }
+    }
+    engine.restore_latest().unwrap();
+    assert_eq!(engine.scan(&game).unwrap().hashes, first_install.unwrap());
+    assert_eq!(hash_file(&exe).unwrap(), game_hash);
+}
+
+#[test]
 fn all_defaults_are_valid_and_complete() {
     let data = Data::load();
     assert_eq!(data.fields.len(), 402);
@@ -169,6 +254,52 @@ fn all_components_install_remove_and_restore() {
         }
     }
 }
+#[test]
+#[cfg(windows)]
+fn readonly_backup_lock_blocks_installation_before_mod_writes() {
+    let (_temp, mut e) = fixture();
+    let game = e.game.clone().unwrap();
+    let before = e.scan(&game).unwrap().hashes;
+    let plan = e.preview(chosen(&e), e.data.defaults()).unwrap();
+    let backup = game.join("DS2SuiteBackups");
+    fs::create_dir(&backup).unwrap();
+    let lock = backup.join("manager.lock");
+    fs::write(&lock, b"").unwrap();
+    let original = fs::metadata(&lock).unwrap().permissions();
+    let mut readonly = original.clone();
+    readonly.set_readonly(true);
+    fs::set_permissions(&lock, readonly).unwrap();
+    let result = e.apply(&plan.token);
+    fs::set_permissions(&lock, original).unwrap();
+    assert_eq!(
+        result.unwrap_err(),
+        "Write access to the game backup folder is required."
+    );
+    assert_eq!(e.scan(&game).unwrap().hashes, before);
+    assert!(e.latest_journal(&game).unwrap().is_none());
+}
+
+#[test]
+fn profile_write_failure_reports_completed_installation() {
+    let (_temp, mut e) = fixture();
+    let game = e.game.clone().unwrap();
+    let m = e.data.catalog.mods[0].clone();
+    let binary = m.files.iter().find(|f| f.kind != "config").unwrap();
+    let plan = e.preview(vec![m.id.clone()], e.data.defaults()).unwrap();
+    fs::write(&e.settings_dir, b"existing file").unwrap();
+    let message = e.apply(&plan.token).unwrap();
+    assert!(
+        message.contains("settings profile could not be saved"),
+        "{message}"
+    );
+    assert_eq!(
+        hash_file(&game.join(&binary.target)).unwrap(),
+        binary.sha256
+    );
+    assert_eq!(fs::read(game.join("DS2.exe")).unwrap(), b"test-game");
+    assert!(e.inspect(Some(game)).unwrap().installed.contains(&m.id));
+}
+
 #[test]
 fn payload_tamper_blocks_before_game_writes() {
     let (_temp, mut e) = fixture();

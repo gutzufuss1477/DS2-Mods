@@ -1,13 +1,16 @@
-# DS2 Mod Suite 1.15.2-dev.1
+# DS2 Mod Suite 1.15.2-dev.2
 
 Install, update and configure DS2 mods in one window. All mod files are included.
 
 1. Close Death Stranding 2. Extract the **entire ZIP into a new folder**.
-2. Start `DS2ModManager.exe` and accept the normal Windows administrator prompt.
+2. Start `DS2ModManager.exe` from the extracted folder.
 3. Check the detected game folder, choose mods/settings, then **Apply changes**.
 
 Existing installations are detected. Your current INI values, comments and
 personal keys are retained. Do not copy the payload folders into the game by hand.
+The manager runs with your Windows account's permissions. Installing and restoring
+mods requires write access to the game folder and its backup directory. For a
+protected library, use **Run as administrator** if your account is authorized.
 Keep the EXE and its payload folder together. The old manager does not need to run.
 
 Windows 10/11 x64 and Microsoft Edge WebView2 Runtime are required. WebView2 is
@@ -71,5 +74,5 @@ and the configuration templates from their standalone archives. To stage freshly
 compiled ASIs, pass their native build output directory with `--native-build-dir`.
 Packaging checks the staged ASIs with LLVM's `llvm-readobj` before writing the release ZIP.
 Rust MSVC, Visual Studio C++ Build Tools, Node/npm and Python are required. Cargo
-and npm lockfiles are checked in. Release builds request administrator access;
-debug/test builds use writable temporary fixtures without elevation.
+and npm lockfiles are checked in. Release builds use the Windows `asInvoker`
+manifest. Installation tests use a temporary copy of the supported game executable.

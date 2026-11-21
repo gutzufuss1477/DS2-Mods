@@ -154,7 +154,17 @@ impl Engine {
         let mut values = self.data.defaults();
         let mut warnings = Vec::new();
         for folder in [legacy_dir(), self.settings_dir.clone()] {
-            if let Some(raw) = read(&folder.join("mod-settings.json"))? {
+            let profile = match read(&folder.join("mod-settings.json")) {
+                Ok(profile) => profile,
+                Err(e) => {
+                    warnings.push(format!(
+                        "Could not read saved settings in {}: {e}",
+                        folder.display()
+                    ));
+                    continue;
+                }
+            };
+            if let Some(raw) = profile {
                 if let Ok(p) = serde_json::from_slice::<Profile>(&raw) {
                     if p.schema_version == 1 {
                         for item in p.values {
@@ -631,9 +641,9 @@ impl Engine {
                 .map(|(id, value)| Setting { id, value })
                 .collect(),
         };
-        check_path(&self.settings_dir)?;
-        fs::create_dir_all(&self.settings_dir).map_err(err)?;
         let save = (|| {
+            check_path(&self.settings_dir)?;
+            fs::create_dir_all(&self.settings_dir).map_err(err)?;
             atomic_write(
                 &self.settings_dir.join("mod-settings.json"),
                 &serde_json::to_vec_pretty(&profile).map_err(err)?,
@@ -669,7 +679,14 @@ impl Engine {
         }
         let root = game.join("DS2SuiteBackups");
         check_path(&root)?;
-        fs::create_dir_all(&root).map_err(err)?;
+        let backup_error = |e: std::io::Error| {
+            if e.kind() == std::io::ErrorKind::PermissionDenied {
+                String::from("Write access to the game backup folder is required.")
+            } else {
+                err(e)
+            }
+        };
+        fs::create_dir_all(&root).map_err(backup_error)?;
         let lock_path = root.join("manager.lock");
         check_path(&lock_path)?;
         let lock = OpenOptions::new()
@@ -677,7 +694,7 @@ impl Engine {
             .read(true)
             .write(true)
             .open(&lock_path)
-            .map_err(err)?;
+            .map_err(backup_error)?;
         lock.try_lock_exclusive()
             .map_err(|_| "Another manager is applying changes".to_string())?;
         self.assert_snapshot(game, expected)?;
@@ -686,7 +703,7 @@ impl Engine {
         }
         let txn_id = id();
         let backup = root.join(&txn_id);
-        fs::create_dir(&backup).map_err(err)?;
+        fs::create_dir(&backup).map_err(backup_error)?;
         let mut journal = Journal {
             version: 1,
             id: txn_id.clone(),
