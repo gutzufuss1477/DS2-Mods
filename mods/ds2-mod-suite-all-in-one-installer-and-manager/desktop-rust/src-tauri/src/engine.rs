@@ -8,6 +8,7 @@ use serde::{Deserialize, Serialize};
 use std::{
     collections::{BTreeMap, BTreeSet},
     fs::{self, OpenOptions},
+    io::Read,
     path::{Path, PathBuf},
 };
 
@@ -85,6 +86,33 @@ struct ProxyRoles {
     auxiliary: Vec<String>,
     unknown: Vec<String>,
 }
+const BEACH_JUMP_WARNING: &str = "Beach Jump could not confirm activation at the last game start. Restart the game before using Beach Jump.";
+
+fn beach_jump_activation_uncertain(game: &Path) -> bool {
+    let path = game.join("ds2_beach_jump_with_cargo.log");
+    if check_path(&path).is_err() {
+        return false;
+    }
+    let Ok(file) = fs::File::open(path) else {
+        return false;
+    };
+    const MAX_LOG_BYTES: u64 = 16 * 1024;
+    let mut log = String::new();
+    if file
+        .take(MAX_LOG_BYTES + 1)
+        .read_to_string(&mut log)
+        .is_err()
+        || log.len() as u64 > MAX_LOG_BYTES
+    {
+        return false;
+    }
+    let status = log
+        .lines()
+        .rev()
+        .find_map(|line| line.strip_prefix("status="));
+    matches!(status, Some("ENTRY_PATCH_FAILED" | "RESTART_REQUIRED"))
+}
+
 impl Engine {
     fn proxy_roles(&self, snapshot: &Snapshot) -> ProxyRoles {
         let mut roles = ProxyRoles::default();
@@ -280,6 +308,11 @@ impl Engine {
                         group
                     ));
                 }
+            }
+            if installed.iter().any(|id| id == "beach-jump-with-cargo")
+                && beach_jump_activation_uncertain(game)
+            {
+                warnings.push(BEACH_JUMP_WARNING.into());
             }
             warnings.sort();
             warnings.dedup();

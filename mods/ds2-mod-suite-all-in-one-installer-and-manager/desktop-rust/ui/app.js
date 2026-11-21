@@ -28,7 +28,7 @@ function message(s,error=false){$('message').hidden=!s;$('message').textContent=
 function status(){document.querySelectorAll('button,input,select').forEach(b=>b.disabled=busy);$('apply').disabled=busy||!view?.gamePath||!view.supported||view.running||!view.payloadReady;$('restore').disabled=busy||!view?.backupAvailable||view.running;$('busy').hidden=!busy;$('busy').textContent=t('Checking…');}
 async function run(fn){if(busy)return;busy=true;status();try{await fn();}catch(e){message(t(typeof e==='string'?e:e.message),true);}finally{busy=false;status();}}
 async function invoke(command,args={}){if(!window.__TAURI__?.core?.invoke)throw Error(t('Browser preview — no game files accessed'));return window.__TAURI__.core.invoke(command,args);}
-async function inspect(path=null){const result=await invoke('inspect',{path});view=result;$('proxy-confirm').checked=false;$('proxy-review').hidden=!result.auxiliaryProxies.length;$('proxy-names').textContent=result.auxiliaryProxies.join(', ');values={...result.values};selected=new Set(result.installed);message(result.warnings.join('\n'));render();}
+async function inspect(path=null){const result=await invoke('inspect',{path});view=result;$('proxy-confirm').checked=false;$('proxy-review').hidden=!result.auxiliaryProxies.length;$('proxy-names').textContent=result.auxiliaryProxies.join(', ');values={...result.values};selected=new Set(result.installed);message(result.warnings.map(w => t(w)).join('\n'));render();}
 function visibleField(field, mod) {
  return field.onlyFor ? field.onlyFor === mod.id : field.modId === (mod.settingsModId || mod.id);
 }

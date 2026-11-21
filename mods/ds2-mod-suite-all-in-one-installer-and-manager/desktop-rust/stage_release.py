@@ -14,7 +14,7 @@ def main():
     parser.add_argument("--container-asi", type=Path, required=True)
     parser.add_argument("--atlas-boots-asi", type=Path,
                         help="Cache-fixed ATLAS Chiral Boots ASI. May be omitted for baselines that already include it.")
-    parser.add_argument("--boot-archive", type=Path, required=True)
+    parser.add_argument("--crafting-archive", type=Path, required=True)
     parser.add_argument("--remote-archive", type=Path, required=True)
     parser.add_argument("--lost-cargo-archive", type=Path, required=True)
     parser.add_argument("--bandwidth-archive", type=Path, required=True)
@@ -25,7 +25,7 @@ def main():
     args = parser.parse_args()
     archives = {
         "climbing-power-gloves-range": args.gloves_archive,
-        "crafting-boot-selector": args.boot_archive,
+        "crafting-unlocks": args.crafting_archive,
         "remote-orders-scaled": args.remote_archive,
         "lost-cargo-likes-booster": args.lost_cargo_archive,
         "chiral-bandwidth-costs": args.bandwidth_archive,

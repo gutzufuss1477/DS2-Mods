@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "suiteVersion": "1.15.2-dev.3",
+  "suiteVersion": "1.16.0",
   "quarantinedBinaries": {
     "58F7007F9C4727D6173D623A5FB5762BF48DC720D88A265F6D88874DBDB93373": "Gloves 1.1.1 (Nexus 349)",
     "C91E7C097AB8C284F8FF951CBC156AA3809371E709479FAECCED75725C3E6914": "APAS (Nexus 280)",
@@ -756,7 +756,7 @@
     {
       "id": "crafting-unlocks",
       "name": "Crafting & Equipment Overhaul",
-      "version": "1.10.1",
+      "version": "1.10.2",
       "category": "Equipment & Progression",
       "categoryDe": "Ausrüstung & Fortschritt",
       "description": "Early crafting, Warrior weapons, red guitar, cosmetics, story coffins and optional ATLAS equipment. Free Crafting and durability changes are off by default.",
@@ -765,56 +765,27 @@
         {
           "payload": "payload/mods/crafting-unlocks/ds2_crafting_unlocks.asi",
           "target": "ds2_crafting_unlocks.asi",
-          "sha256": "5108A7A74E720EB21F3FDFC6ACECE00C296F8E46A1458E024E153045C5F9F3F9",
+          "sha256": "929F02C330A7DBDC267D7A1AB39121C10DE3AF3F5537B49284E2ECA0A78AEB2D",
           "kind": "binary",
           "previousHashes": [
             "618AA029BF5202E3E9DFF8864B94B5C25A6FB9247F0F25327000E3336E9E65F2",
             "1885C8861673D262726E9B3207140E11D726F18851DAF363735CC6E597765882",
-            "0D89E1270313DD7DFAC9AF38CFA5A7A2DB553EB010C87F5514F626699A0FB439"
+            "0D89E1270313DD7DFAC9AF38CFA5A7A2DB553EB010C87F5514F626699A0FB439",
+            "5108A7A74E720EB21F3FDFC6ACECE00C296F8E46A1458E024E153045C5F9F3F9",
+            "61CE0035BB0D2C92A6A3C88EF7010BBB249DEBD3FD363216B3F37A55D22DD50F"
           ]
         },
         {
           "payload": "payload/mods/crafting-unlocks/ds2_crafting_unlocks.ini",
           "target": "ds2_crafting_unlocks.ini",
-          "sha256": "1113F49EB0E177A7EB6DA8EC1DD724D9C96EFE9D058540827896B5D73664EAE6",
+          "sha256": "BB1DA1A955E673ECF142F9F4CD0CA59B00DB740758C8E7946C3586F12F8D773D",
           "kind": "config"
         }
       ],
       "conflictingFiles": [
         "ds2_overpowered_equipment.asi",
         "ds2_more_silenced_guns.asi"
-      ],
-      "exclusiveGroup": "crafting"
-    },
-    {
-      "id": "crafting-boot-selector",
-      "name": "Crafting Overhaul + ATLAS Boot Selector (Test)",
-      "version": "1.10.2-test2",
-      "category": "Equipment & Progression",
-      "categoryDe": "Ausrüstung & Fortschritt",
-      "description": "Choose the ATLAS boot model. The Chiral Boots addon overrides this setting.",
-      "descriptionDe": "Wählt das Modell der ATLAS-Stiefel. Das Chiral-Boots-Addon hat Vorrang.",
-      "files": [
-        {
-          "payload": "payload/mods/crafting-boot-selector/ds2_crafting_unlocks.asi",
-          "target": "ds2_crafting_unlocks.asi",
-          "sha256": "61CE0035BB0D2C92A6A3C88EF7010BBB249DEBD3FD363216B3F37A55D22DD50F",
-          "kind": "binary"
-        },
-        {
-          "payload": "payload/mods/crafting-boot-selector/ds2_crafting_unlocks.ini",
-          "target": "ds2_crafting_unlocks.ini",
-          "sha256": "62D2CF0329C0DFB2FC69BED905A5FBA7DFCA56AB187EF64BEDE72BF193036118",
-          "kind": "config"
-        }
-      ],
-      "conflictingFiles": [
-        "ds2_overpowered_equipment.asi",
-        "ds2_more_silenced_guns.asi"
-      ],
-      "exclusiveGroup": "crafting",
-      "settingsModId": "crafting-unlocks",
-      "provides": "crafting-unlocks"
+      ]
     },
     {
       "id": "jump-ramp-unlimited",
@@ -994,6 +965,16 @@
   ],
   "additionalSettings": [
     {
+      "modId": "crafting-unlocks",
+      "target": "ds2_crafting_unlocks.ini",
+      "section": "AtlasEquipment",
+      "key": "CombatBokkaSkeleton",
+      "type": "bool",
+      "defaultValue": "1",
+      "label": "Bokka combat skeleton (Lv. 3)",
+      "id": "crafting-unlocks|ds2_crafting_unlocks.ini|AtlasEquipment|CombatBokkaSkeleton"
+    },
+    {
       "id": "crafting-unlocks|ds2_crafting_unlocks.ini|AtlasEquipment|BootAppearance",
       "modId": "crafting-unlocks",
       "target": "ds2_crafting_unlocks.ini",
@@ -1017,8 +998,6 @@
       ],
       "defaultValue": "Default",
       "label": "ATLAS boot model",
-      "onlyFor": "crafting-boot-selector",
-      "removeWhenInactive": true,
       "valueAliases": {
         "Transporter Boots": "Transporter",
         "Transportstiefel": "Transporter",
@@ -1056,7 +1035,8 @@
         "Chiral Boots": "Chiral",
         "Chirale Stiefel": "Chiral",
         "ChiralBoots": "Chiral"
-      }
+      },
+      "description": "Choose the ATLAS boot model. The Chiral Boots addon overrides this setting."
     },
     {
       "id": "remote-orders-overlay|DS2_Remote_Orders_Overlay.ini|Overlay|Scale",

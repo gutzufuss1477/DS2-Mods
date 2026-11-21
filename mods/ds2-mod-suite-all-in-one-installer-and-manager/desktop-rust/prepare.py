@@ -48,7 +48,12 @@ def main():
     for field in fields:
         if field['id'] in catalog.get('fieldVariants', {}):
             field['onlyFor'] = catalog['fieldVariants'][field['id']]
-    fields.extend(catalog.get('additionalSettings', []))
+    for extra in catalog.get('additionalSettings', []):
+        # Keep new settings beside their section in the central editor.
+        same_section = [i for i, f in enumerate(fields)
+                        if (f['modId'], f['target'], f['section']) ==
+                           (extra['modId'], extra['target'], extra['section'])]
+        fields.insert(same_section[-1] + 1 if same_section else len(fields), extra)
     fields.extend(catalog.get('managedSettings',[]))
     data={'catalog':catalog,'fields':fields,'templates':templates,'variantTemplates':variant_templates,'locales':{p.stem:json.loads(p.read_text(encoding='utf-8-sig')) for p in (source/'locales').glob('*.json')}}
     assert len({f['id'] for f in fields})==len(fields)

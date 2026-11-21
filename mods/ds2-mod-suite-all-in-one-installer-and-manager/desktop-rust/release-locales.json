@@ -14,7 +14,9 @@
     "Pickup range Lv.2 (m)": "Pickup range Lv.2 (m)",
     "10–100 m. Set this at least as high as level 1.": "10–100 m. Set this at least as high as level 1.",
     "Applies the same pickup distances to Combat Gloves.": "Applies the same pickup distances to Combat Gloves.",
-    "Cargo pickup for Climbing and Combat Gloves Level 1, accepted range 8-100 m.": "Cargo pickup for Climbing and Combat Gloves Level 1, accepted range 8-100 m."
+    "Cargo pickup for Climbing and Combat Gloves Level 1, accepted range 8-100 m.": "Cargo pickup for Climbing and Combat Gloves Level 1, accepted range 8-100 m.",
+    "Bokka combat skeleton (Lv. 3)": "Bokka combat skeleton (Lv. 3)",
+    "Beach Jump could not confirm activation at the last game start. Restart the game before using Beach Jump.": "Beach Jump could not confirm activation at the last game start. Restart the game before using Beach Jump."
   },
   "de": {
     "Infrastructure + Free Mining (Beta)": "Infrastruktur + Free Mining (Beta)",
@@ -39,7 +41,9 @@
     "Pickup range Lv.2 (m)": "Aufnahmereichweite Stufe 2 (m)",
     "10–100 m. Set this at least as high as level 1.": "10–100 m. Der Wert muss mindestens so hoch sein wie auf Stufe 1.",
     "Applies the same pickup distances to Combat Gloves.": "Übernimmt die eingestellten Reichweiten für Kampfhandschuhe.",
-    "Cargo pickup for Climbing and Combat Gloves Level 1, accepted range 8-100 m.": "Aufnahmereichweite für beide Handschuhtypen auf Stufe 1, einstellbar von 8 bis 100 m."
+    "Cargo pickup for Climbing and Combat Gloves Level 1, accepted range 8-100 m.": "Aufnahmereichweite für beide Handschuhtypen auf Stufe 1, einstellbar von 8 bis 100 m.",
+    "Bokka combat skeleton (Lv. 3)": "Bokka-Kampfskelett (Stufe 3)",
+    "Beach Jump could not confirm activation at the last game start. Restart the game before using Beach Jump.": "Beach Jump konnte die Aktivierung beim letzten Spielstart nicht bestätigen. Starte das Spiel neu, bevor du Beach Jump verwendest."
   },
   "fr": {
     "Infrastructure + Free Mining (Beta)": "Infrastructures + extraction gratuite (bêta)",
@@ -64,7 +68,9 @@
     "Pickup range Lv.2 (m)": "Portée de ramassage niv. 2 (m)",
     "10–100 m. Set this at least as high as level 1.": "De 10 à 100 m. La valeur doit être au moins égale à celle du niveau 1.",
     "Applies the same pickup distances to Combat Gloves.": "Applique les mêmes distances de ramassage aux gants de combat.",
-    "Cargo pickup for Climbing and Combat Gloves Level 1, accepted range 8-100 m.": "Portée de ramassage des deux types de gants au niveau 1, de 8 à 100 m."
+    "Cargo pickup for Climbing and Combat Gloves Level 1, accepted range 8-100 m.": "Portée de ramassage des deux types de gants au niveau 1, de 8 à 100 m.",
+    "Bokka combat skeleton (Lv. 3)": "Squelette de combat Bokka (niv. 3)",
+    "Beach Jump could not confirm activation at the last game start. Restart the game before using Beach Jump.": "Beach Jump n’a pas pu confirmer son activation au dernier lancement. Redémarrez le jeu avant d’utiliser Beach Jump."
   },
   "es": {
     "Infrastructure + Free Mining (Beta)": "Infraestructura + extracción gratuita (beta)",
@@ -89,7 +95,9 @@
     "Pickup range Lv.2 (m)": "Alcance de recogida niv. 2 (m)",
     "10–100 m. Set this at least as high as level 1.": "De 10 a 100 m. El valor debe ser igual o superior al del nivel 1.",
     "Applies the same pickup distances to Combat Gloves.": "Aplica los mismos alcances a los guantes de combate.",
-    "Cargo pickup for Climbing and Combat Gloves Level 1, accepted range 8-100 m.": "Alcance de recogida de ambos guantes en el nivel 1, de 8 a 100 m."
+    "Cargo pickup for Climbing and Combat Gloves Level 1, accepted range 8-100 m.": "Alcance de recogida de ambos guantes en el nivel 1, de 8 a 100 m.",
+    "Bokka combat skeleton (Lv. 3)": "Esqueleto de combate Bokka (niv. 3)",
+    "Beach Jump could not confirm activation at the last game start. Restart the game before using Beach Jump.": "Beach Jump no pudo confirmar su activación en el último inicio. Reinicia el juego antes de usar Beach Jump."
   },
   "it": {
     "Infrastructure + Free Mining (Beta)": "Infrastrutture + estrazione gratuita (beta)",
@@ -114,7 +122,9 @@
     "Pickup range Lv.2 (m)": "Distanza di raccolta liv. 2 (m)",
     "10–100 m. Set this at least as high as level 1.": "Da 10 a 100 m. Il valore deve essere almeno pari a quello del livello 1.",
     "Applies the same pickup distances to Combat Gloves.": "Applica le stesse distanze ai guanti da combattimento.",
-    "Cargo pickup for Climbing and Combat Gloves Level 1, accepted range 8-100 m.": "Distanza di raccolta per entrambi i guanti al livello 1, da 8 a 100 m."
+    "Cargo pickup for Climbing and Combat Gloves Level 1, accepted range 8-100 m.": "Distanza di raccolta per entrambi i guanti al livello 1, da 8 a 100 m.",
+    "Bokka combat skeleton (Lv. 3)": "Scheletro da combattimento Bokka (liv. 3)",
+    "Beach Jump could not confirm activation at the last game start. Restart the game before using Beach Jump.": "Beach Jump non ha potuto confermare l’attivazione all’ultimo avvio. Riavvia il gioco prima di usare Beach Jump."
   },
   "zh-CN": {
     "Infrastructure + Free Mining (Beta)": "基础设施 + 免费采矿（测试版）",
@@ -139,7 +149,9 @@
     "Pickup range Lv.2 (m)": "2 级拾取距离（米）",
     "10–100 m. Set this at least as high as level 1.": "10 至 100 米。此值必须大于或等于 1 级的距离。",
     "Applies the same pickup distances to Combat Gloves.": "将相同的拾取距离应用于战斗手套。",
-    "Cargo pickup for Climbing and Combat Gloves Level 1, accepted range 8-100 m.": "两种手套的 1 级货物拾取距离，可设置为 8 至 100 米。"
+    "Cargo pickup for Climbing and Combat Gloves Level 1, accepted range 8-100 m.": "两种手套的 1 级货物拾取距离，可设置为 8 至 100 米。",
+    "Bokka combat skeleton (Lv. 3)": "Bokka 战斗骨架（3 级）",
+    "Beach Jump could not confirm activation at the last game start. Restart the game before using Beach Jump.": "上次启动游戏时，Beach Jump 未能确认已激活。请重启游戏后再使用 Beach Jump。"
   },
   "ja": {
     "Infrastructure + Free Mining (Beta)": "インフラ＋無料採掘（ベータ）",
@@ -164,7 +176,9 @@
     "Pickup range Lv.2 (m)": "レベル2の回収距離（m）",
     "10–100 m. Set this at least as high as level 1.": "10～100 m。レベル1以上の値を指定してください。",
     "Applies the same pickup distances to Combat Gloves.": "同じ回収距離をコンバットグローブにも適用します。",
-    "Cargo pickup for Climbing and Combat Gloves Level 1, accepted range 8-100 m.": "両方のグローブのレベル1の荷物回収距離。8～100 mで設定できます。"
+    "Cargo pickup for Climbing and Combat Gloves Level 1, accepted range 8-100 m.": "両方のグローブのレベル1の荷物回収距離。8～100 mで設定できます。",
+    "Bokka combat skeleton (Lv. 3)": "ボッカ戦闘用スケルトン（Lv.3）",
+    "Beach Jump could not confirm activation at the last game start. Restart the game before using Beach Jump.": "前回のゲーム起動時に Beach Jump の有効化を確認できませんでした。使用する前にゲームを再起動してください。"
   },
   "ko": {
     "Infrastructure + Free Mining (Beta)": "인프라 + 무료 채굴 (베타)",
@@ -189,7 +203,9 @@
     "Pickup range Lv.2 (m)": "2레벨 회수 거리(m)",
     "10–100 m. Set this at least as high as level 1.": "10~100 m. 1레벨 거리 이상의 값을 설정하세요.",
     "Applies the same pickup distances to Combat Gloves.": "전투 장갑에도 같은 회수 거리를 적용합니다.",
-    "Cargo pickup for Climbing and Combat Gloves Level 1, accepted range 8-100 m.": "두 장갑의 1레벨 화물 회수 거리입니다. 8~100 m로 설정할 수 있습니다."
+    "Cargo pickup for Climbing and Combat Gloves Level 1, accepted range 8-100 m.": "두 장갑의 1레벨 화물 회수 거리입니다. 8~100 m로 설정할 수 있습니다.",
+    "Bokka combat skeleton (Lv. 3)": "보카 전투 스켈레톤 (Lv. 3)",
+    "Beach Jump could not confirm activation at the last game start. Restart the game before using Beach Jump.": "지난 게임 실행 시 Beach Jump 활성화를 확인할 수 없었습니다. Beach Jump를 사용하기 전에 게임을 다시 시작하세요."
   },
   "pt-BR": {
     "Infrastructure + Free Mining (Beta)": "Infraestrutura + mineração gratuita (beta)",
@@ -214,7 +230,9 @@
     "Pickup range Lv.2 (m)": "Alcance de coleta nv. 2 (m)",
     "10–100 m. Set this at least as high as level 1.": "De 10 a 100 m. Use um valor igual ou superior ao do nível 1.",
     "Applies the same pickup distances to Combat Gloves.": "Aplica as mesmas distâncias de coleta às luvas de combate.",
-    "Cargo pickup for Climbing and Combat Gloves Level 1, accepted range 8-100 m.": "Alcance de coleta de carga das duas luvas no nível 1, de 8 a 100 m."
+    "Cargo pickup for Climbing and Combat Gloves Level 1, accepted range 8-100 m.": "Alcance de coleta de carga das duas luvas no nível 1, de 8 a 100 m.",
+    "Bokka combat skeleton (Lv. 3)": "Esqueleto de combate Bokka (nív. 3)",
+    "Beach Jump could not confirm activation at the last game start. Restart the game before using Beach Jump.": "O Beach Jump não conseguiu confirmar a ativação na última inicialização. Reinicie o jogo antes de usar o Beach Jump."
   },
   "ru": {
     "Infrastructure + Free Mining (Beta)": "Инфраструктура + бесплатная добыча (бета)",
@@ -239,6 +257,8 @@
     "Pickup range Lv.2 (m)": "Дальность подбора, ур. 2 (м)",
     "10–100 m. Set this at least as high as level 1.": "От 10 до 100 м. Значение должно быть не меньше, чем на первом уровне.",
     "Applies the same pickup distances to Combat Gloves.": "Применяет те же дистанции подбора к боевым перчаткам.",
-    "Cargo pickup for Climbing and Combat Gloves Level 1, accepted range 8-100 m.": "Дальность подбора груза для обоих типов перчаток на первом уровне, от 8 до 100 м."
+    "Cargo pickup for Climbing and Combat Gloves Level 1, accepted range 8-100 m.": "Дальность подбора груза для обоих типов перчаток на первом уровне, от 8 до 100 м.",
+    "Bokka combat skeleton (Lv. 3)": "Боевой экзоскелет Bokka (ур. 3)",
+    "Beach Jump could not confirm activation at the last game start. Restart the game before using Beach Jump.": "При последнем запуске игры Beach Jump не смог подтвердить активацию. Перезапустите игру перед использованием Beach Jump."
   }
 }

@@ -1,4 +1,4 @@
-# DS2 Mod Suite 1.15.2-dev.3
+# DS2 Mod Suite 1.16.0
 
 Install, update and configure DS2 mods in one window. All mod files are included.
 
@@ -20,15 +20,16 @@ The manager checks the supported game fingerprint before making changes.
 
 ## Included
 
-- 33 components, including All Containers Small, APAS and optional Free Mining.
-- 401 editable settings in 24 INIs, with JSON profile import/export.
+- 32 components, including All Containers Small, APAS and optional Free Mining.
+- 402 editable settings in 24 INIs, with JSON profile import/export.
 - English, German, French, Spanish, Italian, Simplified Chinese, Japanese,
   Korean, Brazilian Portuguese and Russian interface.
 - Automatic dependencies, mutually exclusive variants and checked file backups.
 
-**Crafting Overhaul** offers the stable 1.10.1 build and the optional ATLAS boot
-model test. Select the test to choose a boot model. The Chiral Boots addon takes
-priority. **Remote Orders** offers the multilingual overlay and the German/English
+**Crafting Overhaul 1.10.2** includes the ATLAS boot model selector and the
+Lv. 3 Bokka combat skeleton. Both settings are in the central editor. The manager
+upgrades the previous stable release and the separate boot selector test while
+preserving your settings. The Chiral Boots addon takes priority over the boot model. **Remote Orders** offers the multilingual overlay and the German/English
 Nexus V4 overlay with adjustable scaling. Select one build per mod.
 
 The bundled ATLAS Chiral Boots update preserves existing cache work files and
@@ -71,7 +72,7 @@ mods remain ordinary ASI/DLL/INI files, verified against the compiled catalog.
 There are no remote payload downloads or changes to antivirus settings.
 
 Use `stage_release.py --help` to stage the 1.14 baseline, Container ASI and
-Nexus archives (files 243, 245, 260, 414 and 429). Supply the cache-fixed
+Nexus archives (files 243, 245, 260, 429 and 430). Supply the cache-fixed
 Chiral Boots ASI built by the addon's `build-api.ps1` with `--atlas-boots-asi`.
 Then run `build.ps1 -PayloadRoot <staged-folder> -OutputRoot <fresh-folder>`.
 Lost Cargo and Chiral Bandwidth use the Control Flow Guard builds from the Suite

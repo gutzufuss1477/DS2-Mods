@@ -135,9 +135,9 @@ fn complete_release_installs_on_a_clean_game_and_switches_variants() {
 #[test]
 fn all_defaults_are_valid_and_complete() {
     let data = Data::load();
-    assert_eq!(data.fields.len(), 402);
+    assert_eq!(data.fields.len(), 403);
     assert_eq!(data.templates.len(), 24);
-    assert_eq!(data.catalog.mods.len(), 33);
+    assert_eq!(data.catalog.mods.len(), 32);
     data.validate_values(&data.defaults()).unwrap();
 }
 #[test]
@@ -742,44 +742,100 @@ fn graphics_proxies_require_confirmation_and_never_become_install_targets() {
 }
 
 #[test]
-fn boot_selector_with_addon_keeps_preferences_on_switch_back() {
+fn beach_jump_reports_only_the_last_activation_of_an_installed_mod() {
     let (_temp, mut e) = fixture();
     let game = e.game.clone().unwrap();
-    let field = e
+    let log = game.join("ds2_beach_jump_with_cargo.log");
+    let failed = "status=ENTRY_PATCH_FAILED\r\n";
+    fs::write(&log, failed).unwrap();
+    let inspect = |e: &mut Engine| {
+        e.inspect(Some(game.clone()))
+            .unwrap()
+            .warnings
+            .iter()
+            .any(|w| w == BEACH_JUMP_WARNING)
+    };
+    assert!(!inspect(&mut e));
+    let beach = e
         .data
-        .fields
+        .catalog
+        .mods
         .iter()
-        .find(|f| f.key == "BootAppearance")
+        .find(|m| m.id == "beach-jump-with-cargo")
+        .unwrap();
+    let binary = beach.files.iter().find(|f| f.kind == "binary").unwrap();
+    fs::copy(e.package.join(&binary.payload), game.join(&binary.target)).unwrap();
+    assert!(inspect(&mut e));
+    fs::write(&log, "status=RESTART_REQUIRED\r\ndetails=restart\r\n").unwrap();
+    assert!(inspect(&mut e));
+    fs::write(&log, format!("{failed}status=ACTIVE\r\n")).unwrap();
+    assert!(!inspect(&mut e));
+}
+
+#[test]
+#[ignore = "requires DS2_LEGACY_BOOT_ASI and the extracted DS2_NEW_PACKAGE"]
+fn released_boot_selector_upgrades_to_stable_with_custom_settings_and_restores() {
+    let (_temp, mut e) = fixture();
+    e.data = Data::load();
+    e.data.catalog.game.supported_versions[0].sha256 = hash(b"test-game");
+    e.package = PathBuf::from(std::env::var_os("DS2_NEW_PACKAGE").unwrap());
+    let game = e.game.clone().unwrap();
+    let legacy = fs::read(std::env::var_os("DS2_LEGACY_BOOT_ASI").unwrap()).unwrap();
+    let crafting = e
+        .data
+        .catalog
+        .mods
+        .iter()
+        .find(|m| m.id == "crafting-unlocks")
+        .unwrap();
+    let binary = crafting
+        .files
+        .iter()
+        .find(|f| f.kind == "binary")
         .unwrap()
         .clone();
-    let path = game.join(&field.target);
-    let custom = "[AtlasEquipment]\r\nBootAppearance=Absolute Boots\r\n; personal note\r\n";
-    fs::write(&path, custom).unwrap();
+    assert!(binary.previous_hashes.contains(&hash(&legacy)));
+    fs::write(game.join(&binary.target), &legacy).unwrap();
+    let setting = |key: &str| {
+        e.data
+            .fields
+            .iter()
+            .find(|f| f.section == "AtlasEquipment" && f.key == key)
+            .unwrap()
+            .id
+            .clone()
+    };
+    let boot = setting("BootAppearance");
+    let bokka = setting("CombatBokkaSkeleton");
+    let ini = game.join("ds2_crafting_unlocks.ini");
+    let custom = "[AtlasEquipment]\r\nBootAppearance=Absolute Boots\r\nCombatBokkaSkeleton=0\r\n; personal note\r\n";
+    fs::write(&ini, custom).unwrap();
     let view = e.inspect(Some(game.clone())).unwrap();
-    assert_eq!(view.values[&field.id], "Absolute");
-    let plan = e
-        .preview(
-            vec![
-                "atlas-n02-exoskeleton".into(),
-                "crafting-boot-selector".into(),
-            ],
-            view.values,
-        )
-        .unwrap();
-    assert!(!plan.selected.contains(&"crafting-unlocks".into()));
-    e.apply(&plan.token).unwrap();
-    let view = e.inspect(Some(game.clone())).unwrap();
-    assert!(view.installed.contains(&"crafting-boot-selector".into()));
-    let plan = e
-        .preview(vec!["atlas-n02-exoskeleton".into()], view.values)
-        .unwrap();
+    assert_eq!(view.installed, ["crafting-unlocks"]);
+    assert_eq!(view.values[&boot], "Absolute");
+    assert_eq!(view.values[&bokka], "0");
+    let selected = vec!["atlas-n02-exoskeleton".into(), "atlas-chiral-boots".into()];
+    let plan = e.preview(selected, view.values).unwrap();
     assert!(plan.selected.contains(&"crafting-unlocks".into()));
     e.apply(&plan.token).unwrap();
-    let stable_ini = fs::read_to_string(&path).unwrap();
-    assert!(!stable_ini.contains("BootAppearance="));
-    assert!(stable_ini.contains("; personal note"));
-    let view = e.inspect(Some(game)).unwrap();
-    assert_eq!(view.values[&field.id], "Absolute");
+    assert_eq!(
+        hash_file(&game.join(&binary.target)).unwrap(),
+        binary.sha256
+    );
+    assert!(fs::read_to_string(&ini)
+        .unwrap()
+        .contains("; personal note"));
+    let updated = e.inspect(Some(game.clone())).unwrap();
+    assert_eq!(updated.values[&boot], "Absolute");
+    assert_eq!(updated.values[&bokka], "0");
+    assert!(e
+        .preview(updated.installed, updated.values)
+        .unwrap()
+        .changes
+        .is_empty());
+    e.restore_latest().unwrap();
+    assert_eq!(fs::read(game.join(&binary.target)).unwrap(), legacy);
+    assert_eq!(fs::read_to_string(ini).unwrap(), custom);
 }
 
 #[test]
@@ -899,6 +955,7 @@ fn published_binaries_upgrade_without_losing_settings_or_originals() {
         "lost-cargo-likes-booster",
         "chiral-bandwidth-costs",
         "atlas-chiral-boots",
+        "crafting-unlocks",
     ] {
         let binary = e
             .data
