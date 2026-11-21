@@ -1,6 +1,7 @@
 // Beach Jump with Cargo 1.0.0
 // DEATH STRANDING 2: ON THE BEACH - PC Steam 1.10.89.0
 #include "windows.h"
+#include "entry_status.hpp"
 
 #ifndef FASTCALL
 #define FASTCALL __fastcall
@@ -167,8 +168,8 @@ static u8* allocate_near_relay(u8* patchSite,u8* destination) {
     return 0;
 }
 
-static bool write_entry_jump(u8* target,u8* relay) {
-    if (!rel32_fits(target+5u,relay)) return false;
+static EntryStatus write_entry_jump(u8* target,u8* relay) {
+    if (!rel32_fits(target+5u,relay)) return EntryStatus::unchanged;
     const s32 relative=(s32)((s64)((u64)relay-(u64)(target+5u)));
     u8 patch[HOOK_BYTES];
     patch[0]=0xE9u;
@@ -181,13 +182,13 @@ static bool write_entry_jump(u8* target,u8* relay) {
     patch[7]=0x90u;
 
     DWORD oldProtect=0u;
-    if (!VirtualProtect(target,HOOK_BYTES,PAGE_EXECUTE_READWRITE,&oldProtect)) return false;
+    if (!VirtualProtect(target,HOOK_BYTES,PAGE_EXECUTE_READWRITE,&oldProtect)) return EntryStatus::unchanged;
     copy_bytes(target,patch,HOOK_BYTES);
-    FlushInstructionCache(GetCurrentProcess(),target,HOOK_BYTES);
+    const bool flushed=FlushInstructionCache(GetCurrentProcess(),target,HOOK_BYTES)!=0;
     const bool ok=bytes_equal(target,patch,HOOK_BYTES);
     DWORD ignored=0u;
     const bool restored=VirtualProtect(target,HOOK_BYTES,oldProtect,&ignored)!=0;
-    return ok && restored;
+    return status_after_write(ok,flushed,restored);
 }
 
 static void FASTCALL keep_fast_travel_cargo(void*,u8) {
@@ -195,24 +196,23 @@ static void FASTCALL keep_fast_travel_cargo(void*,u8) {
     // Sam keeps the cargo already attached to his body/backpack through the jump.
 }
 
-static bool install_hook() {
+static EntryStatus install_hook() {
     u8* target=g_imageBase+BAGGAGE_FAST_TRAVEL_RVA;
     if (!bytes_equal(target,EXPECTED_PROLOGUE,HOOK_BYTES)) {
         log_text("status=TARGET_BYTES_REJECTED\r\n");
-        return false;
+        return EntryStatus::unchanged;
     }
     g_relay=allocate_near_relay(target,(u8*)&keep_fast_travel_cargo);
     if (!g_relay) {
         log_text("status=NEAR_RELAY_ALLOCATION_FAILED\r\n");
-        return false;
+        return EntryStatus::unchanged;
     }
-    if (!write_entry_jump(target,g_relay)) {
-        log_text("status=ENTRY_PATCH_FAILED\r\n");
-        return false;
+    const EntryStatus status=write_entry_jump(target,g_relay);
+    log_text(entry_status_message(status));
+    if (status==EntryStatus::active) {
+        log_text("hook=DSBaggageManager::HandlingBaggagesOnFastTravel(bool)\r\n");
     }
-    log_text("status=ACTIVE\r\n");
-    log_text("hook=DSBaggageManager::HandlingBaggagesOnFastTravel(bool)\r\n");
-    return true;
+    return status;
 }
 
 static DWORD WINAPI worker_thread(LPVOID) {
@@ -238,17 +238,18 @@ static DWORD WINAPI worker_thread(LPVOID) {
     }
 
     const u32 enabled=read_enabled();
+    DWORD result=0u;
     if (enabled==0u) {
         log_text("status=DISABLED\r\n");
     } else if (enabled==1u) {
-        install_hook();
+        result=static_cast<DWORD>(install_hook());
     } else {
         log_text("status=INVALID_CONFIG\r\n");
     }
 
     CloseHandle(g_log);
     g_log=INVALID_HANDLE_VALUE;
-    return 0u;
+    return result;
 }
 
 extern "C" BOOL WINAPI DllMain(HMODULE module,DWORD reason,LPVOID) {
