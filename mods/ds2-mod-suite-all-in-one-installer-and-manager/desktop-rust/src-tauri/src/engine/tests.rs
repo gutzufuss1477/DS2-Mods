@@ -398,6 +398,39 @@ fn old_binary_updates_preserve_personal_ini() {
         .contains("Note=keep-me"));
 }
 #[test]
+fn restore_requires_a_catalog_identity_for_the_backed_up_binary() {
+    let (_temp, mut e) = fixture();
+    let game = e.game.clone().unwrap();
+    let old = b"historical test fixture";
+    let sha = hash(old);
+    let mod_id = e.data.catalog.mods[0].id.clone();
+    let binary = e.data.catalog.mods[0]
+        .files
+        .iter_mut()
+        .find(|f| f.kind == "binary")
+        .unwrap();
+    binary.previous_hashes.push(sha.clone());
+    let target = game.join(&binary.target);
+    fs::write(&target, old).unwrap();
+    let view = e.inspect(Some(game.clone())).unwrap();
+    let plan = e.preview(vec![mod_id], view.values).unwrap();
+    e.apply(&plan.token).unwrap();
+    let installed = e.scan(&game).unwrap().hashes;
+    // Simulate a later release withdrawing its trust in this old binary.
+    let binary = e.data.catalog.mods[0]
+        .files
+        .iter_mut()
+        .find(|f| f.kind == "binary")
+        .unwrap();
+    binary.previous_hashes.retain(|h| h != &sha);
+    assert!(e
+        .restore_latest()
+        .unwrap_err()
+        .contains("Unrecognized binary"));
+    assert_eq!(e.scan(&game).unwrap().hashes, installed);
+}
+
+#[test]
 fn dangerous_names_and_paths_are_rejected() {
     for name in [
         "../DS2.exe",

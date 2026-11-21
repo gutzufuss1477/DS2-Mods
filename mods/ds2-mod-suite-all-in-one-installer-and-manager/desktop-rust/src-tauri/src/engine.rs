@@ -707,7 +707,7 @@ impl Engine {
         }
         for change in changes {
             for sha in change.before_hash.iter().chain(&change.after_hash) {
-                self.data.catalog.check_file_hash(&change.name, sha)?;
+                self.data.check_managed_hash(&change.name, sha)?;
             }
         }
         let root = game.join("DS2SuiteBackups");
@@ -878,7 +878,7 @@ impl Engine {
                 return Err(format!("Changed file retained: {}", c.name));
             }
             if let Some(sha) = &c.before_hash {
-                self.data.catalog.check_file_hash(&c.name, sha)?;
+                self.data.check_managed_hash(&c.name, sha)?;
             }
             let original = if c.before_hash.is_some() {
                 read(&backup.join(&c.name))?

@@ -205,6 +205,33 @@ impl Data {
         })
     }
 
+    /// A backup's stored digest proves integrity only if its journal is trusted.
+    /// Check executable identities against the embedded catalog for both directions.
+    pub fn check_managed_hash(&self, target: &str, sha: &str) -> Result<(), String> {
+        self.catalog.check_file_hash(target, sha)?;
+        if self.templates.contains_key(target) || self.known_binary(target, sha) {
+            return Ok(());
+        }
+        let loader = &self.catalog.loader;
+        if target == loader.file_name
+            && std::iter::once(&loader.sha256)
+                .chain(&loader.known_compatible_hashes)
+                .any(|known| known.eq_ignore_ascii_case(sha))
+        {
+            return Ok(());
+        }
+        if self
+            .catalog
+            .mods
+            .iter()
+            .flat_map(|m| &m.obsolete_files)
+            .any(|f| f.target == target && f.sha256.eq_ignore_ascii_case(sha))
+        {
+            return Ok(());
+        }
+        Err(format!("Unrecognized binary in file transaction: {target}"))
+    }
+
     pub fn import_profile(&self, profile: Profile) -> Result<Values, String> {
         if profile.schema_version != 1 {
             return Err("Unknown profile version".into());
