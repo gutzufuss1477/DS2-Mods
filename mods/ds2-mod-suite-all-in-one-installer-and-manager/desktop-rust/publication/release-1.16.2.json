@@ -1,0 +1,38 @@
+{
+  "version": "1.16.2",
+  "sourceFixCommit": "4a9f5dd955599709ada915b71d2736d2e8d2d97a",
+  "validatedOn": "2026-12-07",
+  "zip": {
+    "version": "1.16.2",
+    "archive": "DS2_Mod_Suite_v1.16.2.zip",
+    "sha256": "6d840b8a514a38b2f165f473aff3da749c493951f72d8afa871f1cb5c524686e",
+    "bytes": 36990247,
+    "status": "upload_pending"
+  },
+  "exe_sha256": "170c7c81c848225a2da05afeb213a39a8a6733dace5b48ed8bd4fd2f2f9c9c6f",
+  "lostCargoVersion": "1.1.2",
+  "lostCargoSha256": "c0d1c51e1ce8fd482e8bdc5181206793b8777c51fdd388c8476f78c627398326",
+  "components": 32,
+  "editable_settings": 402,
+  "managed_variant_settings": 1,
+  "ini_templates": 24,
+  "languages": 10,
+  "payload_files": 59,
+  "archive_entries": 506,
+  "validation": {
+    "manager_tests": 26,
+    "package_tests": 4,
+    "release_integration_test_runs": 4,
+    "lost_cargo_cpu_breakpoint_hits": 2000,
+    "settings_retained": true,
+    "byte_exact_restore": true,
+    "packaged_exe_self_verification": true,
+    "fresh_in_game_test": "not performed",
+    "standalone_nexus_245_alignment": "not affected; actual binary arms hooks successfully"
+  },
+  "nexus": {
+    "mod_id": 72,
+    "status": "upload_pending",
+    "previous_public_file_id": 405
+  }
+}

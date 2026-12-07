@@ -1,0 +1,37 @@
+[b]Choose your mods. Manage their settings in one place.[/b]
+
+Install, update and remove 32 components with 402 editable settings, automatic dependencies and checked backups. All mod files are included; the manager works offline. Existing settings and comments are retained.
+
+[center][size=4][b][url=https://ko-fi.com/gutzufuss]☕ Support my mods on Ko-fi[/url][/b][/size]
+Optional support helps me keep making updates. Thank you![/center]
+
+[b]Version 1.16.2[/b]
+Includes [b]Lost Cargo Likes Booster 1.1.2[/b]. Fixes a Windows thread-context alignment error that prevented the later Suite build from activating its hooks. The current standalone Nexus V4 is not affected by this particular error. Isolated runtime tests, 2,000 actual breakpoint hits, and manager install/update/restore tests passed. A full delivery with this exact new build still needs in-game verification.
+
+[b]Install / update[/b]
+Windows 10/11 x64 · Microsoft Edge WebView2 · [b]Steam DS2.exe 1.10.89.0[/b].
+[list=1]
+[*]Close the game. Download manually and extract the [b]complete ZIP into a new folder[/b]. Keep payload beside the EXE; do not install through Vortex.
+[*]Run [b]DS2ModManager.exe[/b] and check the detected game folder. The manager normally uses your account's permissions; a protected game library may require Run as administrator.
+[*]Review mods and settings → [b]Apply changes[/b]. Existing personal INI values are retained. Deselect and apply to remove known mod binaries; personal INIs remain.
+[*]Restart DS2 after changing mod settings.
+[/list]
+
+[b]Included / optional[/b]
+Crafting 1.10.2 includes ATLAS boot models and the Lv. 3 Bokka combat skeleton. Gloves 1.1.3 share pickup distances between Climbing and Combat Gloves. Includes the cache-safe Chiral Boots addon, N02 Exoskeleton, All Containers Small, Magellan, Backpack, Sam Overhaul, vehicle/cargo mods and the other Suite components. Remote Orders offers the multilingual overlay or the scalable German/English V4 overlay. Choose one variant per group.
+
+[b]APAS 4.1[/b] retains costs, Unlock All and Early Access; a fresh in-game test of this lifecycle build is outstanding. [b]Free Mining (beta)[/b] is an alternative to Infrastructure One Unit, with shared settings; extraction with zero crystals remains unconfirmed.
+
+[b]Chiral Bandwidth[/b]
+Native keeps the original game cost. Enter 0 for free construction or a number for a custom cost, apply and restart DS2. The recent no-effect report and the Remote Orders freeze have not been reproduced in the current package; no new gameplay fix is claimed for them.
+
+[b]Graphics mods and backups[/b]
+An additional dxgi.dll, winhttp.dll or d3d12.dll can belong to a graphics mod. Confirm its ownership in the manager before applying. Two recognized ASI loaders still conflict. Backed-up binaries and the loader are checked against the built-in catalog before restoration; known quarantined legacy binaries are blocked.
+
+[b]Keep your data[/b]
+Before removing Backpack, unequip extra charms, restore a vanilla layout and save; Classic Overlap remains untested in game. Back up saves and [b]ds2_story_coffin_variants.bin[/b]; retain Crafting while using custom equipment. First launch can create large caches: see [url=https://www.nexusmods.com/deathstranding2onthebeach/mods/86]Crafting instructions[/url]. Saved unlocks may persist. Restore backup undoes this manager's latest file operation, not game saves or old-manager backups.
+
+[b]Languages:[/b] English, German, French, Spanish, Italian, Brazilian Portuguese, Russian, Simplified Chinese, Japanese and Korean.
+
+[url=https://github.com/gutzufuss1477/DS2-Mods/tree/main/mods/ds2-mod-suite-all-in-one-installer-and-manager/desktop-rust]Source, build instructions and validation[/url] · Changes are in [b]Changelogs[/b].
+Thanks to [url=https://github.com/ThirteenAG/Ultimate-ASI-Loader]ThirteenAG / Ultimate ASI Loader[/url], ShadelessFox and the testers. Unofficial community project.

@@ -1,0 +1,7 @@
+Fix Lost Cargo hook activation in the bundled ASI: align the Windows x64 thread context correctly and resume instruction breakpoints independently per thread.
+Update bundled Lost Cargo Likes Booster to 1.1.2; recognize prior binaries and preserve personal INI values during updates.
+Include Crafting 1.10.2 with Bokka Combat and ATLAS boot selection, Gloves 1.1.3 with shared pickup ranges, and the cache-safe Chiral Boots build.
+Retain graphics-proxy compatibility, catalog-verified backups and restore, and protection against known quarantined legacy binaries.
+32 components, 402 editable settings plus one automatically managed variant setting, 24 INIs and ten languages.
+Validation: 26 manager tests, four packaging tests, four release migration/install/restore test runs, and 2,000 real Lost Cargo breakpoint hits passed.
+Full gameplay verification of the new Lost Cargo binary remains pending. The existing standalone Nexus V4 is not affected by the confirmed Suite-build alignment bug. No new fix is claimed for the unconfirmed Remote Orders freeze or Chiral Bandwidth reports.

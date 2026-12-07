@@ -1,0 +1,1 @@
+Install, update and configure 32 bundled DS2 mod components in one offline manager. Central settings, automatic dependencies, checked backups, restore and ten languages. Version 1.16.2 fixes Lost Cargo hook activation in the Suite build.

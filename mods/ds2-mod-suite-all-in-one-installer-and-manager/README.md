@@ -1,12 +1,20 @@
-# DS2 Mod Suite 1.15.0
+# DS2 Mod Suite 1.16.2
 
-Install and configure 33 DS2 mod components, with 401 editable INI settings,
+Install and configure 32 DS2 mod components, with 402 editable INI settings,
 ten interface languages and automatic backups. Windows x64, Microsoft Edge
 WebView2 and Steam DS2 1.10.89.0 are required.
 
-[Download on Nexus](https://www.nexusmods.com/deathstranding2onthebeach/mods/72?tab=files&file_id=424)
+[Available downloads on Nexus](https://www.nexusmods.com/deathstranding2onthebeach/mods/72?tab=files)
 · [Usage and build instructions](desktop-rust/README.md)
-· [Release validation](desktop-rust/publication/RELEASE-1.15.0.md)
+· [Release validation](desktop-rust/publication/release-1.16.2.json)
+
+Source and local package: **1.16.2**. Nexus publication is pending; the public
+file list currently offers **1.14.0**. Check the file's version before downloading.
+
+Includes Lost Cargo Likes Booster 1.1.2, fixing hook activation in the later
+Suite build. The current standalone Nexus V4 binary is not affected by that
+specific alignment error. Isolated runtime and upgrade/restore tests passed;
+a complete delivery with the fixed build still needs in-game verification.
 
 Extract the complete ZIP into a new folder and run DS2ModManager.exe. Choose your
 existing game folder, review the detected selection and settings, and apply.

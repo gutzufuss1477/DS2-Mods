@@ -1,0 +1,1 @@
+Complete offline Suite: 32 components. Fixes Lost Cargo hook activation in the bundled build and preserves personal settings. Extract the entire ZIP into a new folder. Full in-game delivery verification remains pending.
