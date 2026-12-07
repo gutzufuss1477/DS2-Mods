@@ -22,12 +22,12 @@ Current Nexus-published mods by gutzufuss1477. Names and file versions follow Ne
 | [DS2 Mod Suite - All-in-One Installer and Manager](mods/ds2-mod-suite-all-in-one-installer-and-manager/) | 1.15.0; includes All Containers Small, optional ATLAS boot models and scalable Remote Orders |
 | [Construction Max Level On Build](mods/construction-max-level-on-build/) | 2 |
 | [Coffin Board Reworked](mods/coffin-board-reworked/) | 4 |
-| [Climbing and Combat Power Gloves - Extended Cargo Pickup Range](mods/climbing-and-combat-power-gloves-extended-cargo-pickup-range/) | 1.1.2 |
+| [Climbing and Combat Power Gloves - Extended Cargo Pickup Range](mods/climbing-and-combat-power-gloves-extended-cargo-pickup-range/) | 1.1.3 |
 | [Individual APAS Upgrade Cost - Early APAS - Unlock All](mods/individual-apas-upgrade-cost-early-apas-unlock-all/) | v3.0.0 |
 | [Extended BT Cord Cutting Range](mods/extended-bt-cord-cutting-range/) | 1 |
 | [Proficiency Bonus Multiplier](mods/proficiency-bonus-multiplier/) | 1 |
 | [Improved Odradek Scan](mods/improved-odradek-scan/) | 1.0.1 |
-| [Crafting and Equipment Overhaul - Unlocks - Free Crafting - Durability - ATLAS Gear](mods/crafting-and-equipment-overhaul-unlocks-free-crafting-durability/) | 1.10.1; optional Chiral Boots 1.0.1 and N02 Exoskeleton 1.0.1 |
+| [Crafting and Equipment Overhaul - Unlocks - Free Crafting - Durability - ATLAS Gear](mods/crafting-and-equipment-overhaul-unlocks-free-crafting-durability/) | 1.10.2 (Bokka Combat Skeleton and ATLAS boot selector), optional Chiral Boots 1.0.1 and N02 Exoskeleton 1.0.1 |
 | [Sam Overhaul - Cargo - Movement -  Autodrive and Truck Weapons](mods/sam-overhaul-cargo-movement-autodrive-and-truck-weapons/) | 1.1.0 |
 | [Jump Ramp Unlimited](mods/jump-ramp-unlimited/) | 1 |
 | [Beach Jump with Cargo](mods/beach-jump-with-cargo/) | 1 |
