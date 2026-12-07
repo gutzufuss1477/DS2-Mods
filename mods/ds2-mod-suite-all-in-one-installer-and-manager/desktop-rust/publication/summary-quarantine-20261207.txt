@@ -1,0 +1,1 @@
+Offline DS2 mod manager with central settings, backups and ten languages. Available download: 1.14.0. Update 1.16.2 was quarantined by Nexus on 7 December 2026 and is unavailable; its source and validation are published on GitHub.

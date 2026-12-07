@@ -7,7 +7,7 @@
     "archive": "DS2_Mod_Suite_v1.16.2.zip",
     "sha256": "6d840b8a514a38b2f165f473aff3da749c493951f72d8afa871f1cb5c524686e",
     "bytes": 36990247,
-    "status": "uploaded"
+    "status": "quarantined"
   },
   "exe_sha256": "170c7c81c848225a2da05afeb213a39a8a6733dace5b48ed8bd4fd2f2f9c9c6f",
   "lostCargoVersion": "1.1.2",
@@ -32,10 +32,10 @@
   },
   "nexus": {
     "mod_id": 72,
-    "status": "virus_scanning",
+    "status": "quarantined",
     "previous_public_file_id": 405,
     "file_id": 579,
-    "primary": true,
+    "primary": false,
     "description_updated": true,
     "changelog_verified": true,
     "download_url": "https://www.nexusmods.com/deathstranding2onthebeach/mods/72?tab=files&file_id=579",
@@ -43,6 +43,37 @@
       "AI Assisted",
       "AI Media"
     ],
-    "ai_disclosure": "AI assistance was used to investigate the reported bugs, implement the 1.16.2 Lost Cargo fix, create regression tests and prepare release documentation. This mod-page description was drafted with AI. The release passed the documented automated checks; full gameplay verification of the new Lost Cargo build remains pending."
+    "ai_disclosure": "AI assistance was used to investigate the reported bugs, implement the 1.16.2 Lost Cargo fix, create regression tests and prepare release documentation. This mod-page description was drafted with AI. The release passed the documented automated checks; full gameplay verification of the new Lost Cargo build remains pending.",
+    "download_enabled": false,
+    "fallback_file_id": 405,
+    "fallback_version": "1.14.0",
+    "fallback_restored_as_primary": true,
+    "page_version": "1.14.0",
+    "public_quarantine_notice_verified": true,
+    "archive_sha256_matches_local": true,
+    "manual_review_requested": false,
+    "virustotal": {
+      "url": "https://www.virustotal.com/gui/file/6d840b8a514a38b2f165f473aff3da749c493951f72d8afa871f1cb5c524686e",
+      "detected": 13,
+      "engines": 66,
+      "analysis_time": "2026-12-07T09:23:12+01:00",
+      "detecting_engines": [
+        "AhnLab-V3",
+        "Bkav Pro",
+        "DeepInstinct",
+        "Elastic",
+        "ESET-NOD32",
+        "GData",
+        "Google",
+        "Ikarus",
+        "K7AntiVirus",
+        "K7GW",
+        "MaxSecure",
+        "Rising",
+        "Trellix ENS"
+      ],
+      "cause": "unresolved"
+    },
+    "public_description": "description-quarantine-20261207.bbcode.txt"
   }
 }

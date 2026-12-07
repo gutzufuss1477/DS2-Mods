@@ -4,45 +4,34 @@
   "nexusGame": "deathstranding2onthebeach",
   "nexusModId": 72,
   "nexusUrl": "https://www.nexusmods.com/deathstranding2onthebeach/mods/72",
-  "pageVersion": "1.16.2",
-  "sourceStatus": "source-published-nexus-scan-pending",
-  "sourceNote": "Suite 1.16.2 uploaded as Nexus file 579 on 2026-12-07. Description and changelog updated. Virus scanning remains in progress; download not yet enabled. 32 components, 402 editable settings and one managed variant setting.",
+  "pageVersion": "1.14.0",
+  "sourceStatus": "source-published-nexus-quarantined",
+  "sourceNote": "Suite 1.16.2 source is published, but Nexus quarantined file 579 on 2026-12-07. Linked VirusTotal archive report: 13/66 detections, cause unresolved. Version 1.14.0 (file 405) restored as primary. Description and changelog disclose the unavailable update; no manual review request has been sent.",
   "currentFiles": [
     {
-      "fileId": 579,
-      "name": "DS2 Mod Suite 1.16.2",
-      "version": "1.16.2",
+      "fileId": 405,
+      "name": "DS2 Mod Suite 1.14.0",
+      "version": "1.14.0",
       "category": "MAIN",
       "primary": true,
-      "sha256": "6d840b8a514a38b2f165f473aff3da749c493951f72d8afa871f1cb5c524686e",
-      "bytes": 36990247,
-      "downloadUrl": "https://www.nexusmods.com/deathstranding2onthebeach/mods/72?tab=files&file_id=579",
-      "status": "virus_scanning"
+      "sha256": "6f533ff26aa9a3c9c5c21e45067a94b0d2c64f77a6e531ef8ec2e738c88e0d51",
+      "bytes": 37033375,
+      "downloadUrl": "https://www.nexusmods.com/deathstranding2onthebeach/mods/72?tab=files&file_id=405",
+      "status": "manual_download_enabled"
     }
   ],
   "sourceVersion": "1.16.2",
   "previousFiles": [
     {
-      "fileId": 405,
-      "name": "DS2 Mod Suite 1.14.0",
-      "version": "1.14.0",
-      "category": "OLD_VERSION",
-      "primary": false,
-      "sha256": "6f533ff26aa9a3c9c5c21e45067a94b0d2c64f77a6e531ef8ec2e738c88e0d51",
-      "bytes": 37033375,
-      "downloadUrl": "https://www.nexusmods.com/deathstranding2onthebeach/mods/72?tab=files&file_id=405",
-      "status": "manual_download_enabled"
-    },
-    {
       "fileId": 424,
       "name": "DS2 Mod Suite 1.15.0",
       "version": "1.15.0",
-      "category": "MAIN",
+      "category": "ARCHIVED",
       "primary": false,
       "sha256": "83cc3fb33004cd9f396e39ff1c5ee8db2e694a4db78402d7c2359faa31fcb9c2",
       "bytes": 38771196,
       "downloadUrl": "https://www.nexusmods.com/deathstranding2onthebeach/mods/72?tab=files&file_id=424",
-      "status": "not_listed_publicly_2026-12-07"
+      "status": "archived"
     },
     {
       "fileId": 379,
@@ -88,6 +77,17 @@
       "sha256": "e7e40c739c4e987e6d41e8279b0456d03e02e99788684feb2ac0d300ca4dba7b",
       "bytes": 33096385,
       "downloadUrl": "https://www.nexusmods.com/deathstranding2onthebeach/mods/72?tab=files&file_id=399"
+    },
+    {
+      "fileId": 579,
+      "name": "DS2 Mod Suite 1.16.2",
+      "version": "1.16.2",
+      "category": "MAIN",
+      "primary": false,
+      "sha256": "6d840b8a514a38b2f165f473aff3da749c493951f72d8afa871f1cb5c524686e",
+      "bytes": 36990247,
+      "downloadUrl": "https://www.nexusmods.com/deathstranding2onthebeach/mods/72?tab=files&file_id=579",
+      "status": "quarantined"
     }
   ]
 }

@@ -120,9 +120,13 @@ von Rang, Errungenschaften oder Verhalten im Spiel.
 https://www.nexusmods.com/deathstranding2onthebeach/mods/72?tab=posts#comment-180258621
 https://www.nexusmods.com/deathstranding2onthebeach/mods/72?tab=files
 
-Der neue lokale Build wurde weder hochgeladen noch von Nexus freigegeben.
-Ein funktionaler Code-Fix hebt keine vorhandene Nexus-Quarantäne auf und ist
-keine Bestätigung, dass Nexus das neue Archiv akzeptieren wird.
+Nach Abschluss der Fehlerprüfung wurde 1.16.2 auf ausdrücklichen Wunsch
+hochgeladen (Datei 579, 7.12.2026). Nexus stellte auch dieses Archiv unter
+Quarantäne. Der verlinkte VirusTotal-Bericht zeigt 13/66 Erkennungen; die Ursache
+ist ungeklärt. Das Upload-Archiv stimmt mit dem lokal geprüften SHA-256 überein.
+1.14.0 / Datei 405 wurde als verfügbarer Hauptdownload wiederhergestellt.
+Details: desktop-rust/publication/release-1.16.2.json. Eine manuelle Prüfung
+durch Nexus wurde vorbereitet, aber noch nicht beantragt.
 
 Prüfgrundlage und Nachweise
 ==========================
