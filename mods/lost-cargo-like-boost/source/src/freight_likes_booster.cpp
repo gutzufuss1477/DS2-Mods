@@ -1,6 +1,11 @@
+#ifdef DS2_STANDARD_CRT
+#include <string.h>
+#endif
 #include "windows.h"
+#ifndef DS2_STANDARD_CRT
 extern "C" void* memcpy(void*d,const void*s,SIZE_T n){u8*a=(u8*)d;const u8*b=(const u8*)s;for(SIZE_T i=0;i<n;i++)a[i]=b[i];return d;}
 extern "C" void* memset(void*d,int v,SIZE_T n){u8*a=(u8*)d;for(SIZE_T i=0;i<n;i++)a[i]=(u8)v;return d;}
+#endif
 
 #define LIKE_TARGET_RVA 0x1E1335DULL
 #define LIKE_CALLER_RVA 0x1E14C74ULL
@@ -28,7 +33,7 @@ extern "C" void* memset(void*d,int v,SIZE_T n){u8*a=(u8*)d;for(SIZE_T i=0;i<n;i+
 
 static HMODULE g_self,g_mod;
 static LPVOID g_veh;
-static volatile LONG g_active,g_shutdown,g_stepTid,g_workerTick;
+static volatile LONG g_active,g_shutdown,g_workerTick;
 static volatile u64 g_extraLikes=5000,g_connTarget=0;
 #ifndef DIAGNOSTIC_TRACE
 static volatile LONG g_bonusArmed;
@@ -56,6 +61,13 @@ static u64 q64(u64 p,bool*ok){u64 v=0;*ok=rd(p,&v,8);return v;}
 static u32 q32(u64 p,bool*ok){u32 v=0;*ok=rd(p,&v,4);return v;}
 static u64 cg(CONTEXT*c,u32 o){u64 v=0;memcpy(&v,c->raw+o,8);return v;}
 static void cs(CONTEXT*c,u32 o,u64 v){memcpy(c->raw+o,&v,8);}
+// RF skips this instruction breakpoint once. Unlike a global TF/step owner it
+// needs no follow-up exception and cannot be overwritten by another thread.
+static void resumeInstruction(CONTEXT*c,u64 hit){
+    cs(c,DR6,cg(c,DR6)&~hit);
+    u32 flags=0;memcpy(&flags,c->raw+EFLAGSOFF,4);flags|=0x10000u;
+    memcpy(c->raw+EFLAGSOFF,&flags,4);
+}
 
 static void loadConfig(){g_extraLikes=5000;WCHAR path[520],buf[64];DWORD n=GetModuleFileNameW(g_self,path,520);if(!n||n>=520)return;DWORD slash=0;for(DWORD i=0;i<n;i++)if(path[i]=='\\'||path[i]=='/')slash=i+1;const WCHAR name[]=L"ds2_lost_cargo_likes_booster.ini";DWORD j=0;while(name[j]&&slash+j+1<520){path[slash+j]=name[j];j++;}if(name[j])return;path[slash+j]=0;DWORD got=GetPrivateProfileStringW(L"LostCargoLikesBooster",L"ExtraLikes",L"",buf,64,path);if(!got||got>=64)return;u64 v=0;for(DWORD i=0;i<got;i++){if(buf[i]<'0'||buf[i]>'9')return;v=v*10+(u64)(buf[i]-'0');if(v>1000000)return;}if(v)g_extraLikes=v;}
 static bool valid(){u64 b=(u64)(ULONG_PTR)g_mod;u32 po=0,s=0,ts=0,im=0;return rd(b+0x3c,&po,4)&&po<0x1000&&rd(b+po,&s,4)&&s==0x4550&&rd(b+po+8,&ts,4)&&ts==EXPECTED_TIMESTAMP&&rd(b+po+0x50,&im,4)&&im==EXPECTED_IMAGE;}
@@ -75,9 +87,8 @@ static LONG WINAPI veh(EXCEPTION_POINTERS*e){
     if(!e||!e->ExceptionRecord||!e->ContextRecord||e->ExceptionRecord->ExceptionCode!=EXCEPTION_SINGLE_STEP)return EXCEPTION_CONTINUE_SEARCH;
     CONTEXT*c=e->ContextRecord;u64 dr6=cg(c,DR6),rip=cg(c,RIPOFF),like=(u64)(ULONG_PTR)g_mod+LIKE_TARGET_RVA,conn=g_connTarget;DWORD tid=GetCurrentThreadId();
     if(!g_active)return EXCEPTION_CONTINUE_SEARCH;
-    if(g_stepTid==(LONG)tid&&rip!=like&&rip!=conn){cs(c,EFLAGSOFF,cg(c,EFLAGSOFF)&~0x100ULL);cs(c,DR6,0);u64 d=cg(c,DR7)|1ULL;if(conn)d|=4ULL;cs(c,DR7,d);g_stepTid=0;return EXCEPTION_CONTINUE_EXECUTION;}
     if((dr6&1)&&rip==like){
-        cs(c,DR6,0);cs(c,DR7,cg(c,DR7)&~1ULL);
+        resumeInstruction(c,1);
         u64 sp=cg(c,RSPOFF),in=cg(c,RCXOFF),r8=cg(c,R8OFF),r9=cg(c,R9OFF),rbx=cg(c,RBXOFF);bool ok=0;u64 caller=q64(sp,&ok),pre=0;bool preok=false;if(canon(r9))pre=q64(r9,&preok);
 #ifdef DIAGNOSTIC_TRACE
         trace(1,tid,caller,in,pre,rbx,r8,r9);
@@ -95,10 +106,10 @@ static LONG WINAPI veh(EXCEPTION_POINTERS*e){
             else if(!g_bonusArmed&&InterlockedCompareExchange(&g_bonusArmed,1,0)==0){u64 boosted=in+g_extraLikes;g_pendingRecord=r9;g_pendingBoosted=boosted;g_pendingReward=reward;g_pendingSource=source;g_pendingTid=tid;g_pendingTick=(u32)g_workerTick;cs(c,RCXOFF,boosted);}
         }
 #endif
-        g_stepTid=(LONG)tid;cs(c,EFLAGSOFF,cg(c,EFLAGSOFF)|0x100ULL);return EXCEPTION_CONTINUE_EXECUTION;
+        return EXCEPTION_CONTINUE_EXECUTION;
     }
     if(conn&&(dr6&2)&&rip==conn){
-        cs(c,DR6,0);cs(c,DR7,cg(c,DR7)&~4ULL);
+        resumeInstruction(c,2);
         u64 rsi=cg(c,RSIOFF),record=rsi+0x18ULL;bool cOk=0,vOk=0;u32 current=q32(rsi+8,&cOk);u64 visible=q64(record,&vOk);
 #ifdef DIAGNOSTIC_TRACE
         trace(2,tid,record,current,visible,rsi,cOk,vOk);
@@ -110,12 +121,34 @@ static LONG WINAPI veh(EXCEPTION_POINTERS*e){
         }else if(g_bonusArmed&&pendingExpired())clearPending();
         clearCandidate();
 #endif
-        g_stepTid=(LONG)tid;cs(c,EFLAGSOFF,cg(c,EFLAGSOFF)|0x100ULL);return EXCEPTION_CONTINUE_EXECUTION;
+        return EXCEPTION_CONTINUE_EXECUTION;
     }
     return EXCEPTION_CONTINUE_SEARCH;
 }
 
-static bool bp(DWORD tid,bool en){if(tid==GetCurrentThreadId())return false;if(en&&(LONG)tid==g_stepTid)return false;HANDLE h=OpenThread(THREAD_SUSPEND_RESUME|THREAD_GET_CONTEXT|THREAD_SET_CONTEXT|THREAD_QUERY_INFORMATION,FALSE,tid);if(!h)return false;SuspendThread(h);CONTEXT c;memset(&c,0,sizeof(c));DWORD fl=CONTEXT_CONTROL|CONTEXT_INTEGER|CONTEXT_DEBUG_REGISTERS;memcpy(c.raw+0x30,&fl,4);bool ok=GetThreadContext(h,&c);if(ok){u64 conn=g_connTarget;cs(&c,DR0,en?(u64)(ULONG_PTR)g_mod+LIKE_TARGET_RVA:0);cs(&c,DR1,en?conn:0);cs(&c,DR6,0);u64 d=cg(&c,DR7);if(en){d|=1ULL;if(conn)d|=4ULL;}else d&=~(1ULL|4ULL);cs(&c,DR7,d);ok=SetThreadContext(h,&c);}ResumeThread(h);CloseHandle(h);return ok;}
+static bool bp(DWORD tid,bool en){
+    if(tid==GetCurrentThreadId())return false;
+    HANDLE h=OpenThread(THREAD_SUSPEND_RESUME|THREAD_GET_CONTEXT|THREAD_SET_CONTEXT|THREAD_QUERY_INFORMATION,FALSE,tid);
+    if(!h)return false;
+    if(SuspendThread(h)==0xFFFFFFFFu){CloseHandle(h);return false;}
+    CONTEXT c;memset(&c,0,sizeof(c));DWORD fl=CONTEXT_DEBUG_REGISTERS;
+    memcpy(c.raw+0x30,&fl,4);bool ok=GetThreadContext(h,&c);
+    if(ok){
+        u64 like=(u64)(ULONG_PTR)g_mod+LIKE_TARGET_RVA,conn=g_connTarget,d=cg(&c,DR7);
+        // Do not replace another mod's occupied DR0/DR1 slots.
+        bool conflict=((d&3)&&cg(&c,DR0)!=like)||((d&12)&&cg(&c,DR1)!=conn);
+        if(en&&conflict)ok=false;
+        else{
+            // Clear only our slots during cleanup; preserve foreign slots.
+            if(en||cg(&c,DR0)==like){cs(&c,DR0,en?like:0);d&=~0xF0003ULL;}
+            if(en||cg(&c,DR1)==conn){cs(&c,DR1,en?conn:0);d&=~0xF0000CULL;}
+            if(en){cs(&c,DR6,cg(&c,DR6)&~3ULL);d|=1;if(conn)d|=4;}
+            cs(&c,DR7,d);ok=SetThreadContext(h,&c)!=0;
+        }
+    }
+    if(ResumeThread(h)==0xFFFFFFFFu)ok=false;
+    CloseHandle(h);return ok;
+}
 static void scan(bool en){HANDLE s=CreateToolhelp32Snapshot(TH32CS_SNAPTHREAD,0);if(s==INVALID_HANDLE_VALUE)return;THREADENTRY32 t;memset(&t,0,sizeof(t));t.dwSize=sizeof(t);DWORD p=GetCurrentProcessId();if(Thread32First(s,&t)){do{if(t.th32OwnerProcessID==p)bp(t.th32ThreadID,en);t.dwSize=sizeof(t);}while(Thread32Next(s,&t));}CloseHandle(s);}
 static DWORD WINAPI worker(LPVOID){while(!g_shutdown&&!(g_mod=GetModuleHandleW(0)))Sleep(250);if(g_shutdown||!g_mod||!valid())return 0;loadConfig();g_connTarget=findConn();if(!g_connTarget)return 0;
 #ifdef DIAGNOSTIC_TRACE
@@ -130,4 +163,6 @@ if(g_trace!=INVALID_HANDLE_VALUE)FlushFileBuffers(g_trace);
 if(g_trace!=INVALID_HANDLE_VALUE){FlushFileBuffers(g_trace);CloseHandle(g_trace);g_trace=INVALID_HANDLE_VALUE;}
 #endif
 return 0;}
+#ifndef DS2_TESTING
 extern "C" __declspec(dllexport) BOOL WINAPI DllMain(HMODULE module,DWORD r,LPVOID){if(r==1){g_self=module;DisableThreadLibraryCalls(module);HANDLE t=CreateThread(0,0,worker,0,0,0);if(t)CloseHandle(t);}else if(r==0){g_shutdown=1;g_active=0;}return TRUE;}
+#endif

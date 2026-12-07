@@ -1,0 +1,175 @@
+DS2 Mod Suite 1.16.2 – Prüfung gemeldeter Fehler
+Datum: 7. Dezember 2026 (Europe/Zurich)
+
+Umfang
+======
+Die aktuellen Nexus-Kommentare und der Bug-Tab von Mod 72 wurden geprüft.
+Bestätigte Ursachen wurden in einem separaten Git-Worktree behoben. Die
+vorhandenen Änderungen im bisherigen Arbeitsordner wurden nicht verändert.
+Basis: efaf5d5 / Suite 1.16.1. Neuer Mod: Lost Cargo Likes Booster 1.1.2.
+
+1. Lost Cargo: kein Like-Bonus – BESTÄTIGT UND BEHOBEN
+====================================================
+Meldungen: WeGoGiant (7.12.), seongeun11 (20.11.), Mrzeeroo (1.11.).
+https://www.nexusmods.com/deathstranding2onthebeach/mods/72?tab=posts#comment-181269051
+https://www.nexusmods.com/deathstranding2onthebeach/mods/72?tab=posts#comment-180207336
+https://www.nexusmods.com/deathstranding2onthebeach/mods/72?tab=posts#comment-178855128
+
+Der in Suite 1.14.0 und 1.16.1 enthaltene ASI-Build war bytegleich:
+1A3024022B7DC7CCD73D0EC0442BE3F8117EB969B0AF63D356226D821E86AB9B
+
+Statische Analyse der ausgelieferten ASI mit REA/Ghidra:
+Die Funktion bp bei RVA 0x2330 übergibt einen CONTEXT-Puffer bei rsp+0x28.
+Dieser ist nur auf 8 statt auf die benötigten 16 Byte ausgerichtet.
+GetThreadContext schlägt damit fehl und SetThreadContext wird übersprungen.
+
+Direkter Windows-Test in einem separaten Prozess mit suspendiertem Test-Thread:
+- korrekt ausgerichteter CONTEXT: Erfolg;
+- um 8 Byte versetzter CONTEXT: Fehler 998;
+- Thread-Setup aus der tatsächlichen alten ASI: DR0=0, DR7=0, Hook inaktiv;
+- Thread-Setup aus der neuen ASI: DR0 gesetzt, DR7=1, Hook aktiv.
+
+Änderungen:
+- CONTEXT explizit 16-Byte-ausgerichtet; Größe und Ausrichtung per static_assert;
+- Resume Flag je Thread-Kontext statt gemeinsamem Single-Step-Threadstatus;
+- SuspendThread-Fehler geprüft, nur Debug-Register angefordert;
+- aktive fremde DR0/DR1-Slots werden nicht ersetzt, fremde Slots beim Aufräumen
+  erhalten; DR2/DR3 bleiben unberührt;
+- Standard-CRT mit ASLR, NX, Stack-Cookie und Control Flow Guard;
+- alter Binärhash im Manager als bekannte Vorgängerversion aufgenommen.
+
+Native Regressionstests bestanden:
+- echte Breakpoints setzen, auslesen und entfernen;
+- fremden belegten Breakpoint erhalten;
+- korrelierte Like-Transaktion: Bonus einmalig, Connection Points passend;
+- kein doppelter Bonus; falscher Aufrufpfad ausgeschlossen;
+- 2.000 echte CPU-Breakpoint-Treffer auf zwei Test-Threads ohne Hänger.
+
+Neue ASI SHA-256:
+C0D1C51E1CE8FD482E8BDC5181206793B8777C51FDD388C8476F78C627398326
+Größe: 111104 Byte.
+
+Separat nachgeprüft: aktuelle Standalone-Datei auf Nexus
+------------------------------------------------------
+https://www.nexusmods.com/deathstranding2onthebeach/mods/60?tab=files&file_id=245
+Am 7.12.2026 wird dort weiterhin V4 / Datei 245 angeboten. Das lokal archivierte
+Download-ZIP stimmt mit dem auf der aktuellen Nexus-Seite verlinkten SHA-256
+überein: 445EEEF8EBB8034D6FEF734F94BD1B82899696C13BC7E152B57E340AA8FE1211.
+Die ASI darin hat den SHA-256:
+AB5771528603819D193748394F7BD90A5EFF6F588E110C9ED91087728E24C71A.
+
+Ergebnis: DIESE STANDALONE-ASI IST VOM BESTÄTIGTEN AUSRICHTUNGSFEHLER NICHT
+BETROFFEN. Ihr Code übergibt den CONTEXT-Puffer bei rsp+0x30 (ausgerichtet),
+nicht rsp+0x28 wie der spätere Manager-Build. Das direkte Aufrufen ihrer
+Thread-Setup-Funktion bei RVA 0x2310 im isolierten Prozess setzt DR0 und DR7=1
+erfolgreich. Der Fehler des neu gebauten Manager-Moduls darf daher nicht pauschal
+auf die veröffentlichte Standalone-Datei übertragen werden.
+Die Quelle enthält dort noch den älteren gemeinsamen Single-Step-Status;
+dessen mögliches Parallelitätsproblem ist eine getrennte Frage. Ein kompletter
+Gameplay-Test der Standalone-Version wurde auch hier nicht durchgeführt.
+
+Grenze: Die technische Ursache ist reproduziert und im isolierten Laufzeittest
+behoben. Eine vollständige Lost-Cargo-Lieferung mit genau diesem neuen Build
+wurde noch nicht im Spiel durchgeführt. Spiel und Spielstände wurden nicht
+verändert. Insbesondere echte Sterne-/Fortschrittsänderungen sind nicht erneut
+im Spiel bestätigt.
+
+2. DLL-Konflikt / blockierte Installation – BESTEHENDER FIX BESTÄTIGT
+===================================================================
+https://www.nexusmods.com/deathstranding2onthebeach/mods/72?tab=posts#comment-178942500
+
+Der alte Manager konnte zusätzliche Grafik-Proxy-DLLs zu pauschal als weitere
+ASI-Loader behandeln. Die Korrektur war bereits in 1.16.1 vorhanden und ist in
+1.16.2 enthalten. Der Regressionstest bestätigt: Grafik-Proxys dürfen nach der
+vorgesehenen Bestätigung koexistieren und werden nicht überschrieben. Zwei
+tatsächlich erkannte ASI-Loader bleiben ein Konflikt. Kein weiterer Code-Fix nötig.
+
+3. Chiral Bandwidth: keine Wirkung – NICHT BESTÄTIGT
+===================================================
+https://www.nexusmods.com/deathstranding2onthebeach/mods/72?tab=posts#comment-179533848
+https://www.nexusmods.com/deathstranding2onthebeach/mods/72?tab=posts#comment-179686293
+
+PE-/Kosten-Signaturprüfung gegen die installierte DS2.exe und vorhandene native
+synthetische Tests bestanden. Der Manager erhält eigene INI-Werte beim Upgrade.
+Native belässt die ursprünglichen Kosten; 0 bedeutet kostenlos. Änderungen
+benötigen einen Neustart von DS2. Diese Erklärung steht bereits in der Oberfläche.
+Das erklärt eine mögliche wirkungslose Standardkonfiguration, beweist aber nicht,
+dass dies die Ursache beim meldenden Nutzer war. Keine spekulative Codeänderung.
+Ein betroffener Spielablauf mit individuellen Werten wurde nicht reproduziert.
+
+4. Remote Orders Overlay: Freeze – WEITER OFFEN
+==============================================
+https://www.nexusmods.com/deathstranding2onthebeach/mods/72?tab=bugs
+Bug 1136490, Meldung vom September zum damaligen Manager; laut Meldung auch
+mit der eigenständigen Mod. Kein reproduzierter Freeze des aktuellen Pakets.
+Die ältere vorhandene Overlay-Quelle wurde gelesen; dies reicht nicht für eine
+belastbare Ursache im veröffentlichten V4-Build. Keine Änderung am Overlay.
+Für eine gezielte Reproduktion fehlen genaue Schritte, Bildschirmmodus und die
+gleichzeitig aktiven Mods der betroffenen Installation.
+
+5. Magellan-Bewertung – KEIN AKTUELLER FEHLER BESTÄTIGT
+=====================================================
+Die alten Angaben im gleichen Bug-Eintrag unterscheiden Like-Abzug und Bewertung
+nicht durchgehend. Das aktuelle Paket enthält No Magellan Evaluation Penalty
+1.1.0. Prüfung der Spiel-Buildkennung und aller 16 Hook-Signaturen bestanden.
+Die Aussage ist eine statische Kompatibilitätsprüfung, kein erneuter Nachweis
+von Rang, Errungenschaften oder Verhalten im Spiel.
+
+6. Nexus-Download / Quarantäne – SEPARATES VERÖFFENTLICHUNGSPROBLEM
+================================================================
+https://www.nexusmods.com/deathstranding2onthebeach/mods/72?tab=posts#comment-180258621
+https://www.nexusmods.com/deathstranding2onthebeach/mods/72?tab=files
+
+Der neue lokale Build wurde weder hochgeladen noch von Nexus freigegeben.
+Ein funktionaler Code-Fix hebt keine vorhandene Nexus-Quarantäne auf und ist
+keine Bestätigung, dass Nexus das neue Archiv akzeptieren wird.
+
+Prüfgrundlage und Nachweise
+==========================
+Installierte DS2.exe: 1.10.89.0, PE timestamp 0x6A3DAE46,
+SizeOfImage 0x0B292000. SHA-256:
+BF3D1C665545930BC850D8F5DF486F7395885BB729D4FD408FDB03390DE0765B
+Dieser Stand stimmt mit dem unterstützten Katalog überein.
+
+Build und Tests verwenden lokale Quellen und die installierten Windows-Tools.
+Kein Test startet DS2; Installation/Upgrade/Restore laufen in temporären Kopien.
+Die isolierten Tests ersetzen keinen Gameplay-Test der übrigen enthaltenen Mods.
+
+Nachweise im zugehörigen Ordner evidence:
+- build-manager.log / build-final.log: Build und bestehende Regressionstests;
+- lost-cargo-before.json / lost-cargo-after.json: tatsächliche ASI-Prüfung;
+- lost-cargo-standalone.json / standalone-disassembly.txt: separate Nexus-ASI;
+- lost-cargo-tests.log: native Tests, einschließlich 2.000 Breakpoint-Treffern;
+- lost-cargo-build-manifest.json / lost-cargo-pe-report.txt: Build-Provenienz;
+- magellan-static.log: statische Prüfung;
+- release-tests-1.14.log / release-tests-1.16.1.log: Installation und Migration;
+- verify-package.json: Selbstprüfung der ausgelieferten Manager-EXE.
+
+Abgeschlossene Release-Prüfung
+-----------------------------
+- 4 Python-Pakettests bestanden;
+- 26 reguläre Rust-Tests bestanden;
+- 3 Integrationstests bestanden: saubere Installation aller 32 Komponenten
+  einschließlich Variantenwechsel, Update von 1.14, älterer Boot-Selector;
+- zusätzlicher Update-/Restore-Test von 1.16.1 bestanden;
+- eigene Lost-Cargo-Einstellung ExtraLikes=12345 und Kommentare erhalten;
+- Wiederherstellung ergibt die ursprünglichen Dateihashes;
+- finale Manager-EXE: ok=true, 32 Komponenten, 403 Felder, 59 Payload-Dateien;
+- Browser-Vorschau zeigt 1.16.2, Lost Cargo 1.1.2 und Standardbonus 5000;
+- git diff --check ohne Fehler.
+
+Vollständiges Paket: DS2_Mod_Suite_v1.16.2.zip, 36990247 Byte.
+SHA-256: 6D840B8A514A38B2F165F473AFF3DA749C493951F72D8AFA871F1CB5C524686E
+Manager-EXE SHA-256:
+170C7C81C848225A2DA05AFEB213A39A8A6733DACE5B48ED8BD4FD2F2F9C9C6F
+
+Windows CONTEXT-Dokumentation:
+https://learn.microsoft.com/en-us/windows/desktop/api/processthreadsapi/nf-processthreadsapi-getthreadcontext
+Lokales Windows SDK 10.0.26100.0: winnt.h definiert AMD64 CONTEXT mit Alignment 16.
+
+Quellcode/Tests im Worktree:
+C:/Users/Simon/.codex/worktrees/ds2-bugfix-20261207/DS2-Mods
+Branch: codex/ds2-reported-bugs-20261207
+Native Build: python tools/native/build_suite.py --output build/reported-bugs-20261207
+Binärprobe: python validation/reported-bugs-20261207/probe_context.py [--fixed]
+Manager-Integration: validation/reported-bugs-20261207/validate-release.ps1

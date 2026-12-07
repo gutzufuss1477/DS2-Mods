@@ -9,7 +9,9 @@ typedef unsigned short wchar_t;
 #define __cdecl
 #define TRUE 1
 #define FALSE 0
-#define NULL ((void*)0)
+#ifndef NULL
+#define NULL 0
+#endif
 typedef signed char INT8; typedef short INT16; typedef int INT32; typedef long long INT64;
 typedef unsigned char UINT8; typedef unsigned short UINT16; typedef unsigned int UINT32; typedef unsigned long long UINT64; typedef UINT32* PUINT32;
 typedef unsigned char u8; typedef unsigned int u32; typedef unsigned long long u64; typedef wchar_t WCHAR;
@@ -19,7 +21,9 @@ typedef struct _SYSTEMTIME { WORD wYear; WORD wMonth; WORD wDayOfWeek; WORD wDay
 typedef struct _MEMORY_BASIC_INFORMATION { LPVOID BaseAddress; LPVOID AllocationBase; DWORD AllocationProtect; UINT16 PartitionId; SIZE_T RegionSize; DWORD State; DWORD Protect; DWORD Type; } MEMORY_BASIC_INFORMATION;
 typedef struct _SYSTEM_INFO { union { DWORD dwOemId; struct { UINT16 wProcessorArchitecture; UINT16 wReserved; } s; }; DWORD dwPageSize; LPVOID lpMinimumApplicationAddress; LPVOID lpMaximumApplicationAddress; ULONG_PTR dwActiveProcessorMask; DWORD dwNumberOfProcessors; DWORD dwProcessorType; DWORD dwAllocationGranularity; UINT16 wProcessorLevel; UINT16 wProcessorRevision; } SYSTEM_INFO;
 typedef struct _THREADENTRY32 { DWORD dwSize; DWORD cntUsage; DWORD th32ThreadID; DWORD th32OwnerProcessID; LONG tpBasePri; LONG tpDeltaPri; DWORD dwFlags; } THREADENTRY32;
-typedef struct _CONTEXT { u8 raw[1232]; } CONTEXT;
+// Windows x64 GetThreadContext/SetThreadContext require 16-byte alignment.
+typedef struct __declspec(align(16)) _CONTEXT { u8 raw[1232]; } CONTEXT;
+static_assert(sizeof(CONTEXT)==1232 && alignof(CONTEXT)==16, "Windows x64 CONTEXT ABI");
 typedef struct _EXCEPTION_RECORD { DWORD ExceptionCode; DWORD ExceptionFlags; struct _EXCEPTION_RECORD* ExceptionRecord; LPVOID ExceptionAddress; DWORD NumberParameters; ULONG_PTR ExceptionInformation[15]; } EXCEPTION_RECORD;
 typedef struct _EXCEPTION_POINTERS { EXCEPTION_RECORD* ExceptionRecord; CONTEXT* ContextRecord; } EXCEPTION_POINTERS;
 typedef LONG (WINAPI *PVECTORED_EXCEPTION_HANDLER)(EXCEPTION_POINTERS*);

@@ -1,4 +1,4 @@
-# DS2 Mod Suite 1.16.1
+# DS2 Mod Suite 1.16.2
 
 Install, update and configure DS2 mods in one window. All mod files are included.
 
@@ -6,8 +6,16 @@ Install, update and configure DS2 mods in one window. All mod files are included
 2. Start `DS2ModManager.exe` from the extracted folder.
 3. Check the detected game folder, choose mods/settings, then **Apply changes**.
 
-Version 1.16.1 checks backed-up mod binaries and the ASI loader against the
-built-in catalog before restoring them. Personal INI values are supported.
+Version 1.16.2 includes Lost Cargo Likes Booster 1.1.2. It fixes a Windows x64
+thread-context alignment error that prevented the previous bundled build from
+arming its hooks. Instruction breakpoints now resume independently per thread.
+The fix passed isolated Windows runtime and reward-transaction tests; a full
+delivery in DS2 with this exact build still needs gameplay verification.
+
+Chiral Bandwidth keeps the game's original costs when set to Native. Enter 0
+for free construction or a number for a custom cost, then restart DS2.
+Backup restoration still validates mod binaries and the ASI loader against the
+built-in catalog. Personal INI values are retained.
 
 Existing installations are detected. Your current INI values, comments and
 personal keys are retained. Do not copy the payload folders into the game by hand.

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "suiteVersion": "1.16.1",
+  "suiteVersion": "1.16.2",
   "quarantinedBinaries": {
     "58F7007F9C4727D6173D623A5FB5762BF48DC720D88A265F6D88874DBDB93373": "Gloves 1.1.1 (Nexus 349)",
     "C91E7C097AB8C284F8FF951CBC156AA3809371E709479FAECCED75725C3E6914": "APAS (Nexus 280)",
@@ -300,7 +300,7 @@
     {
       "id": "lost-cargo-likes-booster",
       "name": "Lost Cargo Likes Booster",
-      "version": "1.1.1",
+      "version": "1.1.2",
       "category": "Deliveries & Rewards",
       "categoryDe": "Lieferungen & Belohnungen",
       "description": "Awards a configurable Like bonus when returning lost cargo.",
@@ -309,11 +309,12 @@
         {
           "payload": "payload/mods/lost-cargo-likes-booster/ds2_lost_cargo_likes_booster.asi",
           "target": "ds2_lost_cargo_likes_booster.asi",
-          "sha256": "1A3024022B7DC7CCD73D0EC0442BE3F8117EB969B0AF63D356226D821E86AB9B",
+          "sha256": "C0D1C51E1CE8FD482E8BDC5181206793B8777C51FDD388C8476F78C627398326",
           "requireControlFlowGuard": true,
           "kind": "binary",
           "previousHashes": [
-            "AB5771528603819D193748394F7BD90A5EFF6F588E110C9ED91087728E24C71A"
+            "AB5771528603819D193748394F7BD90A5EFF6F588E110C9ED91087728E24C71A",
+            "1A3024022B7DC7CCD73D0EC0442BE3F8117EB969B0AF63D356226D821E86AB9B"
           ]
         },
         {

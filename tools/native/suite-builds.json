@@ -1,0 +1,23 @@
+[
+  {
+    "id": "lost-cargo-likes-booster",
+    "directory": "lost-cargo-like-boost/source",
+    "version": "1.1.2",
+    "description": "Lost Cargo Likes Booster",
+    "compiler": "LLVM",
+    "sources": ["src/freight_likes_booster.cpp"],
+    "libraries": ["kernel32.lib"],
+    "file": "ds2_lost_cargo_likes_booster.asi"
+  },
+  {
+    "id": "lost-cargo-regression-tests",
+    "directory": "lost-cargo-like-boost/source",
+    "version": "1.1.2",
+    "description": "Lost Cargo isolated regression tests",
+    "compiler": "LLVM",
+    "sources": ["tests/regression.cpp"],
+    "libraries": ["kernel32.lib"],
+    "file": "lost-cargo-regression-tests.exe",
+    "executable": true
+  }
+]
