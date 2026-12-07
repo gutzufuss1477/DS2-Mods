@@ -8,8 +8,9 @@ WebView2 and Steam DS2 1.10.89.0 are required.
 · [Usage and build instructions](desktop-rust/README.md)
 · [Release validation](desktop-rust/publication/release-1.16.2.json)
 
-Source and local package: **1.16.2**. Nexus publication is pending; the public
-file list currently offers **1.14.0**. Check the file's version before downloading.
+Source and Nexus upload: **1.16.2** ([file 579](https://www.nexusmods.com/deathstranding2onthebeach/mods/72?tab=files&file_id=579)).
+Nexus virus scanning is in progress; the new download is not enabled yet.
+The previous 1.14.0 remains listed under Old files.
 
 Includes Lost Cargo Likes Booster 1.1.2, fixing hook activation in the later
 Suite build. The current standalone Nexus V4 binary is not affected by that

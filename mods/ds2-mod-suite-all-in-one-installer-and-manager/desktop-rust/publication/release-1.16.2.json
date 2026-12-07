@@ -7,7 +7,7 @@
     "archive": "DS2_Mod_Suite_v1.16.2.zip",
     "sha256": "6d840b8a514a38b2f165f473aff3da749c493951f72d8afa871f1cb5c524686e",
     "bytes": 36990247,
-    "status": "upload_pending"
+    "status": "uploaded"
   },
   "exe_sha256": "170c7c81c848225a2da05afeb213a39a8a6733dace5b48ed8bd4fd2f2f9c9c6f",
   "lostCargoVersion": "1.1.2",
@@ -32,7 +32,17 @@
   },
   "nexus": {
     "mod_id": 72,
-    "status": "upload_pending",
-    "previous_public_file_id": 405
+    "status": "virus_scanning",
+    "previous_public_file_id": 405,
+    "file_id": 579,
+    "primary": true,
+    "description_updated": true,
+    "changelog_verified": true,
+    "download_url": "https://www.nexusmods.com/deathstranding2onthebeach/mods/72?tab=files&file_id=579",
+    "ai_tags": [
+      "AI Assisted",
+      "AI Media"
+    ],
+    "ai_disclosure": "AI assistance was used to investigate the reported bugs, implement the 1.16.2 Lost Cargo fix, create regression tests and prepare release documentation. This mod-page description was drafted with AI. The release passed the documented automated checks; full gameplay verification of the new Lost Cargo build remains pending."
   }
 }
