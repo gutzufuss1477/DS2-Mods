@@ -597,7 +597,44 @@
           "target": "DS2_Remote_Orders_Overlay_LOCALIZED_TEST.asi",
           "sha256": "84A9ABCC0E048B4B7625C2B21EA14971ECF7CED5D4F26559BFA63187CE1A7E00"
         }
-      ]
+      ],
+      "exclusiveGroup": "remote-orders"
+    },
+    {
+      "id": "remote-orders-scaled",
+      "name": "Remote Orders Overlay V4 (4K)",
+      "version": "4",
+      "category": "Interface",
+      "categoryDe": "Interface",
+      "description": "Resolution-aware overlay with German and English text.",
+      "descriptionDe": "Overlay mit Auflösungsskalierung und deutschen oder englischen Texten.",
+      "files": [
+        {
+          "payload": "payload/mods/remote-orders-scaled/DS2_Remote_Orders_Overlay.asi",
+          "target": "DS2_Remote_Orders_Overlay.asi",
+          "sha256": "6D8E1F906ADDFA619DD9A9083BD94D8F026AC06FC8BB85B4309801DD17ACB2C1",
+          "kind": "binary"
+        },
+        {
+          "payload": "payload/mods/remote-orders-scaled/DS2_Remote_Orders_Overlay.ini",
+          "target": "DS2_Remote_Orders_Overlay.ini",
+          "sha256": "B896BBF861496B56C41EC1079E3BED8597E1E39CE2CE8455A17A49B223547F8B",
+          "kind": "config"
+        }
+      ],
+      "obsoleteFiles": [
+        {
+          "target": "DS2_Remote_Orders_Overlay_LOCALIZED_TEST.asi",
+          "sha256": "84A9ABCC0E048B4B7625C2B21EA14971ECF7CED5D4F26559BFA63187CE1A7E00"
+        }
+      ],
+      "exclusiveGroup": "remote-orders",
+      "settingsModId": "remote-orders-overlay",
+      "source": {
+        "nexusModId": 59,
+        "nexusFileId": 243,
+        "archiveSha256": "5cd9bbeb87432047bf0d0bca2e95c85af3be6a5f42383ba6148231f8db7fdca2"
+      }
     },
     {
       "id": "extended-bt-cord-cutting-range",
@@ -1042,6 +1079,43 @@
       "description": "Choose the ATLAS boot model. The Chiral Boots addon overrides this setting."
     },
     {
+      "id": "remote-orders-overlay|DS2_Remote_Orders_Overlay.ini|Overlay|Scale",
+      "modId": "remote-orders-overlay",
+      "target": "DS2_Remote_Orders_Overlay.ini",
+      "section": "Overlay",
+      "key": "Scale",
+      "type": "presetOrDecimal",
+      "defaultValue": "auto",
+      "choices": [
+        "auto",
+        "1080p",
+        "1440p",
+        "2160p",
+        "4k"
+      ],
+      "min": 0.75,
+      "max": 2.5,
+      "label": "Overlay scale",
+      "description": "auto, 1080p, 1440p, 2160p, 4k, or 0.75–2.50",
+      "onlyFor": "remote-orders-scaled"
+    },
+    {
+      "id": "remote-orders-scaled|DS2_Remote_Orders_Overlay.ini|Localization|Language",
+      "modId": "remote-orders-scaled",
+      "target": "DS2_Remote_Orders_Overlay.ini",
+      "section": "Localization",
+      "key": "Language",
+      "type": "choice",
+      "choices": [
+        "auto",
+        "en",
+        "de"
+      ],
+      "defaultValue": "auto",
+      "label": "Language",
+      "onlyFor": "remote-orders-scaled"
+    },
+    {
       "id": "pickup-cargo-capacity|PickupCargoCapacity.ini|PickupCargoCapacity|MaxCargoItems",
       "modId": "pickup-cargo-capacity",
       "target": "PickupCargoCapacity.ini",
@@ -1086,5 +1160,8 @@
       "label": "Diagnostic log",
       "description": "Write a diagnostic log after restarting the game."
     }
-  ]
+  ],
+  "fieldVariants": {
+    "remote-orders-overlay|DS2_Remote_Orders_Overlay.ini|Localization|Language": "remote-orders-overlay"
+  }
 }

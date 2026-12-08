@@ -9,7 +9,7 @@ The starting catalog is Suite 1.17.1 with 32 selectable components. The table de
 | Updated, standalone builds compiled | Crafting & Equipment Overhaul, ATLAS Chiral Boots, ATLAS N02 Exoskeleton, High Density Backpack, High Density Backpack Classic | Optional `DS2ModDiagnostics.ini` beside the installed ASIs. Copy the supplied template to opt in. Crafting and both ATLAS add-ons read `[CraftingUnlocks]`. Both backpack variants read `[HighDensityBackpack]`. A missing file disables file output. |
 | Already tested in the 1.17.1 ZIP | All Containers Small, Climbing and Combat Gloves, Extended BT Cord Cutting Range | 15 packaged checks in `release-1.17.1.json`. |
 | Existing sources reviewed | Tri-Cruiser Cargo Capacity, Floating Carrier Cargo Capacity, Porter Grade Booster, Lost Cargo Likes Booster, multilingual Remote Orders Overlay 0.2.0 | No persistent diagnostic file in the reviewed release code paths. Lost Cargo's binary trace is a diagnostic build option. The two capacity mods' build stubs do not establish runtime file writes. |
-| Excluded from the 1.18.0-dev.1 reference | Remote Orders Overlay V4 with scaling | Nexus 59/file 243 contains the ASI, its INI, a test readme and hashes. The INI configures language and scale. The matching V4 source and a file-log option have not been identified. The multilingual source has different behavior and a different binary. |
+| Published standalone included in the development catalog; file logging unverified | Remote Orders Overlay V4 with scaling | Nexus 59/file 243 contains the ASI, its INI, a test readme and hashes. The INI configures language and scale. The matching V4 source and a file-log option have not been identified. The multilingual source has different behavior and a different binary. |
 
 ## Windows tests
 
@@ -29,9 +29,9 @@ File diagnostics and antivirus verdicts require different evidence. These checks
 
 ## Suite 1.18.0-dev.1 reference
 
-The development catalog retains 31 components, including multilingual Remote Orders 0.2.0. The scale control and V4-specific language choice have been removed. The manager regression test checks that applying an unrelated mod preserves an existing unmanaged overlay and its UTF-16 INI. The catalog still pins the 1.17.1 binaries for comparison.
+The catalog contains 32 components. Remote Orders V4 uses the ASI and INI from the published standalone archive. Its SHA-256 matches the file hash linked from the Nexus main file on 2026-12-08. The manager offers V4 scale and German/English language settings separately from the multilingual 0.2.0 variant. The catalog pins the 1.17.1 binaries for comparison. [Nexus main file 243](https://www.nexusmods.com/deathstranding2onthebeach/mods/59?tab=files&file_id=243)
 
-The Windows Control Flow Guard check from the existing packaging tool was run on all 31 retained reference binaries. Twenty-four carried instrumentation and a populated target table. The catalog now preserves those properties for the corresponding components. The revised Chiral Bandwidth source passed the check when built with the Suite's standard CRT toolchain. The standalone build failed the same check.
+The packaging check found Control Flow Guard instrumentation and a populated target table in 24 of the 32 reference binaries. The standalone V4 ASI did not pass that check. The catalog now preserves those properties for the corresponding components. The revised Chiral Bandwidth source passed the check when built with the Suite's standard CRT toolchain. The standalone build failed the same check.
 
 Of the 23 updated development binaries, 13 still lack Control Flow Guard that was present in the corresponding 1.17.1 release files:
 
@@ -41,4 +41,4 @@ Of the 23 updated development binaries, 13 still lack Control Flow Guard that wa
 
 This is an observed difference in compiler protections. It does not establish the cause of a Nexus detection. The earlier quarantine and component findings are recorded in the [1.17.0 distribution record](../../mods/ds2-mod-suite-all-in-one-installer-and-manager/desktop-rust/publication/release-1.17.0.json).
 
-All 26 manager unit tests, seven package tests and five file-policy tests passed. Three additional integration tests passed in temporary game directories with the retained 1.17.1 reference binaries, including install, variant switching, migration and rollback. They did not execute the game or validate a newly assembled release.
+All 27 manager unit tests, eight package tests and five file-policy tests passed. Staging the reference payload from the standalone ZIP produced byte-identical V4 ASI and INI files. Three integration tests passed in temporary game directories with the 1.17.1 reference binaries. They covered installation, variant switching, migration and rollback. In-game rendering and file logging in V4 remain unverified.

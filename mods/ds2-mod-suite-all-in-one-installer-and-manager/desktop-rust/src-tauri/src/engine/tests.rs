@@ -135,9 +135,9 @@ fn complete_release_installs_on_a_clean_game_and_switches_variants() {
 #[test]
 fn all_defaults_are_valid_and_complete() {
     let data = Data::load();
-    assert_eq!(data.fields.len(), 405);
+    assert_eq!(data.fields.len(), 407);
     assert_eq!(data.templates.len(), 25);
-    assert_eq!(data.catalog.mods.len(), 31);
+    assert_eq!(data.catalog.mods.len(), 32);
     data.validate_values(&data.defaults()).unwrap();
     let limit = data.fields.iter().find(|f| f.key == "MaxCargoItems").unwrap();
     for value in ["0", "160", "303", "480"] {
@@ -883,13 +883,6 @@ fn remote_orders_preserves_an_existing_unmanaged_variant_and_its_ini() {
     let (_temp, mut e) = fixture();
     let game = e.game.clone().unwrap();
     let id = "remote-orders-overlay".to_string();
-    assert!(!e.data.catalog.mods.iter().any(|m| m.id == "remote-orders-scaled"));
-    assert!(!e.data.fields.iter().any(|f| f.mod_id == id && f.key == "Scale"));
-
-    assert!(!e.data.known_binary(
-        "DS2_Remote_Orders_Overlay.asi",
-        "6D8E1F906ADDFA619DD9A9083BD94D8F026AC06FC8BB85B4309801DD17ACB2C1",
-    ));
     let asi = game.join("DS2_Remote_Orders_Overlay.asi");
     let ini = game.join("DS2_Remote_Orders_Overlay.ini");
     let existing = b"existing unmanaged Remote Orders build";
@@ -902,12 +895,60 @@ fn remote_orders_preserves_an_existing_unmanaged_variant_and_its_ini() {
     fs::write(&asi, existing).unwrap();
     fs::write(&ini, &encoded).unwrap();
     let state = e.inspect(Some(game.clone())).unwrap();
-    assert!(!state.installed.contains(&id));
-    assert!(e.preview(vec![id], state.values.clone()).is_err());
+    for variant in [id, "remote-orders-scaled".into()] {
+        assert!(!state.installed.contains(&variant));
+        assert!(e.preview(vec![variant], state.values.clone()).is_err());
+    }
     let plan = e.preview(vec!["all-containers-small".into()], state.values).unwrap();
     e.apply(&plan.token).unwrap();
     assert_eq!(fs::read(asi).unwrap(), existing);
     assert_eq!(fs::read(ini).unwrap(), encoded);
+}
+
+#[test]
+fn remote_v4_preserves_custom_scale_and_utf16_ini() {
+    assert!(Data::load().known_binary(
+        "DS2_Remote_Orders_Overlay.asi",
+        "6D8E1F906ADDFA619DD9A9083BD94D8F026AC06FC8BB85B4309801DD17ACB2C1",
+    ));
+    let (_temp, mut e) = fixture();
+    let game = e.game.clone().unwrap();
+    let v4 = e
+        .data
+        .catalog
+        .mods
+        .iter()
+        .find(|m| m.id == "remote-orders-scaled")
+        .unwrap()
+        .clone();
+    let binary = &v4.files[0];
+    fs::copy(e.package.join(&binary.payload), game.join(&binary.target)).unwrap();
+    let scale = e
+        .data
+        .fields
+        .iter()
+        .find(|f| f.only_for.as_ref() == Some(&v4.id) && f.key == "Scale")
+        .unwrap()
+        .clone();
+    let txt = "[Overlay]\r\nScale=1.45\r\n; Höhe\r\n[Localization]\r\nLanguage=de\r\n";
+    let mut encoded = vec![0xff, 0xfe];
+    encoded.extend(txt.encode_utf16().flat_map(u16::to_le_bytes));
+    fs::write(game.join(&scale.target), encoded).unwrap();
+    let view = e.inspect(Some(game.clone())).unwrap();
+    assert!(view.installed.contains(&v4.id));
+    assert!(!view.installed.iter().any(|id| id == "remote-orders-overlay"));
+    assert_eq!(view.values[&scale.id], "1.45");
+    let mut both = view.installed.clone();
+    both.push("remote-orders-overlay".into());
+    assert!(e.preview(both, view.values.clone()).is_err());
+    let plan = e.preview(view.installed, view.values).unwrap();
+    e.apply(&plan.token).unwrap();
+    let after = fs::read(game.join(&scale.target)).unwrap();
+    assert!(after.starts_with(&[0xff, 0xfe]));
+    let saved = decode(&after).unwrap();
+    for line in txt.lines() {
+        assert!(saved.lines().any(|value| value == line), "{line}");
+    }
 }
 
 /// Release check using extracted archives and real binaries, in a temporary game folder.

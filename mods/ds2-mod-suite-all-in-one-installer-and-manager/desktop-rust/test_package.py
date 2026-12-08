@@ -8,6 +8,7 @@ from unittest.mock import patch
 
 from package import write_variant
 from prepare import verify_debug_log_default
+from stage_release import main as stage_release
 
 
 def pe_fixture(dll=False):
@@ -26,6 +27,19 @@ class CatalogProtectionTests(unittest.TestCase):
         verify_debug_log_default('[Mod]\n;DebugLog=1\nDebugLog=0 ; optional', 'example.ini')
         with self.assertRaisesRegex(ValueError, 'DebugLog must default to off'):
             verify_debug_log_default('[Mod]\n DebugLog = 1', 'example.ini')
+
+    def test_remote_v4_staging_checks_original_archive(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            archive = root / 'remote-v4.zip'
+            with zipfile.ZipFile(archive, 'w') as z:
+                z.writestr('DS2_Remote_Orders_Overlay.ini', '[Overlay]\nScale=auto')
+            out = root / 'staging'
+            args = ['stage_release.py', '--remote-archive', str(archive),
+                    '--baseline', str(root), '--out', str(out)]
+            with patch('sys.argv', args), self.assertRaisesRegex(ValueError, 'archive hash mismatch: remote-orders-scaled'):
+                stage_release()
+            self.assertFalse(out.exists())
 
     def test_suite_builds_keep_control_flow_guard(self):
         catalog = json.loads(Path(__file__).with_name('catalog.json').read_text(encoding='utf-8'))
