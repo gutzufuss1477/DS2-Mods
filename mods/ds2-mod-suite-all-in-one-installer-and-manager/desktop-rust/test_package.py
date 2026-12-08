@@ -7,6 +7,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from package import write_variant
+from prepare import verify_debug_log_default
 
 
 def pe_fixture(dll=False):
@@ -21,6 +22,11 @@ def pe_fixture(dll=False):
 
 
 class CatalogProtectionTests(unittest.TestCase):
+    def test_shipped_debug_log_setting_is_opt_in(self):
+        verify_debug_log_default('[Mod]\n;DebugLog=1\nDebugLog=0 ; optional', 'example.ini')
+        with self.assertRaisesRegex(ValueError, 'DebugLog must default to off'):
+            verify_debug_log_default('[Mod]\n DebugLog = 1', 'example.ini')
+
     def test_suite_builds_keep_control_flow_guard(self):
         catalog = json.loads(Path(__file__).with_name('catalog.json').read_text(encoding='utf-8'))
         guarded = {f['target'] for mod in catalog['mods'] for f in mod['files']

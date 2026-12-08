@@ -1,0 +1,286 @@
+{
+  "version": "1.17.1",
+  "status": "local development build",
+  "zipSha256": "8b94dacccee0e3d092c96d7d35bfcafea7ab172df47e7c1342cffefec45724d6",
+  "zipBytes": 36995058,
+  "nexusApproval": "unverified",
+  "gameplayTest": "not performed",
+  "packageVerification": {
+    "components": 32,
+    "ok": true,
+    "settings": 407,
+    "suiteVersion": "1.17.1",
+    "verifiedPayloadFiles": 60
+  },
+  "packagedLogTests": {
+    "cases": 15,
+    "passed": 15,
+    "components": [
+      "all-containers-small",
+      "climbing-power-gloves-range",
+      "extended-bt-cord-cutting-range"
+    ],
+    "host": "isolated Windows test host"
+  },
+  "managerUnitTestsPassed": 26,
+  "packagingTestsPassed": 7,
+  "upgradeFrom1_17_0": "passed; original files restored",
+  "suiteWideOptionalLogsVerified": false,
+  "remoteOrdersV4": {
+    "mod": 59,
+    "file": 243,
+    "archiveSha256": "5cd9bbeb87432047bf0d0bca2e95c85af3be6a5f42383ba6148231f8db7fdca2",
+    "archivedBuildName": "v0.2.0 SCALE TEST 1",
+    "matchingSourceLocated": false
+  },
+  "components": [
+    {
+      "mod": "Hill Assist & Speed Boost",
+      "id": "hill-assist-and-speed-boost",
+      "version": "1.1.0",
+      "suppliedDebugLogKeys": {},
+      "loggingStatus": "packaged logging behavior unverified"
+    },
+    {
+      "mod": "Pickup Cargo Capacity",
+      "id": "pickup-cargo-capacity",
+      "version": "1.1.0",
+      "suppliedDebugLogKeys": {},
+      "loggingStatus": "packaged logging behavior unverified"
+    },
+    {
+      "mod": "Tri-Cruiser Cargo Capacity",
+      "id": "tri-cruiser-cargo-capacity",
+      "version": "1.1.0",
+      "suppliedDebugLogKeys": {},
+      "loggingStatus": "packaged logging behavior unverified"
+    },
+    {
+      "mod": "Floating Carrier Cargo Capacity",
+      "id": "floating-carrier-cargo-capacity",
+      "version": "1.0.0",
+      "suppliedDebugLogKeys": {},
+      "loggingStatus": "packaged logging behavior unverified"
+    },
+    {
+      "mod": "Coffin Board Reworked",
+      "id": "coffin-board-all-terrain-speed",
+      "version": "1.83.0",
+      "suppliedDebugLogKeys": {},
+      "loggingStatus": "packaged logging behavior unverified"
+    },
+    {
+      "mod": "High-Density Backpack Modules",
+      "id": "high-density-backpack-modules",
+      "version": "1.1.0",
+      "suppliedDebugLogKeys": {},
+      "loggingStatus": "packaged logging behavior unverified"
+    },
+    {
+      "mod": "Climbing Power Gloves Range",
+      "id": "climbing-power-gloves-range",
+      "version": "1.1.4",
+      "suppliedDebugLogKeys": {
+        "ds2_climbing_gloves_range.ini [ClimbingGlovesRange] DebugLog": "0"
+      },
+      "loggingStatus": "packaged test passed"
+    },
+    {
+      "mod": "Sam Stats Booster",
+      "id": "sam-stats-booster",
+      "version": "1.0.0",
+      "suppliedDebugLogKeys": {},
+      "loggingStatus": "packaged logging behavior unverified"
+    },
+    {
+      "mod": "Porter Grade Booster",
+      "id": "porter-grade-booster",
+      "version": "1.0.0",
+      "suppliedDebugLogKeys": {},
+      "loggingStatus": "packaged logging behavior unverified"
+    },
+    {
+      "mod": "Lost Cargo Likes Booster",
+      "id": "lost-cargo-likes-booster",
+      "version": "1.1.2",
+      "suppliedDebugLogKeys": {},
+      "loggingStatus": "packaged logging behavior unverified"
+    },
+    {
+      "mod": "No Magellan Evaluation Penalty",
+      "id": "no-magellan-evaluation",
+      "version": "1.1.0",
+      "suppliedDebugLogKeys": {
+        "ds2_no_magellan_evaluation.ini [NoMagellanEvaluation] DebugLog": "0"
+      },
+      "loggingStatus": "packaged logging behavior unverified"
+    },
+    {
+      "mod": "Construction Anywhere",
+      "id": "construction-anywhere",
+      "version": "1.0.0",
+      "suppliedDebugLogKeys": {
+        "ds2_construction_anywhere.ini [ConstructionAnywhere] DebugLog": "0"
+      },
+      "loggingStatus": "packaged logging behavior unverified"
+    },
+    {
+      "mod": "Construction Max Level on Build",
+      "id": "construction-max-level-on-build",
+      "version": "1.0.1",
+      "suppliedDebugLogKeys": {
+        "ds2_construction_max_level_on_build.ini [ConstructionMaxLevelOnBuild] DebugLog": "0"
+      },
+      "loggingStatus": "packaged logging behavior unverified"
+    },
+    {
+      "mod": "Weapons Anywhere",
+      "id": "weapons-anywhere",
+      "version": "1.0.0",
+      "suppliedDebugLogKeys": {
+        "ds2_weapons_anywhere.ini [WeaponsAnywhere] DebugLog": "0"
+      },
+      "loggingStatus": "packaged logging behavior unverified"
+    },
+    {
+      "mod": "Zipline Range & Speed",
+      "id": "zipline-range",
+      "version": "1.0.0",
+      "suppliedDebugLogKeys": {
+        "ds2_zipline_range.ini [ZiplineRange] DebugLog": "0"
+      },
+      "loggingStatus": "packaged logging behavior unverified"
+    },
+    {
+      "mod": "Chiral Bandwidth Costs",
+      "id": "chiral-bandwidth-costs",
+      "version": "1.0.0",
+      "suppliedDebugLogKeys": {
+        "ds2_chiral_bandwidth_costs.ini [ChiralBandwidthCosts] DebugLog": "0"
+      },
+      "loggingStatus": "packaged logging behavior unverified"
+    },
+    {
+      "mod": "Infrastructure One Unit",
+      "id": "infrastructure-one-unit",
+      "version": "1.1.0",
+      "suppliedDebugLogKeys": {
+        "ds2_infrastructure_one_unit.ini [InfrastructureOneUnit] DebugLog": "0"
+      },
+      "loggingStatus": "packaged logging behavior unverified"
+    },
+    {
+      "mod": "Infrastructure + Free Mining (Beta)",
+      "id": "infrastructure-free-mining",
+      "version": "1.1.1-FreeMining-Beta1",
+      "suppliedDebugLogKeys": {
+        "ds2_infrastructure_one_unit.ini [InfrastructureOneUnit] DebugLog": "0"
+      },
+      "loggingStatus": "packaged logging behavior unverified"
+    },
+    {
+      "mod": "Remote Orders Overlay",
+      "id": "remote-orders-overlay",
+      "version": "0.2.0",
+      "suppliedDebugLogKeys": {},
+      "loggingStatus": "packaged logging behavior unverified"
+    },
+    {
+      "mod": "Remote Orders Overlay (4K)",
+      "id": "remote-orders-scaled",
+      "version": "4",
+      "suppliedDebugLogKeys": {},
+      "loggingStatus": "packaged logging behavior unverified"
+    },
+    {
+      "mod": "Extended BT Cord Cutting Range",
+      "id": "extended-bt-cord-cutting-range",
+      "version": "1.0.1",
+      "suppliedDebugLogKeys": {
+        "ds2_extended_bt_cord_cutting_range.ini [Range] DebugLog": "0"
+      },
+      "loggingStatus": "packaged test passed"
+    },
+    {
+      "mod": "APAS Memory Costs",
+      "id": "apas-memory-costs",
+      "version": "4.1.0-preview.1",
+      "suppliedDebugLogKeys": {},
+      "loggingStatus": "packaged logging behavior unverified"
+    },
+    {
+      "mod": "Proficiency Bonus Multiplier",
+      "id": "proficiency-bonus-multiplier",
+      "version": "1.0.0",
+      "suppliedDebugLogKeys": {},
+      "loggingStatus": "matching source opens a diagnostic log during startup"
+    },
+    {
+      "mod": "Improved Odradek Scan",
+      "id": "improved-odradek-scan",
+      "version": "1.0.1",
+      "suppliedDebugLogKeys": {
+        "ds2_odradek_scan.ini [OdradekScan] DebugLog": "0"
+      },
+      "loggingStatus": "packaged logging behavior unverified"
+    },
+    {
+      "mod": "High-Density Backpack - Classic Overlap",
+      "id": "high-density-backpack-classic",
+      "version": "1.1.0",
+      "suppliedDebugLogKeys": {},
+      "loggingStatus": "packaged logging behavior unverified"
+    },
+    {
+      "mod": "Crafting & Equipment Overhaul",
+      "id": "crafting-unlocks",
+      "version": "1.10.2",
+      "suppliedDebugLogKeys": {},
+      "loggingStatus": "packaged logging behavior unverified"
+    },
+    {
+      "mod": "Jump Ramp Unlimited",
+      "id": "jump-ramp-unlimited",
+      "version": "1.0.0",
+      "suppliedDebugLogKeys": {},
+      "loggingStatus": "matching source opens a diagnostic log during startup"
+    },
+    {
+      "mod": "Beach Jump with Cargo",
+      "id": "beach-jump-with-cargo",
+      "version": "1.0.0",
+      "suppliedDebugLogKeys": {},
+      "loggingStatus": "packaged logging behavior unverified"
+    },
+    {
+      "mod": "Sam Overhaul",
+      "id": "sam-overhaul",
+      "version": "1.1.0",
+      "suppliedDebugLogKeys": {},
+      "loggingStatus": "packaged logging behavior unverified"
+    },
+    {
+      "mod": "ATLAS Chiral Boots Addon",
+      "id": "atlas-chiral-boots",
+      "version": "1.0.1+cache.1",
+      "suppliedDebugLogKeys": {},
+      "loggingStatus": "packaged logging behavior unverified"
+    },
+    {
+      "mod": "ATLAS N02 Exoskeleton Addon",
+      "id": "atlas-n02-exoskeleton",
+      "version": "1.0.1",
+      "suppliedDebugLogKeys": {},
+      "loggingStatus": "packaged logging behavior unverified"
+    },
+    {
+      "mod": "All Containers Small",
+      "id": "all-containers-small",
+      "version": "1.0.1",
+      "suppliedDebugLogKeys": {
+        "ds2_all_containers_small.ini [AllContainersSmall] DebugLog": "0"
+      },
+      "loggingStatus": "packaged test passed"
+    }
+  ]
+}

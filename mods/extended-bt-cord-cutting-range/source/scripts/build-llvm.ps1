@@ -47,7 +47,7 @@ $asmObj = Join-Path $out 'hook.obj'
 & $clang --target=x86_64-pc-windows-msvc -c $asm -o $asmObj
 if ($LASTEXITCODE) { throw 'ASM compile failed' }
 
-$asi = Join-Path $out 'ds2_extended_bt_cord_cutting_range_v100.asi'
+$asi = Join-Path $out 'ds2_extended_bt_cord_cutting_range_v101.asi'
 & $link /dll /entry:DllMain /nodefaultlib /machine:x64 /subsystem:windows /Brepro "/out:$asi" $cppObj $asmObj $kernel32
 if ($LASTEXITCODE) { throw 'link failed' }
 

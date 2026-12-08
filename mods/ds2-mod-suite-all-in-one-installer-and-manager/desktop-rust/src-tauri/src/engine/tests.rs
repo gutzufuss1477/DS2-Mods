@@ -135,8 +135,8 @@ fn complete_release_installs_on_a_clean_game_and_switches_variants() {
 #[test]
 fn all_defaults_are_valid_and_complete() {
     let data = Data::load();
-    assert_eq!(data.fields.len(), 405);
-    assert_eq!(data.templates.len(), 24);
+    assert_eq!(data.fields.len(), 407);
+    assert_eq!(data.templates.len(), 25);
     assert_eq!(data.catalog.mods.len(), 32);
     data.validate_values(&data.defaults()).unwrap();
     let limit = data.fields.iter().find(|f| f.key == "MaxCargoItems").unwrap();

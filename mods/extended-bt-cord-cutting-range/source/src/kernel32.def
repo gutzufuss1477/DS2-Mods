@@ -6,6 +6,9 @@ DisableThreadLibraryCalls
 CreateThread
 CloseHandle
 CreateFileW
+GetFileType
+GetFileInformationByHandle
+SetEndOfFile
 WriteFile
 FlushFileBuffers
 ReadProcessMemory

@@ -1,4 +1,4 @@
-ALL CONTAINERS SMALL 1.0.0
+ALL CONTAINERS SMALL 1.0.1
 DEATH STRANDING 2: ON THE BEACH - PC / Steam 1.10.89.0
 Author: gutzufuss1477
 
@@ -47,7 +47,9 @@ release uses that 0.1.1 runtime with only the version label changed.
 and saving/reloading repacked cargo have not been comprehensively tested.
 
 TROUBLESHOOTING
-ds2_all_containers_small.log is written beside the ASI. HOOKS_READY and
+To enable the optional log, copy ds2_all_containers_small.ini beside the
+ASI, set DebugLog=1 under [AllContainersSmall] and restart the game.
+The default is 0. In ds2_all_containers_small.log, HOOKS_READY and
 CATALOGUE_READY indicate activation. VERSION_BLOCKED, HOOK_BLOCKED or
 LATE_LOAD_BLOCKED indicate that the mod could not activate.
 CATALOGUE_BLOCKED means the catalogue was unexpected and sizes were not

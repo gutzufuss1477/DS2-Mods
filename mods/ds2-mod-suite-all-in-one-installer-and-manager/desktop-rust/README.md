@@ -1,4 +1,4 @@
-# DS2 Mod Suite 1.17.0
+# DS2 Mod Suite 1.17.1
 
 Install, update and configure DS2 mods in one window. All mod files are included.
 
@@ -10,6 +10,11 @@ Version 1.17.0 includes the published Pickup Cargo Capacity V4 (1.1.0, Nexus fil
 MaxCargoItems=0 follows CapacityUnits, or set an individual package limit of 160–480.
 MenuCapacityScaling controls the cargo menu and vehicle list. Rear lights account for
 both limits. Unload excess cargo before reducing either limit or removing the mod.
+
+In 1.17.1, All Containers Small, Climbing and Combat Gloves, and Extended BT
+Cord Cutting Range create a diagnostic log only when their INI setting DebugLog
+is enabled. The default is 0. Select 1 and restart the game to log the next
+session. Each mod checks its log file before replacing its contents.
 
 Version 1.16.2 introduced Lost Cargo Likes Booster 1.1.2. It fixes a Windows x64
 thread-context alignment error that prevented the previous bundled build from
@@ -37,7 +42,7 @@ The manager checks the supported game fingerprint before making changes.
 ## Included
 
 - 32 components, including All Containers Small, APAS and optional Free Mining.
-- 404 editable settings in 24 INIs, with JSON profile import/export.
+- 406 editable settings in 25 INIs, with JSON profile import/export.
 - English, German, French, Spanish, Italian, Simplified Chinese, Japanese,
   Korean, Brazilian Portuguese and Russian interface.
 - Automatic dependencies, mutually exclusive variants and checked file backups.
@@ -65,7 +70,7 @@ options are off by default. Unlocks and other changes saved by the game can pers
 The new APAS lifecycle build has offline validation; a fresh in-game test of that
 exact build is still outstanding.
 
-Climbing and Combat Gloves 1.1.3 share one pickup distance per glove level.
+Climbing and Combat Gloves 1.1.4 share one pickup distance per glove level.
 The manager checks APAS and glove files against the hashes of quarantined
 Nexus releases before copying them into a backup or restoring from a backup.
 

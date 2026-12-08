@@ -3,6 +3,7 @@ EXPORTS
 GetModuleHandleW
 GetModuleHandleExW
 GetModuleFileNameW
+GetPrivateProfileStringW
 GetCurrentProcess
 GetCurrentProcessId
 GetCurrentThreadId
@@ -10,6 +11,9 @@ CreateThread
 DisableThreadLibraryCalls
 CloseHandle
 CreateFileW
+GetFileType
+GetFileInformationByHandle
+SetEndOfFile
 ReadFile
 WriteFile
 GetFileSizeEx

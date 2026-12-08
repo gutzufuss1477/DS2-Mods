@@ -7,6 +7,7 @@ using HANDLE=void*;using HMODULE=void*;using DWORD=u32;using BOOL=int;using SIZE
 API HMODULE WINAPI GetModuleHandleW(const WCHAR*);
 API BOOL WINAPI GetModuleHandleExW(DWORD,const WCHAR*,HMODULE*);
 API DWORD WINAPI GetModuleFileNameW(HMODULE,WCHAR*,DWORD);
+API DWORD WINAPI GetPrivateProfileStringW(const WCHAR*,const WCHAR*,const WCHAR*,WCHAR*,DWORD,const WCHAR*);
 API HANDLE WINAPI GetCurrentProcess();
 API DWORD WINAPI GetCurrentProcessId();
 API DWORD WINAPI GetCurrentThreadId();

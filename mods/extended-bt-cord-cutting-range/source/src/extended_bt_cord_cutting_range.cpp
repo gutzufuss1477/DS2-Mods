@@ -39,9 +39,12 @@ LONG _InterlockedCompareExchange(volatile LONG*,LONG,LONG);
 void bt_cord_range_hook(void);
 }
 #pragma intrinsic(_InterlockedCompareExchange)
+#include "../../../../tools/native/checked_log.hpp"
 
 extern "C" {
+#ifndef DS2_STANDARD_CRT
 int _fltused = 0;
+#endif
 void* g_helper_addr = 0;
 void* g_return_addr = 0;
 float g_range_multiplier = 5.0f;
@@ -90,7 +93,7 @@ static void openLog(){
     WCHAR path[520];
     modulePath(path,L"ds2_extended_bt_cord_cutting_range.log");
     if(!path[0])return;
-    g_log=CreateFileW(path,GENERIC_WRITE,FILE_SHARE_READ,0,CREATE_ALWAYS,FILE_ATTRIBUTE_NORMAL,0);
+    g_log=ds2log::openSessionLog(path);
 }
 static void logRaw(const char* s){
     if(g_log==(HANDLE)(LONGLONG)-1||!s)return;
@@ -159,11 +162,19 @@ static void logMultiplier(float f){
 }
 
 static DWORD WINAPI worker(LPVOID){
-    openLog();
-    logRaw("DS2 Extended BT Cord Cutting Range v1.0.0\r\n");
+    modulePath(g_ini_path,L"ds2_extended_bt_cord_cutting_range.ini");
+    WCHAR flag[8]={};
+    if(g_ini_path[0] && GetPrivateProfileStringW(L"Range",L"DebugLog",L"0",flag,8,g_ini_path)==1 && flag[0]==L'1')
+        openLog();
+    struct SessionLog {
+        ~SessionLog(){
+            if(g_log!=(HANDLE)(LONGLONG)-1) CloseHandle(g_log);
+            g_log=(HANDLE)(LONGLONG)-1;
+        }
+    } sessionLog;
+    logRaw("DS2 Extended BT Cord Cutting Range v1.0.1\r\n");
     logRaw("mode=confirmed_CodeCutWithBoomerang_length_multiplier\r\n");
 
-    modulePath(g_ini_path,L"ds2_extended_bt_cord_cutting_range.ini");
     unsigned int enabled=GetPrivateProfileIntW(L"Range",L"Enabled",1,g_ini_path);
     if(!enabled){
         logRaw("status=disabled_by_ini\r\n");
@@ -232,7 +243,9 @@ static DWORD WINAPI worker(LPVOID){
 extern "C" BOOL WINAPI DllMain(HMODULE module,DWORD reason,LPVOID){
     if(reason==DLL_PROCESS_ATTACH){
         g_self=module;
+#ifndef DS2_STANDARD_CRT
         DisableThreadLibraryCalls(module);
+#endif
         if(_InterlockedCompareExchange(&g_started,1,0)==0){
             HANDLE t=CreateThread(0,0,&worker,0,0,0);
             if(t)CloseHandle(t);

@@ -2,6 +2,14 @@
 import argparse, hashlib, json, re
 from pathlib import Path
 
+def verify_debug_log_default(template, name):
+    for line in template.splitlines():
+        key, separator, value = line.partition('=')
+        if separator and key.strip().casefold() == 'debuglog':
+            default = re.split(r'[;#]', value, maxsplit=1)[0].strip().casefold()
+            if default not in {'0', 'false', 'off', 'no'}:
+                raise ValueError(f'Packaged DebugLog must default to off: {name}')
+
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument('--payload-root',type=Path,required=True)
@@ -21,6 +29,7 @@ def main():
                 raise ValueError(f"Configuration hash mismatch: {f['target']}")
             # Shared variant INIs use one canonical template and common fields.
             template = raw.decode('utf-8-sig')
+            verify_debug_log_default(template, f['payload'])
             if templates.setdefault(f['target'], template) != template:
                 variant_templates[f['payload']] = template
     fields=[]

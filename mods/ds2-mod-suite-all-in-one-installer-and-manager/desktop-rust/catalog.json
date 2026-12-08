@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "suiteVersion": "1.17.0",
+  "suiteVersion": "1.17.1",
   "quarantinedBinaries": {
     "58F7007F9C4727D6173D623A5FB5762BF48DC720D88A265F6D88874DBDB93373": "Gloves 1.1.1 (Nexus 349)",
     "C91E7C097AB8C284F8FF951CBC156AA3809371E709479FAECCED75725C3E6914": "APAS (Nexus 280)",
@@ -221,7 +221,7 @@
     {
       "id": "climbing-power-gloves-range",
       "name": "Climbing Power Gloves Range",
-      "version": "1.1.3",
+      "version": "1.1.4",
       "category": "Equipment & Progression",
       "categoryDe": "Ausrüstung & Fortschritt",
       "description": "Climbing and Combat Gloves share the same pickup ranges. Defaults are 30 m at level 1 and 50 m at level 2.",
@@ -230,19 +230,20 @@
         {
           "payload": "payload/mods/climbing-power-gloves-range/ds2_climbing_gloves_range.asi",
           "target": "ds2_climbing_gloves_range.asi",
-          "sha256": "377546EBFF1C2C3B47152C4FF11CB486B28D87C6D9F5B5BC6F66B5A8858DC7DE",
+          "sha256": "F571B650E321B1390A54D7DADC35EA109C9DB852D6146F02E25E15D82BEBA193",
           "kind": "binary",
           "previousHashes": [
             "9CD1CF4BEA085196B3F176842647A7976D431EEA8AB33DFBDC824FC162CEB31F",
             "58F7007F9C4727D6173D623A5FB5762BF48DC720D88A265F6D88874DBDB93373",
             "1DEE9DDF105729622C85345471A882524FEC38D992664DE8201FF500A387EDDE",
-            "F7301BCC5F29660B0D602B71C3B6677A247B0DDE6336AC67733C7C6E0FB3CFC5"
+            "F7301BCC5F29660B0D602B71C3B6677A247B0DDE6336AC67733C7C6E0FB3CFC5",
+            "377546EBFF1C2C3B47152C4FF11CB486B28D87C6D9F5B5BC6F66B5A8858DC7DE"
           ]
         },
         {
           "payload": "payload/mods/climbing-power-gloves-range/ds2_climbing_gloves_range.ini",
           "target": "ds2_climbing_gloves_range.ini",
-          "sha256": "4D411458CFA07636AFDCDE6939330026FF9A3C35598EA609E2EBC1AA813E905B",
+          "sha256": "0FFAF0145BAE678467F3BE95E6DF44B0149FA7EC415B139DA675083E97F67F86",
           "kind": "config"
         }
       ]
@@ -620,7 +621,7 @@
     {
       "id": "extended-bt-cord-cutting-range",
       "name": "Extended BT Cord Cutting Range",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "category": "Equipment & Progression",
       "categoryDe": "Ausrüstung & Fortschritt",
       "description": "Increases the configurable range for cutting BT umbilical cords.",
@@ -629,16 +630,17 @@
         {
           "payload": "payload/mods/extended-bt-cord-cutting-range/ds2_extended_bt_cord_cutting_range.asi",
           "target": "ds2_extended_bt_cord_cutting_range.asi",
-          "sha256": "31FEE85B8FAEC3D2AAA453995FEF8C8539D025555586FB20EC4520365990F1AD",
+          "sha256": "0087E085C40EDC217C352480065074F0BD3D1DBB7ED6B470E08E51B5EF267207",
           "kind": "binary",
           "previousHashes": [
-            "AF65DEC8FA5704D5C4D4DE52B337FE78D2811BD319A9DA8E640B8199669E490F"
+            "AF65DEC8FA5704D5C4D4DE52B337FE78D2811BD319A9DA8E640B8199669E490F",
+            "31FEE85B8FAEC3D2AAA453995FEF8C8539D025555586FB20EC4520365990F1AD"
           ]
         },
         {
           "payload": "payload/mods/extended-bt-cord-cutting-range/ds2_extended_bt_cord_cutting_range.ini",
           "target": "ds2_extended_bt_cord_cutting_range.ini",
-          "sha256": "A0D154A4637E917E53792D2208EC56E468CAD9F0E89DA44FB8FEE7396EB6989F",
+          "sha256": "62BBC651B1451872D654AF9055D5563C1E82E88E9117B9653A45B6163E7BBC9E",
           "kind": "config"
         }
       ],
@@ -938,7 +940,7 @@
     {
       "id": "all-containers-small",
       "name": "All Containers Small",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "category": "Vehicles & Cargo",
       "categoryDe": "Fahrzeuge & Fracht",
       "description": "Standard cargo containers use size S. Weight and material quantities stay the same.",
@@ -947,8 +949,17 @@
         {
           "payload": "payload/mods/all-containers-small/ds2_all_containers_small.asi",
           "target": "ds2_all_containers_small.asi",
-          "sha256": "3F8EA44EF83B3CE0A3564445547169DA7D59CE07BFA9CD9C5BD143853EA5D111",
-          "kind": "binary"
+          "sha256": "7977F95B37EFE748755247CE898F85219BB3E88935D9B5327A843788B83E2A26",
+          "kind": "binary",
+          "previousHashes": [
+            "3F8EA44EF83B3CE0A3564445547169DA7D59CE07BFA9CD9C5BD143853EA5D111"
+          ]
+        },
+        {
+          "payload": "payload/mods/all-containers-small/ds2_all_containers_small.ini",
+          "target": "ds2_all_containers_small.ini",
+          "sha256": "62943DF991897B971B29084DE44A13F105172BF925815EFFAA0DC446413F9C35",
+          "kind": "config"
         }
       ]
     }
@@ -1100,6 +1111,28 @@
       "label": "Scale cargo menu and vehicle list to capacity",
       "type": "bool",
       "defaultValue": "1"
+    },
+    {
+      "id": "extended-bt-cord-cutting-range|ds2_extended_bt_cord_cutting_range.ini|Range|DebugLog",
+      "modId": "extended-bt-cord-cutting-range",
+      "target": "ds2_extended_bt_cord_cutting_range.ini",
+      "section": "Range",
+      "key": "DebugLog",
+      "type": "bool",
+      "defaultValue": "0",
+      "label": "Diagnostic log",
+      "description": "Write a diagnostic log after restarting the game."
+    },
+    {
+      "id": "all-containers-small|ds2_all_containers_small.ini|AllContainersSmall|DebugLog",
+      "modId": "all-containers-small",
+      "target": "ds2_all_containers_small.ini",
+      "section": "AllContainersSmall",
+      "key": "DebugLog",
+      "type": "bool",
+      "defaultValue": "0",
+      "label": "Diagnostic log",
+      "description": "Write a diagnostic log after restarting the game."
     }
   ],
   "fieldVariants": {

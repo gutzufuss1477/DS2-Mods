@@ -1,5 +1,16 @@
 [
   {
+    "id": "extended-bt-cord-cutting-range",
+    "directory": "extended-bt-cord-cutting-range/source",
+    "version": "1.0.1",
+    "description": "Extended BT Cord Cutting Range",
+    "compiler": "LLVM",
+    "sources": ["src/extended_bt_cord_cutting_range.cpp", "src/hook.s"],
+    "sharedHeaders": ["tools/native/checked_log.hpp"],
+    "libraries": ["kernel32.lib"],
+    "file": "ds2_extended_bt_cord_cutting_range.asi"
+  },
+  {
     "id": "lost-cargo-likes-booster",
     "directory": "lost-cargo-like-boost/source",
     "version": "1.1.2",

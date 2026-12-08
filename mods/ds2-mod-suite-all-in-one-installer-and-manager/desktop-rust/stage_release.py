@@ -12,6 +12,8 @@ def main():
     parser.add_argument("--baseline", type=Path, required=True,
                         help="Suite 1.14 input folder, or extracted DS2-Mod-Suite folder")
     parser.add_argument("--container-asi", type=Path)
+    parser.add_argument("--updated-payload-root", type=Path,
+                        help="Optional rebuilt files at their catalog-relative paths. All hashes must match the catalog.")
     parser.add_argument("--atlas-boots-asi", type=Path,
                         help="Cache-fixed ATLAS Chiral Boots ASI. May be omitted for baselines that already include it.")
     parser.add_argument("--crafting-archive", type=Path)
@@ -37,7 +39,10 @@ def main():
     specs = [(None, catalog["loader"])]
     specs.extend((mod["id"], f) for mod in catalog["mods"] for f in mod["files"])
     for mod, f in specs:
-        if mod in {"lost-cargo-likes-booster", "chiral-bandwidth-costs"} and f.get("requireControlFlowGuard"):
+        override = args.updated_payload_root / f["payload"] if args.updated_payload_root else None
+        if override and override.is_file():
+            raw = override.read_bytes()
+        elif mod in {"lost-cargo-likes-booster", "chiral-bandwidth-costs"} and f.get("requireControlFlowGuard"):
             source = (args.native_build_dir / mod / f["target"] if args.native_build_dir
                       else args.baseline / f["payload"])
             raw = source.read_bytes()

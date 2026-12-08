@@ -32,6 +32,8 @@ DLL.Hash.argtypes=[C.c_void_p,C.c_uint,C.c_void_p]
 DLL.Model.argtypes=[C.c_void_p,C.c_void_p,C.c_void_p];DLL.Model.restype=C.c_void_p
 DLL.Appearance.argtypes=[C.c_void_p,C.c_void_p,C.c_void_p];DLL.Appearance.restype=C.c_void_p
 DLL.IsGamePath.argtypes=[C.c_wchar_p,C.c_uint];DLL.IsGamePath.restype=C.c_bool
+DLL.OpenSessionLog.argtypes=[C.c_wchar_p]
+DLL.OpenSessionLog.restype=C.c_void_p
 K=C.WinDLL('kernel32',use_last_error=True)
 K.VirtualAlloc.argtypes=[C.c_void_p,C.c_size_t,C.c_uint,C.c_uint];K.VirtualAlloc.restype=C.c_void_p
 K.VirtualFree.argtypes=[C.c_void_p,C.c_size_t,C.c_uint];K.VirtualFree.restype=C.c_int
@@ -288,6 +290,28 @@ class Tests(unittest.TestCase):
             self.assertTrue(DLL.IsGamePath(path,len(path)))
         for path in ['',r'C:\DS2.exe\CrashReport.exe','DS2.exe.bak','notDS2.exe','DS2.exe/']:
             self.assertFalse(DLL.IsGamePath(path,len(path)))
+
+    def test_session_log_replaces_only_regular_unshared_files(self):
+        import _winapi
+        invalid = C.c_void_p(-1).value
+        with tempfile.TemporaryDirectory() as temp:
+            log = Path(temp) / "session.log"
+            for existing in (False, True):
+                if existing:
+                    log.write_bytes(b"previous session")
+                handle = DLL.OpenSessionLog(str(log))
+                self.assertNotEqual(handle, invalid)
+                try:
+                    self.assertEqual(DLL.OpenSessionLog(str(log)), invalid)
+                finally:
+                    _winapi.CloseHandle(handle)
+                self.assertEqual(log.read_bytes(), b"")
+            log.write_bytes(b"retain these bytes")
+            alias = Path(temp) / "alias.log"
+            os.link(log, alias)
+            self.assertEqual(DLL.OpenSessionLog(str(alias)), invalid)
+            self.assertEqual(log.read_bytes(), b"retain these bytes")
+            self.assertEqual(DLL.OpenSessionLog(temp), invalid)
 
     def test_17_actual_asi_ignores_helper_process_log(self):
         with tempfile.TemporaryDirectory(prefix='small-cargo-helper-') as temp:

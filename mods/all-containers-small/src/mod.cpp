@@ -1,5 +1,6 @@
 #include "win_api.hpp"
 #include "sha256.hpp"
+#include "../../../tools/native/checked_log.hpp"
 using namespace smallcargo;
 extern "C" long _InterlockedExchange(volatile long*,long);
 extern "C" long _InterlockedCompareExchange(volatile long*,long,long);
@@ -130,9 +131,15 @@ DWORD WINAPI worker(void*){
  if(!processLength||processLength>=4096||!isGamePath(processPath,processLength))return 0;
  static WCHAR path[4096];DWORD n=GetModuleFileNameW(module,path,4096);if(!n||n>4000)return 0;
  while(n&&path[n-1]!=L'\\'&&path[n-1]!=L'/')--n;
- const WCHAR name[]=L"ds2_all_containers_small.log";for(u32 i=0;i<sizeof(name)/sizeof(WCHAR);++i)path[n+i]=name[i];
- logfile=CreateFileW(path,0x40000000,7,nullptr,2,0,nullptr);
- log("All Containers Small 1.0.0; DS2 1.10.89.0.");image=u64(GetModuleHandleW(nullptr));
+ const WCHAR iniName[]=L"ds2_all_containers_small.ini";
+ for(u32 i=0;i<sizeof(iniName)/sizeof(WCHAR);++i)path[n+i]=iniName[i];
+ WCHAR flag[8]={};
+ if(GetPrivateProfileStringW(L"AllContainersSmall",L"DebugLog",L"0",flag,8,path)==1 && flag[0]==L'1'){
+  const WCHAR logName[]=L"ds2_all_containers_small.log";
+  for(u32 i=0;i<sizeof(logName)/sizeof(WCHAR);++i)path[n+i]=logName[i];
+  logfile=ds2log::openSessionLog(path);
+ }
+ log("All Containers Small 1.0.1; DS2 1.10.89.0.");image=u64(GetModuleHandleW(nullptr));
  if(!supportedImage()){log("VERSION_BLOCKED: unsupported executable SHA256/size. No changes.");return 0;}
  HMODULE pinned=nullptr;if(!GetModuleHandleExW(5,(const WCHAR*)&worker,&pinned)){log("HOOK_BLOCKED: cannot pin module.");return 0;}
  if(!prepare()){if(relay)VirtualFree(relay,0,0x8000);log("HOOK_BLOCKED: original bytes differ or relay allocation failed.");return 0;}

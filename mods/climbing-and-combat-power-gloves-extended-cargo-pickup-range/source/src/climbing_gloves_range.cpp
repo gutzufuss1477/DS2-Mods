@@ -26,7 +26,7 @@ extern "C" void* _ReturnAddress(void);
 #define __builtin_return_address(level) _ReturnAddress()
 #endif
 
-#define MOD_VERSION "1.1.3"
+#define MOD_VERSION "1.1.4"
 #define EXPECTED_TIMESTAMP 0x6A3DAE46u
 #define EXPECTED_IMAGE_SIZE 0x0B292000u
 
@@ -239,14 +239,14 @@ static void logRaw(const char* text,DWORD length){
     FlushFileBuffers(g_log);
 }
 
+#include "../../../../tools/native/checked_log.hpp"
+
 static void openLog(){
-    if(g_log!=INVALID_HANDLE_VALUE)return;
+    if(!g_debugLog||g_log!=INVALID_HANDLE_VALUE)return;
     WCHAR path[520];
     modulePath(path,L"ds2_climbing_gloves_range.log");
     if(!path[0])return;
-    g_log=CreateFileW(
-        path,GENERIC_WRITE,FILE_SHARE_READ,0,CREATE_ALWAYS,FILE_ATTRIBUTE_NORMAL,0
-    );
+    g_log=ds2log::openSessionLog(path);
     if(g_log!=INVALID_HANDLE_VALUE){
         const char header[]=
             "DS2 Climbing Power Gloves Range v" MOD_VERSION "\r\n"
@@ -364,10 +364,11 @@ static SettingsResult loadSettings(Settings* settings){
     settings->level1Range=DEFAULT_LEVEL1_RANGE;
     settings->level2Range=DEFAULT_LEVEL2_RANGE;
     WCHAR value[64];
-    if(!readIniValue(L"Enabled",L"1",value,64u)||
-       !parseBool(value,&settings->enabled))return SETTINGS_INVALID;
     if(!readIniValue(L"DebugLog",L"0",value,64u)||
        !parseBool(value,&settings->debugLog))return SETTINGS_INVALID;
+    g_debugLog=settings->debugLog;
+    if(!readIniValue(L"Enabled",L"1",value,64u)||
+       !parseBool(value,&settings->enabled))return SETTINGS_INVALID;
     if(!readIniValue(L"Level1RangeMeters",L"30",value,64u)||
        !parseDecimal(value,NATIVE_LEVEL1_RANGE,MAX_CONFIGURED_RANGE,
                      &settings->level1Range))return SETTINGS_INVALID;
@@ -377,7 +378,6 @@ static SettingsResult loadSettings(Settings* settings){
     if(settings->level1Range>settings->level2Range)return SETTINGS_INVALID;
     settings->level1Bits=floatBits(settings->level1Range);
     settings->level2Bits=floatBits(settings->level2Range);
-    g_debugLog=settings->debugLog;
     return settings->enabled?SETTINGS_READY:SETTINGS_DISABLED;
 }
 
@@ -629,9 +629,9 @@ static ApplyResult reconcileGloves(
 static DWORD WINAPI worker(LPVOID){
     HMODULE game=GetModuleHandleW(0);
     if(!game||!isDs2Process(game))return 0;
-    openLog();
     Settings settings;
     SettingsResult settingsResult=loadSettings(&settings);
+    openLog();
     if(settingsResult==SETTINGS_INVALID){
         const char message[]=
             "ERROR: invalid INI. Use 8-100 m for Level 1, 10-100 m for Level 2, and keep Level 1 <= Level 2. No patch applied.\r\n";
