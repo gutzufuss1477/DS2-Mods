@@ -5,6 +5,7 @@ import re
 import shutil
 import subprocess
 from pathlib import Path
+from prepare import verify_debug_log_default
 
 def digest(p): return hashlib.sha256(p.read_bytes()).hexdigest()
 
@@ -127,6 +128,11 @@ def main():
         expected = {}
         guarded_files = set()
         if flavor=='complete':
+            example = base.parents[2] / 'validation/mod-logging/DS2ModDiagnostics.ini'
+            verify_debug_log_default(example.read_text(encoding='utf-8-sig'), example.name)
+            example_member = 'examples/' + example.name
+            files[example_member] = example
+            expected[example_member] = digest(example)
             specs=[data['catalog']['loader']]+[f for m in data['catalog']['mods'] for f in m['files']]
             for f in specs:
                 name = f['payload']

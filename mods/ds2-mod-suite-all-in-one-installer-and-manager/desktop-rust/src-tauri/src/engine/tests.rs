@@ -133,9 +133,63 @@ fn complete_release_installs_on_a_clean_game_and_switches_variants() {
 }
 
 #[test]
+#[ignore = "requires DS2_PREVIOUS_PAYLOAD and DS2_CFG_BUILDS"]
+fn corrected_builds_upgrade_individually_and_restore_the_original_files() {
+    let old_root = PathBuf::from(std::env::var_os("DS2_PREVIOUS_PAYLOAD").unwrap());
+    let new_root = PathBuf::from(std::env::var_os("DS2_CFG_BUILDS").unwrap());
+    let mut checked = 0;
+    for m in Data::load().catalog.mods {
+        let binary = m.files.iter().find(|f| f.kind == "binary").unwrap();
+        let new = new_root.join(&m.id).join(&binary.target);
+        if !new.is_file() {
+            continue;
+        }
+        let old = old_root.join(&binary.payload);
+        let old_hash = hash_file(&old).unwrap();
+        assert_ne!(old_hash, binary.sha256, "{}", m.id);
+        assert!(binary.previous_hashes.contains(&old_hash), "{}", m.id);
+        assert_eq!(hash_file(&new).unwrap(), binary.sha256, "{}", m.id);
+
+        let (_temp, mut e) = fixture();
+        let game = e.game.clone().unwrap();
+        let entry = e.data.catalog.mods.iter_mut()
+            .find(|item| item.id == m.id)
+            .unwrap();
+        let file = entry.files.iter_mut().find(|f| f.kind == "binary").unwrap();
+        file.sha256 = binary.sha256.clone();
+        fs::copy(new, e.package.join(&file.payload)).unwrap();
+        fs::copy(old, game.join(&file.target)).unwrap();
+        let config = m.files.iter().find(|f| f.kind == "config");
+        let original_ini = config.map(|f| {
+            let mut bytes = fs::read(old_root.join(&f.payload)).unwrap();
+            bytes.extend_from_slice(b"\r\n[Personal]\r\nNote=preserve\r\n");
+            fs::write(game.join(&f.target), &bytes).unwrap();
+            bytes
+        });
+
+        let view = e.inspect(Some(game.clone())).unwrap();
+        assert!(view.installed.contains(&m.id), "{}", m.id);
+        let plan = e.preview(vec![m.id.clone()], view.values).unwrap();
+        e.apply(&plan.token).unwrap();
+        assert_eq!(hash_file(&game.join(&binary.target)).unwrap(), binary.sha256);
+        if let Some(f) = config {
+            let text = fs::read_to_string(game.join(&f.target)).unwrap();
+            assert!(text.contains("Note=preserve"), "{}", m.id);
+        }
+        e.restore_latest().unwrap();
+        assert_eq!(hash_file(&game.join(&binary.target)).unwrap(), old_hash);
+        if let (Some(f), Some(original)) = (config, original_ini) {
+            assert_eq!(fs::read(game.join(&f.target)).unwrap(), original, "{}", m.id);
+        }
+        checked += 1;
+    }
+    assert_eq!(checked, 13);
+}
+
+#[test]
 fn all_defaults_are_valid_and_complete() {
     let data = Data::load();
-    assert_eq!(data.fields.len(), 407);
+    assert_eq!(data.fields.len(), 413);
     assert_eq!(data.templates.len(), 25);
     assert_eq!(data.catalog.mods.len(), 32);
     data.validate_values(&data.defaults()).unwrap();
@@ -147,6 +201,39 @@ fn all_defaults_are_valid_and_complete() {
         assert!(limit.normalize(value).is_err());
     }
 }
+#[test]
+fn diagnostic_settings_default_off_and_preserve_an_explicit_opt_in() {
+    let (_temp, mut e) = fixture();
+    let game = e.game.clone().unwrap();
+    let flags: Vec<_> = e.data.fields.iter()
+        .filter(|f| f.key == "DebugLog")
+        .cloned()
+        .collect();
+    let defaults = e.data.defaults();
+    for field in &flags {
+        assert_eq!(defaults[&field.id], "0", "{}", field.id);
+    }
+    let stats = flags.iter().find(|f| f.mod_id == "sam-stats-booster").unwrap();
+    let selection = vec![stats.mod_id.clone()];
+    let plan = e.preview(selection.clone(), defaults).unwrap();
+    e.apply(&plan.token).unwrap();
+    let ini = game.join(&stats.target);
+    let installed = fs::read_to_string(&ini).unwrap();
+    assert_eq!(Ini::parse(&installed).get(stats).as_deref(), Some("0"));
+
+    let opted_in = installed.replace("DebugLog=0", "DebugLog=1");
+    fs::write(&ini, &opted_in).unwrap();
+    let view = e.inspect(Some(game)).unwrap();
+    assert_eq!(view.values[&stats.id], "1");
+    let mut with_extra = selection;
+    with_extra.push("all-containers-small".into());
+    let plan = e.preview(with_extra, view.values).unwrap();
+    e.apply(&plan.token).unwrap();
+    assert_eq!(fs::read_to_string(&ini).unwrap(), opted_in);
+    e.restore_latest().unwrap();
+    assert_eq!(fs::read_to_string(ini).unwrap(), opted_in);
+}
+
 #[test]
 fn invalid_values_and_relationships_fail() {
     let data = Data::load();

@@ -180,17 +180,18 @@
         {
           "payload": "payload/mods/coffin-board-all-terrain-speed/ds2_coffin_board_all_terrain_speed.asi",
           "target": "ds2_coffin_board_all_terrain_speed.asi",
-          "sha256": "FA133C7470CFBCA12A900D1847717D78BF1B58F40D32FED86A6456C0C53D301A",
+          "sha256": "1C8BBEC7D915520E28634C7C9BF4F490D5AEB260E4C6409925B8ACA47E44B771",
           "kind": "binary",
           "previousHashes": [
-            "068AB3173656924C39E498D11DF30FDB32F7FB20CABC11E92706A17A8FD372EA"
+            "068AB3173656924C39E498D11DF30FDB32F7FB20CABC11E92706A17A8FD372EA",
+            "FA133C7470CFBCA12A900D1847717D78BF1B58F40D32FED86A6456C0C53D301A"
           ],
           "requireControlFlowGuard": true
         },
         {
           "payload": "payload/mods/coffin-board-all-terrain-speed/ds2_coffin_board_all_terrain_speed.ini",
           "target": "ds2_coffin_board_all_terrain_speed.ini",
-          "sha256": "7A81F165E95BCBD5EA5A247A03313450C4A50E4297B5DF8512C510988C54E6F7",
+          "sha256": "FC9D5098469EF3C2DCFCE124222BFFAA5AA5993158968A1B78B92AC08E8F4B63",
           "kind": "config"
         }
       ]
@@ -207,10 +208,11 @@
         {
           "payload": "payload/mods/high-density-backpack-modules/DS2_HighDensityBackpackModules_v1.1.0.asi",
           "target": "DS2_HighDensityBackpackModules_v1.1.0.asi",
-          "sha256": "995683BB2ED64E6AD95DEACF2A93E91AFB15D2E1030EEAABC9984F547D77DA14",
+          "sha256": "2B5A6251FD16BC7E4FF7FA663B09A2E5DFC924E92815EFF7CAF48CEDDAB3B34E",
           "kind": "binary",
           "previousHashes": [
-            "4FAE089E17D86D8DA0DAE61C6F91A383864944C5918C94725A0C758947E35747"
+            "4FAE089E17D86D8DA0DAE61C6F91A383864944C5918C94725A0C758947E35747",
+            "995683BB2ED64E6AD95DEACF2A93E91AFB15D2E1030EEAABC9984F547D77DA14"
           ],
           "requireControlFlowGuard": true
         }
@@ -265,17 +267,18 @@
         {
           "payload": "payload/mods/sam-stats-booster/SamStatsBooster.asi",
           "target": "SamStatsBooster.asi",
-          "sha256": "0A4C3B117602D897916EF2C3B0F6E20FF0208E5218DF76759A5C7DF95EF94943",
+          "sha256": "6E5EDDDDB26369A9B1031F8F515688BD87CE018A227BFC63E1CAA19E1F611256",
           "kind": "binary",
           "previousHashes": [
-            "E930E2B6C59A955789A2E5F4D967D9BFC30F57CA2DBA9061039841A1F4E8AB99"
+            "E930E2B6C59A955789A2E5F4D967D9BFC30F57CA2DBA9061039841A1F4E8AB99",
+            "0A4C3B117602D897916EF2C3B0F6E20FF0208E5218DF76759A5C7DF95EF94943"
           ],
           "requireControlFlowGuard": true
         },
         {
           "payload": "payload/mods/sam-stats-booster/SamStatsBooster.ini",
           "target": "SamStatsBooster.ini",
-          "sha256": "843B792D3F9369AA76E01C52C5498FCBE668206A79EF1E595236032DE084F38E",
+          "sha256": "EF3B6E84F79556627F32384F19053829EFDF8EB6D5F93E0572983C010DD5CA17",
           "kind": "config"
         }
       ]
@@ -374,10 +377,11 @@
         {
           "payload": "payload/mods/construction-anywhere/ds2_construction_anywhere.asi",
           "target": "ds2_construction_anywhere.asi",
-          "sha256": "B7CE23837F5FD9399A6B6CB58C52790E187FB725A96246A9B313115132C3FD13",
+          "sha256": "54CC9564593CE7BB587FC755295A4585D5EE8D7D69B83FFBD51A5DBAC059A96E",
           "kind": "binary",
           "previousHashes": [
-            "FC5D96527EE85696B7E796F911DB8414BF0834A6D8418318A4133D26392B09F3"
+            "FC5D96527EE85696B7E796F911DB8414BF0834A6D8418318A4133D26392B09F3",
+            "B7CE23837F5FD9399A6B6CB58C52790E187FB725A96246A9B313115132C3FD13"
           ],
           "requireControlFlowGuard": true
         },
@@ -401,10 +405,11 @@
         {
           "payload": "payload/mods/construction-max-level-on-build/ds2_construction_max_level_on_build.asi",
           "target": "ds2_construction_max_level_on_build.asi",
-          "sha256": "C87FE2B06CAF5A75A85A065B47C3D50B22A0D90159CFC4D1222D203E33EC90E4",
+          "sha256": "3D3BDCA86DA5C6E6BD3D16F0492EA6D12DC8F67D5281FCBDDE7A853DD01193EC",
           "kind": "binary",
           "previousHashes": [
-            "FD73C65DDA920CA60761922DAE1E5A16CF37A649CF26AE1114D717ADF493B6C5"
+            "FD73C65DDA920CA60761922DAE1E5A16CF37A649CF26AE1114D717ADF493B6C5",
+            "C87FE2B06CAF5A75A85A065B47C3D50B22A0D90159CFC4D1222D203E33EC90E4"
           ],
           "requireControlFlowGuard": true
         },
@@ -455,17 +460,18 @@
         {
           "payload": "payload/mods/zipline-range/ds2_zipline_range.asi",
           "target": "ds2_zipline_range.asi",
-          "sha256": "5DD3438554AECF13734E081D49F38797EBCD88007F7A95117DA0F6AAE7D1145F",
+          "sha256": "2AE32DF9808B7E63057EA264BDF48B4EC149926426335DA3D4B38A9369C151B0",
           "kind": "binary",
           "previousHashes": [
-            "DBC9126DA373EF13285499BDA1131C9B6AC36CC6C430F197210810BBD8D4A6BD"
+            "DBC9126DA373EF13285499BDA1131C9B6AC36CC6C430F197210810BBD8D4A6BD",
+            "5DD3438554AECF13734E081D49F38797EBCD88007F7A95117DA0F6AAE7D1145F"
           ],
           "requireControlFlowGuard": true
         },
         {
           "payload": "payload/mods/zipline-range/ds2_zipline_range.ini",
           "target": "ds2_zipline_range.ini",
-          "sha256": "6151A79670C45A7F4D7D410EB2030906720F31BCD7F5286790CBF7E99EC0EFF3",
+          "sha256": "AABB124AE238CAE051967D650298874E61E95892618AFAD37F0EEE512CC3669D",
           "kind": "config"
         }
       ]
@@ -509,11 +515,12 @@
         {
           "payload": "payload/mods/infrastructure-one-unit/ds2_infrastructure_one_unit.asi",
           "target": "ds2_infrastructure_one_unit.asi",
-          "sha256": "D7FB697EE2F73D4C6E308BB75397171EB4B232FF9EA6BCB16B8081DA9B510E9A",
+          "sha256": "44B10C2E581173894CDF234C53637A850BEC186E07C3CFF2A4AA235A5EB8F42F",
           "kind": "binary",
           "previousHashes": [
             "235556A9F4FCF8D45707D16598190FD62CF9DB2C5BEB4BC566050F87B85F64EE",
-            "E8BB57DCE383CD8542041985E9165EF522FD02B40580A9EDAD715D8F5F1D2EEA"
+            "E8BB57DCE383CD8542041985E9165EF522FD02B40580A9EDAD715D8F5F1D2EEA",
+            "D7FB697EE2F73D4C6E308BB75397171EB4B232FF9EA6BCB16B8081DA9B510E9A"
           ],
           "requireControlFlowGuard": true
         },
@@ -716,17 +723,18 @@
         {
           "payload": "payload/mods/proficiency-bonus-multiplier/DS2_ProficiencyBonusMultiplier.asi",
           "target": "DS2_ProficiencyBonusMultiplier.asi",
-          "sha256": "D5B59F282AA5D45B4A9F895626A2199A885E89AAFC60B8BE57F345F09346D722",
+          "sha256": "4E3B0CA9BAF78271FD7D65717F51E4B7312D91E9B6C33EA029B7A84D8EF6A268",
           "kind": "binary",
           "previousHashes": [
-            "D2CDD6D998163009D60257AF1D8ACF1274B30387A16846B0969DFB538D3013BD"
+            "D2CDD6D998163009D60257AF1D8ACF1274B30387A16846B0969DFB538D3013BD",
+            "D5B59F282AA5D45B4A9F895626A2199A885E89AAFC60B8BE57F345F09346D722"
           ],
           "requireControlFlowGuard": true
         },
         {
           "payload": "payload/mods/proficiency-bonus-multiplier/DS2_ProficiencyBonusMultiplier.ini",
           "target": "DS2_ProficiencyBonusMultiplier.ini",
-          "sha256": "000837A2585E8F615BFA10F41BF0BE72289974D8D5DE31F3880D467EAF59D499",
+          "sha256": "8184E5118E77447CCEB326C3921F10B646CD3F214F6DE51A03B44796E5FAB5C9",
           "kind": "config"
         }
       ]
@@ -743,10 +751,11 @@
         {
           "payload": "payload/mods/improved-odradek-scan/ds2_odradek_scan.asi",
           "target": "ds2_odradek_scan.asi",
-          "sha256": "21CAAA7C65AE44DB33CB9E05548D2AEEF169322B099F94C829CF57F193E8FB81",
+          "sha256": "89032B2F26B7103C60E6CE2C902E1BA387DC2724ED6D21AC053FF1E0552956DD",
           "kind": "binary",
           "previousHashes": [
-            "B9FCD0469783B6973BBF33D2396DF5884799734A476AC07A851F6B0CF6E4015B"
+            "B9FCD0469783B6973BBF33D2396DF5884799734A476AC07A851F6B0CF6E4015B",
+            "21CAAA7C65AE44DB33CB9E05548D2AEEF169322B099F94C829CF57F193E8FB81"
           ],
           "requireControlFlowGuard": true
         },
@@ -771,10 +780,11 @@
         {
           "payload": "payload/mods/high-density-backpack-classic/DS2_HighDensityBackpackModules_v1.1.0_Classic_Overlap.asi",
           "target": "DS2_HighDensityBackpackModules_v1.1.0_Classic_Overlap.asi",
-          "sha256": "94D07600A0DE5BEAEEFE342D20A3811541A9CFF79012FE35ABD480A2952622C3",
+          "sha256": "1B3D787476D970089699B59FE2F72462C2AC2C47823C506699A2123EFD8834EA",
           "kind": "binary",
           "previousHashes": [
-            "EA16EC54D380D1CDB30D52C12197D92650C10877E0F9B6D551E29AB90E77643C"
+            "EA16EC54D380D1CDB30D52C12197D92650C10877E0F9B6D551E29AB90E77643C",
+            "94D07600A0DE5BEAEEFE342D20A3811541A9CFF79012FE35ABD480A2952622C3"
           ],
           "requireControlFlowGuard": true
         }
@@ -827,17 +837,18 @@
         {
           "payload": "payload/mods/jump-ramp-unlimited/ds2_jump_ramp_unlimited.asi",
           "target": "ds2_jump_ramp_unlimited.asi",
-          "sha256": "E7C64ADD96ADB9FECFA5EA609EAF6454122F6262B118AA6BE2CDE125ABB9A2E9",
+          "sha256": "992EE7718F5F0EE9B958110DB8CDDDE93BD61BB9141457276292C712A6E177EE",
           "kind": "binary",
           "previousHashes": [
-            "6F6E2256F58B766822915DBA3801D32678C24A2EF855F1BDA9B0A16859FD3E7F"
+            "6F6E2256F58B766822915DBA3801D32678C24A2EF855F1BDA9B0A16859FD3E7F",
+            "E7C64ADD96ADB9FECFA5EA609EAF6454122F6262B118AA6BE2CDE125ABB9A2E9"
           ],
           "requireControlFlowGuard": true
         },
         {
           "payload": "payload/mods/jump-ramp-unlimited/ds2_jump_ramp_unlimited.ini",
           "target": "ds2_jump_ramp_unlimited.ini",
-          "sha256": "4B95A9349A606902985A2E7E2C5E19650D5C045900616BD2E839FD83DD12CA1C",
+          "sha256": "4B9E90801522D3A8C003139566BA272C3C2B8EC5A5D77456CF9865A04DA1E211",
           "kind": "config"
         }
       ],
@@ -857,17 +868,18 @@
         {
           "payload": "payload/mods/beach-jump-with-cargo/ds2_beach_jump_with_cargo.asi",
           "target": "ds2_beach_jump_with_cargo.asi",
-          "sha256": "6F387B1A50E2E0A968B491B2F3E2A375C5457E82218AD706483ADE6874BDD50F",
+          "sha256": "C449D85F966874425AD7EBF847703959BACD8FF99191A95E68C546ADFD00181B",
           "kind": "binary",
           "previousHashes": [
-            "23272BF40C571C5CDBEED9148459CFAA1D7F20F0E76F2A08D5E83A5DA11E2567"
+            "23272BF40C571C5CDBEED9148459CFAA1D7F20F0E76F2A08D5E83A5DA11E2567",
+            "6F387B1A50E2E0A968B491B2F3E2A375C5457E82218AD706483ADE6874BDD50F"
           ],
           "requireControlFlowGuard": true
         },
         {
           "payload": "payload/mods/beach-jump-with-cargo/ds2_beach_jump_with_cargo.ini",
           "target": "ds2_beach_jump_with_cargo.ini",
-          "sha256": "111CCF5E185BFE83EF2A66C5A0B9185A42822440A25DBF0FDF36799FFD8C9286",
+          "sha256": "2D734370FECD63F06DEE1E10AE41ACEBBD61BAFFB5C486ECC5DC692C31BEFB84",
           "kind": "config"
         }
       ]
@@ -884,17 +896,18 @@
         {
           "payload": "payload/mods/sam-overhaul/DS2_Sam_Overhaul_v1.1.0.asi",
           "target": "DS2_Sam_Overhaul_v1.1.0.asi",
-          "sha256": "3461C835DCB46890451B2AD8D3984D268A60F80AF1F4110426084B58825B19B4",
+          "sha256": "7B9CAA24B3C3B85A81D16709F4498D2B256070E8B20BBE70B93CB4F0C9276B4C",
           "kind": "binary",
           "previousHashes": [
-            "DCA56B593B0CF2B81A59CEA764455D7EEFF678371E492E6C6C610D2B5F6D9A3B"
+            "DCA56B593B0CF2B81A59CEA764455D7EEFF678371E492E6C6C610D2B5F6D9A3B",
+            "3461C835DCB46890451B2AD8D3984D268A60F80AF1F4110426084B58825B19B4"
           ],
           "requireControlFlowGuard": true
         },
         {
           "payload": "payload/mods/sam-overhaul/ds2_sam_overhaul.ini",
           "target": "ds2_sam_overhaul.ini",
-          "sha256": "7096EBB38553AB686A7E6E032408CEE2C6BFE30842591281AEF5D4708EA0D7BB",
+          "sha256": "26DDE60E9AF289AEE00696B0CD4567C4E4BD0B5C3BEA15AA8465A906C196E0BB",
           "kind": "config"
         }
       ],
@@ -1154,6 +1167,72 @@
       "modId": "all-containers-small",
       "target": "ds2_all_containers_small.ini",
       "section": "AllContainersSmall",
+      "key": "DebugLog",
+      "type": "bool",
+      "defaultValue": "0",
+      "label": "Diagnostic log",
+      "description": "Write a diagnostic log after restarting the game."
+    },
+    {
+      "id": "beach-jump-with-cargo|ds2_beach_jump_with_cargo.ini|BeachJumpWithCargo|DebugLog",
+      "modId": "beach-jump-with-cargo",
+      "target": "ds2_beach_jump_with_cargo.ini",
+      "section": "BeachJumpWithCargo",
+      "key": "DebugLog",
+      "type": "bool",
+      "defaultValue": "0",
+      "label": "Diagnostic log",
+      "description": "Write a diagnostic log after restarting the game."
+    },
+    {
+      "id": "coffin-board-all-terrain-speed|ds2_coffin_board_all_terrain_speed.ini|CoffinBoardAllTerrainSpeed|DebugLog",
+      "modId": "coffin-board-all-terrain-speed",
+      "target": "ds2_coffin_board_all_terrain_speed.ini",
+      "section": "CoffinBoardAllTerrainSpeed",
+      "key": "DebugLog",
+      "type": "bool",
+      "defaultValue": "0",
+      "label": "Diagnostic log",
+      "description": "Write a diagnostic log after restarting the game."
+    },
+    {
+      "id": "jump-ramp-unlimited|ds2_jump_ramp_unlimited.ini|JumpRampUnlimited|DebugLog",
+      "modId": "jump-ramp-unlimited",
+      "target": "ds2_jump_ramp_unlimited.ini",
+      "section": "JumpRampUnlimited",
+      "key": "DebugLog",
+      "type": "bool",
+      "defaultValue": "0",
+      "label": "Diagnostic log",
+      "description": "Write a diagnostic log after restarting the game."
+    },
+    {
+      "id": "proficiency-bonus-multiplier|DS2_ProficiencyBonusMultiplier.ini|Diagnostics|DebugLog",
+      "modId": "proficiency-bonus-multiplier",
+      "target": "DS2_ProficiencyBonusMultiplier.ini",
+      "section": "Diagnostics",
+      "key": "DebugLog",
+      "type": "bool",
+      "defaultValue": "0",
+      "label": "Diagnostic log",
+      "description": "Write a diagnostic log after restarting the game."
+    },
+    {
+      "id": "sam-overhaul|ds2_sam_overhaul.ini|Diagnostics|DebugLog",
+      "modId": "sam-overhaul",
+      "target": "ds2_sam_overhaul.ini",
+      "section": "Diagnostics",
+      "key": "DebugLog",
+      "type": "bool",
+      "defaultValue": "0",
+      "label": "Diagnostic log",
+      "description": "Write a diagnostic log after restarting the game."
+    },
+    {
+      "id": "sam-stats-booster|SamStatsBooster.ini|SamStatsBooster|DebugLog",
+      "modId": "sam-stats-booster",
+      "target": "SamStatsBooster.ini",
+      "section": "SamStatsBooster",
       "key": "DebugLog",
       "type": "bool",
       "defaultValue": "0",

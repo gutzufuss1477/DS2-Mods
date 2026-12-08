@@ -1,3 +1,4 @@
+import configparser
 import hashlib
 import json
 import tempfile
@@ -6,8 +7,8 @@ import zipfile
 from pathlib import Path
 from unittest.mock import patch
 
-from package import write_variant
-from prepare import verify_debug_log_default
+from package import main as package_main, write_variant
+from prepare import verify_debug_log_default, verify_debug_log_fields
 from stage_release import main as stage_release
 
 
@@ -27,6 +28,13 @@ class CatalogProtectionTests(unittest.TestCase):
         verify_debug_log_default('[Mod]\n;DebugLog=1\nDebugLog=0 ; optional', 'example.ini')
         with self.assertRaisesRegex(ValueError, 'DebugLog must default to off'):
             verify_debug_log_default('[Mod]\n DebugLog = 1', 'example.ini')
+
+    def test_manager_settings_cannot_override_opt_in_default(self):
+        field = {'key': 'DebugLog', 'id': 'test-log', 'type': 'bool', 'defaultValue': '0'}
+        verify_debug_log_fields([field])
+        for override in ({'defaultValue': '1'}, {'type': 'int'}):
+            with self.assertRaisesRegex(ValueError, 'Manager DebugLog must default to off'):
+                verify_debug_log_fields([{**field, **override}])
 
     def test_remote_v4_staging_checks_original_archive(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -87,6 +95,39 @@ class PackageIntegrityTests(unittest.TestCase):
                 self.assertEqual(record, {'bytes': len(data), 'sha256': hashlib.sha256(data).hexdigest()})
             self.assertEqual(meta['files']['DS2ModManager.exe']['sha256'], result['exe_sha256'])
             self.assertEqual(result['native_files'], {'DS2ModManager.exe': result['exe_sha256']})
+
+    def test_complete_test_zip_contains_optional_logging_example(self):
+        repo = self.out.parent / 'repo'
+        manager = repo / 'mods' / 'suite' / 'desktop-rust'
+        generated = manager / 'src-tauri' / 'generated'
+        generated.mkdir(parents=True)
+        (manager / 'README.md').write_text('Test suite', encoding='utf-8')
+        (manager / 'package.json').write_text('{"version":"test"}', encoding='utf-8')
+        (manager / 'build-dependencies.json').write_text('{"packages":[]}', encoding='utf-8')
+        path = Path('validation/mod-logging/DS2ModDiagnostics.ini')
+        example = (Path(__file__).resolve().parents[3] / path).read_bytes()
+        (repo / path.parent).mkdir(parents=True)
+        (repo / path).write_bytes(example)
+        payload = repo / 'input'
+        payload.mkdir()
+        loader = pe_fixture(dll=True)
+        (payload / 'loader.dll').write_bytes(loader)
+        catalog = {'loader': {'payload': 'loader.dll', 'sha256': hashlib.sha256(loader).hexdigest()},
+                   'mods': []}
+        (generated / 'data.json').write_text(json.dumps({'catalog': catalog}), encoding='utf-8')
+        args = ['package.py', '--payload-root', str(payload), '--out', str(self.out),
+                '--exe', str(self.files['DS2ModManager.exe'])]
+        with patch('package.__file__', str(manager / 'package.py')), patch('sys.argv', args), patch('builtins.print'):
+            package_main()
+        archive, = self.out.glob('*.zip')
+        with zipfile.ZipFile(archive) as z:
+            member = 'DS2-Mod-Suite/examples/DS2ModDiagnostics.ini'
+            self.assertEqual(z.read(member), example)
+            config = configparser.ConfigParser()
+            config.read_string(z.read(member).decode('utf-8-sig'))
+            for section in ('CraftingUnlocks', 'HighDensityBackpack'):
+                self.assertFalse(config.getboolean(section, 'DebugLog'))
+            self.assertNotIn('DS2-Mod-Suite/DS2ModDiagnostics.ini', z.namelist())
 
     def test_executable_in_license_input_is_rejected(self):
         self.files['licenses/native/LICENSE.txt'] = self.files['DS2ModManager.exe']

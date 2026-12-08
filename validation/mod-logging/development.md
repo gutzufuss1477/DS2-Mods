@@ -29,11 +29,17 @@ File diagnostics and antivirus verdicts require different evidence. These checks
 
 ## Suite 1.18.0-dev.1 reference
 
-The catalog contains 32 components. Remote Orders V4 uses the ASI and INI from the published standalone archive. Its SHA-256 matches the file hash linked from the Nexus main file on 2026-12-08. The manager offers V4 scale and German/English language settings separately from the multilingual 0.2.0 variant. The catalog pins the 1.17.1 binaries for comparison. [Nexus main file 243](https://www.nexusmods.com/deathstranding2onthebeach/mods/59?tab=files&file_id=243)
+The catalog contains 32 components. Remote Orders V4 uses the ASI and INI from the published standalone archive. Its SHA-256 matches the file hash linked from the Nexus main file on 2026-12-08. The manager offers V4 scale and German/English language settings separately from the multilingual 0.2.0 variant. The catalog now records the 13 corrected binaries below and recognizes the 1.17.1 identities for upgrades. The other 19 component binaries keep their reference identities. [Nexus main file 243](https://www.nexusmods.com/deathstranding2onthebeach/mods/59?tab=files&file_id=243)
 
 The packaging check found Control Flow Guard instrumentation and a populated target table in 24 of the 32 reference binaries. The standalone V4 ASI did not pass that check. The catalog now preserves those properties for the corresponding components. The revised Chiral Bandwidth source passed the check when built with the Suite's standard CRT toolchain. The standalone build failed the same check.
 
 All 27 manager unit tests, eight package tests and five file-policy tests passed. Staging the reference payload from the standalone ZIP produced byte-identical V4 ASI and INI files. Three integration tests passed in temporary game directories with the 1.17.1 reference binaries. They covered installation, variant switching, migration and rollback. These integration tests did not launch the game.
+
+## Development catalog logging defaults
+
+Seven catalogued INIs have updated logging defaults or comments. Six previously unavailable `DebugLog` settings are exposed in the manager. All 17 such fields default to `0`. An existing explicit opt-in is preserved on an unrelated mod change and rollback. The optional `examples/DS2ModDiagnostics.ini` is outside the install payload and both example sections default to zero. The 13 binary identities in the table below are in the development catalog. The remaining ten source-level diagnostic changes from the set of 23 have not been integrated as new binaries.
+
+The individual migration test installed each of the 13 catalogued CFG builds over its real 1.17.1 binary in a temporary game directory. Each rollback returned the original binary, and applicable INIs were restored byte for byte. The four rebuilt plugins covered by the non-game logging harness (Sam Stats, both backpack variants and Sam Overhaul) passed 16 checks for opt-out, opt-in and preservation of existing files. The manager suite passed 28 ordinary tests and the packaging tools passed ten tests, including verification of the optional INI in a ZIP with test payloads. No end-to-end test of a new distributable archive was performed.
 
 ## Control Flow Guard in the development builds
 

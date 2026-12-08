@@ -1,6 +1,6 @@
 # DS2 Mod Suite 1.18.0-dev.1
 
-Development reference for the 32-component offline Suite. The binary hashes are still the 1.17.1 reference values. The 23 diagnostic-file changes are tracked separately in the [source validation report](../../../validation/mod-logging/development.md). This version has no published ZIP.
+Development reference for the 32-component offline Suite. The catalog includes the 13 rebuilt components with verified Control Flow Guard and the original Remote Orders V4 standalone. The other 19 components use their 1.17.1 binary identities. Ten additional diagnostic changes are still at source level for this catalog. [Development validation report](../../../validation/mod-logging/development.md)
 
 1. Close Death Stranding 2. Extract the **entire ZIP into a new folder**.
 2. Start `DS2ModManager.exe` from the extracted folder.
@@ -42,7 +42,7 @@ The manager checks the supported game fingerprint before making changes.
 ## Included
 
 - 32 components, including All Containers Small, APAS and optional Free Mining.
-- 406 editable settings in 25 INIs, with JSON profile import/export.
+- 412 editable settings in 25 INIs, with JSON profile import/export.
 - English, German, French, Spanish, Italian, Simplified Chinese, Japanese,
   Korean, Brazilian Portuguese and Russian interface.
 - Automatic dependencies, mutually exclusive variants and checked file backups.
@@ -74,6 +74,10 @@ exact build is still outstanding.
 Climbing and Combat Gloves 1.1.4 share one pickup distance per glove level.
 The manager checks APAS and glove files against the hashes of quarantined
 Nexus releases before copying them into a backup or restoring from a backup.
+
+## Optional diagnostic files
+
+The manager defaults every exposed `DebugLog` switch to off. It preserves an explicit opt-in when applying changes. Both updated High Density Backpack variants use the `HighDensityBackpack` section of `DS2ModDiagnostics.ini`. An example is included under `examples/` for manual use. To enable backpack logging, copy it beside the installed ASI, set that section's `DebugLog` to `1` and restart the game. The same example has a separate section for the development Crafting and ATLAS builds.
 
 ## Update, remove and restore
 
