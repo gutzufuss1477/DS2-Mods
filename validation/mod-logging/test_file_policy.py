@@ -1,4 +1,5 @@
 """Exercise the actual Win32 file helpers using an isolated executable and directory."""
+import configparser
 import os
 from pathlib import Path
 import subprocess
@@ -9,6 +10,28 @@ import unittest
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools/native"))
 from build_suite import toolchain
+
+
+class DevelopmentIniDefaults(unittest.TestCase):
+    def test_debug_log_defaults_for_the_development_plugins(self):
+        settings = [
+            ("vehicle-enhancements-hill-assist-and-speed-boost/source/config/PickupTruckHillAssist.ini", "HillAssist"),
+            ("cargo-capacity-expansion-for-pickup/source/config/PickupCargoCapacity.ini", "PickupCargoCapacity"),
+            ("remove-dhv-magellan-penalty/source/config/ds2_no_magellan_evaluation.ini", "NoMagellanEvaluation"),
+            ("weapons-anywhere/source/config/ds2_weapons_anywhere.ini", "WeaponsAnywhere"),
+            ("custom-chiral-bandwidth-costs-per-construction/source/config/ds2_chiral_bandwidth_costs.ini", "ChiralBandwidthCosts"),
+            ("infrastructure-material-reducer/free-mining/config/ds2_infrastructure_one_unit.ini", "InfrastructureOneUnit"),
+            ("individual-apas-upgrade-cost-early-apas-unlock-all/development/4.1.0-preview.1/ds2_apas_memory_costs.ini", "Diagnostics"),
+        ]
+        inputs = [(ROOT / "mods" / path, section) for path, section in settings]
+        # Crafting and both ATLAS add-ons use the same setting.
+        inputs.append((Path(__file__).with_name("DS2ModDiagnostics.ini"), "CraftingUnlocks"))
+        for path, section in inputs:
+            with self.subTest(path=path.name, section=section):
+                parser = configparser.ConfigParser(interpolation=None, inline_comment_prefixes=(";", "#"))
+                with path.open(encoding="utf-8-sig") as source:
+                    parser.read_file(source)
+                self.assertEqual(parser.get(section, "DebugLog"), "0")
 
 
 @unittest.skipUnless(os.name == "nt", "requires Windows")

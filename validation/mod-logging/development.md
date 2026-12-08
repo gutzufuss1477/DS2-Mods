@@ -41,6 +41,20 @@ Seven catalogued INIs have updated logging defaults or comments. Six previously 
 
 The individual migration test installed each of the 13 catalogued CFG builds over its real 1.17.1 binary in a temporary game directory. Each rollback returned the original binary, and applicable INIs were restored byte for byte. The four rebuilt plugins covered by the non-game logging harness (Sam Stats, both backpack variants and Sam Overhaul) passed 16 checks for opt-out, opt-in and preservation of existing files. The manager suite passed 28 ordinary tests and the packaging tools passed ten tests, including verification of the optional INI in a ZIP with test payloads. No end-to-end test of a new distributable archive was performed.
 
+## Offline checks of the ten development binaries
+
+On 2026-12-08, all ten existing development ASIs loaded in separate temporary Windows processes. Each ran once with no diagnostic INI and once with its default diagnostic INI. Comparing the test directory contents and file hashes before launch and after process exit found no added or changed file in any of the 20 runs. Each probe observed two seconds of ordinary loading outside the game. This checks startup in the test host. Game-only code paths and transient filesystem activity were outside the observation.
+
+| Components | Default logging configuration | Explicit opt-in in the non-game host |
+| --- | --- | --- |
+| Hill Assist, No Magellan Evaluation, Weapons Anywhere, Chiral Bandwidth, Infrastructure Free Mining | Each mod's own section has `DebugLog=0`. | No output observed. In-game opt-in remains unverified. |
+| Pickup Cargo Capacity | `[PickupCargoCapacity] DebugLog=0` | The status file was created on opt-in, and the existing-file and hard-link tests passed. |
+| APAS | `[Diagnostics] DebugLog=0` | Its separate lifecycle test invoked initialization and found a single non-game refusal message on opt-in. |
+| Crafting & Equipment Overhaul | `[CraftingUnlocks] DebugLog=0` in the shared optional INI | Opt-in created a nonempty `ds2_crafting_unlocks.log`. |
+| ATLAS Chiral Boots and ATLAS N02 Exoskeleton | Same shared Crafting setting | No output observed. In-game opt-in remains unverified. |
+
+The existing packaging check found CFG instrumentation and a populated target table in all five of these ten development binaries for which the catalog requires it. The test run did not change their release identities. The unmodified 1.17.1 reference ZIP matched its recorded SHA-256. All 507 entries passed the CRC check, and the other 506 entries matched the sizes and SHA-256 values in the manifest. All 32 components were present and the V4 ASI and INI matched the standalone file 243 byte for byte. The thirteen corrected CFG builds were tested separately for individual upgrade and rollback. These results do not cover installation of a new combined archive.
+
 ## Control Flow Guard in the development builds
 
 The previous standalone builds of the 13 variants below lost CFG when built without the Windows CRT. The Suite now builds them with the standard CRT, compiling and linking with CFG enabled. Each ASI passed both the native build check and the Suite packaging check. The PE load configurations report instrumentation and a populated function table. A second build in a separate directory produced byte-identical ASIs using the same toolchain (MSVC tools 14.44.35207, Windows SDK 10.0.26100.0). These checks cover the development ASIs. The public release and its installation tests use earlier files. [Microsoft CFG verification](https://learn.microsoft.com/en-us/cpp/build/reference/guard-enable-control-flow-guard?view=msvc-170)
