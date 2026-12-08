@@ -122,8 +122,16 @@ static void set_paths() {
     wappend(g_status, L"PickupCargoCapacity_STATUS.txt", MAX_PATH_W);
 }
 
+#include "../../../../tools/native/checked_log.hpp"
+
+static bool g_debugLog = false;
 static void write_status(const char* state, const char* detail, int configured, int effective, int areas, int index_bytes, QWORD base) {
-    HANDLE h = CreateFileW(g_status, GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE, 0, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, 0);
+    if (!g_debugLog) {
+        ds2log::OutputDebugStringA(state);
+        ds2log::OutputDebugStringA(detail);
+        return;
+    }
+    HANDLE h = ds2log::openSessionLog(g_status);
     if (h == INVALID_HANDLE_VALUE) return;
     TextBuffer t;
     tb_init(&t);
@@ -255,6 +263,7 @@ static SIZE_T module_image_size(BYTE* base) {
 
 static DWORD worker(LPVOID) {
     set_paths();
+    g_debugLog = GetPrivateProfileIntW(L"PickupCargoCapacity", L"DebugLog", 0, g_ini) == 1;
     int enabled = (int)GetPrivateProfileIntW(L"PickupCargoCapacity",L"Enabled",1,g_ini);
     int configured = (int)GetPrivateProfileIntW(L"PickupCargoCapacity",L"CapacityUnits",320,g_ini);
     g_configured_items = (int)GetPrivateProfileIntW(L"PickupCargoCapacity",L"MaxCargoItems",0,g_ini);

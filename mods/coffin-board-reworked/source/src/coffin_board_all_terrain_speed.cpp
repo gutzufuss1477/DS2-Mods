@@ -833,14 +833,19 @@ static void log_prefix(LogBuffer* buffer) {
     if (time.wMinute < 10) log_char(buffer, '0'); log_uint(buffer, time.wMinute); log_char(buffer, ':');
     if (time.wSecond < 10) log_char(buffer, '0'); log_uint(buffer, time.wSecond); log_text(buffer, "] ");
 }
+#include "../../../../tools/native/checked_log.hpp"
+
+static bool g_debugLog = false;
 static void append_log(LogBuffer* buffer) {
+    if (!g_debugLog) {
+        ds2log::reportToDebugger(buffer->data, (DWORD)buffer->length);
+        return;
+    }
     AcquireSRWLockExclusive(&g_logLock);
-    HANDLE file = CreateFileW(g_logPath, FILE_APPEND_DATA, FILE_SHARE_READ | FILE_SHARE_WRITE,
-                              0, OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, 0);
+    HANDLE file = ds2log::openSessionLog(g_logPath, ds2log::Mode::append);
     if (!file || file == INVALID_HANDLE_VALUE) {
         ReleaseSRWLockExclusive(&g_logLock); return;
     }
-    SetFilePointer(file, 0, 0, FILE_END);
     DWORD written = 0; WriteFile(file, buffer->data, (DWORD)buffer->length, &written, 0);
     CloseHandle(file); ReleaseSRWLockExclusive(&g_logLock);
 }
@@ -863,6 +868,7 @@ static int clamp_accel(int value) { if (value < 100) return 100; if (value > 500
 static void read_configuration() {
     make_sibling_path(g_iniPath, 512, L"ds2_coffin_board_all_terrain_speed.ini");
     make_sibling_path(g_logPath, 512, L"ds2_coffin_board_all_terrain_speed.log");
+    g_debugLog = GetPrivateProfileIntW(L"CoffinBoardAllTerrainSpeed", L"DebugLog", 0, g_iniPath) == 1;
     g_enabled = (int)GetPrivateProfileIntW(L"CoffinBoardAllTerrainSpeed", L"Enabled", 1, g_iniPath);
     g_speedPercent = clamp_speed((int)GetPrivateProfileIntW(L"CoffinBoardAllTerrainSpeed", L"SpeedPercent", 500, g_iniPath));
     g_accelerationPercent = clamp_accel((int)GetPrivateProfileIntW(L"CoffinBoardAllTerrainSpeed", L"AccelerationPercent", 400, g_iniPath));

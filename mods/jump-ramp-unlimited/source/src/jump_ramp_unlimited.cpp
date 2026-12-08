@@ -1,4 +1,5 @@
 #include "windows.h"
+#include "../../../../tools/native/checked_log.hpp"
 
 extern "C" int _fltused=0;
 extern "C" void* memcpy(void* d,const void* s,SIZE_T n){
@@ -52,9 +53,12 @@ static bool isDs2Process(HMODULE game){
     return s+j==n;
 }
 static void openLog(){
+    WCHAR ini[520], value[8];
+    modulePath(ini,L"ds2_jump_ramp_unlimited.ini");
+    if(!ini[0] || GetPrivateProfileStringW(L"JumpRampUnlimited",L"DebugLog",L"0",value,8,ini)!=1 || value[0]!=L'1')return;
     WCHAR p[520];modulePath(p,L"ds2_jump_ramp_unlimited.log");
     if(!p[0])return;
-    g_log=CreateFileW(p,GENERIC_WRITE,FILE_SHARE_READ,0,CREATE_ALWAYS,FILE_ATTRIBUTE_NORMAL,0);
+    g_log=ds2log::openSessionLog(p);
     if(g_log!=INVALID_HANDLE_VALUE){
         const char h[]="DS2 Jump Ramp Unlimited " MOD_VERSION "\r\nTarget: Steam 1.10.89.0\r\n";
         DWORD w=0;WriteFile(g_log,h,(DWORD)(sizeof(h)-1u),&w,0);FlushFileBuffers(g_log);

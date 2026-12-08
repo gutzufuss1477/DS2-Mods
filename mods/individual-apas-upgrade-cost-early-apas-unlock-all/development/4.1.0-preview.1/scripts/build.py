@@ -17,7 +17,7 @@ def main():
     spec = dict(id='apas', directory='', compiler='MSVC', version='4.1.0',
                 description='DS2 APAS 4.1.0-preview.1 - development test',
                 sources=['src/apas.cpp', 'src/constructor.s'], file='ds2_apas_memory_costs.asi',
-                libraries=['kernel32.lib', 'bcrypt.lib'], cfgEntryPoints=['ApasNativeConstructor'])
+                libraries=['kernel32.lib', 'bcrypt.lib', 'user32.lib'], cfgEntryPoints=['ApasNativeConstructor'])
     tc = toolchain()
     result = build(spec, args.output, tc)
     fixture = dict(spec, id='tests', sources=['tests/runtime.cpp', 'src/constructor.s'],

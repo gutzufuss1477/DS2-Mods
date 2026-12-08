@@ -27,7 +27,7 @@ class Probe {
     static extern IntPtr LoadLibrary(string path);
     static int Main(string[] args) {
         if (LoadLibrary(Path.GetFullPath(args[0])) == IntPtr.Zero) return 2;
-        Thread.Sleep(750);
+        Thread.Sleep(args.Length > 1 ? int.Parse(args[1]) : 750);
         return 0;
     }
 }

@@ -1,4 +1,5 @@
 #include "win_api.hpp"
+#include "../../../../tools/native/configured_log.hpp"
 #include "sha256.hpp"
 #include "backpack.hpp"
 #include "cosmetics.hpp"
@@ -75,7 +76,17 @@ bool readmem(u64 p,void*out,u32 n){if(p<0x10000 || p+n<p)return false;SIZE_T don
 template<class T>bool rd(u64 p,T&v){return readmem(p,&v,sizeof(v));}
 bool path(WCHAR*out,const WCHAR*name){u32 i=0;for(;folder[i];++i){if(i>=2000)return false;out[i]=folder[i];}for(u32 j=0;name[j];++j){if(i>=2047)return false;out[i++]=name[j];}out[i]=0;return true;}
 bool writeall(HANDLE h,const void*p,u32 n){auto*b=(const u8*)p;while(n){DWORD w=0;if(!WriteFile(h,b,n,&w,nullptr)||!w)return false;b+=w;n-=w;}return true;}
-void log(const Text&t){HANDLE h=CreateFileW(logPath,4,3,nullptr,4,0x80,nullptr);if(h==InvalidHandle)return;writeall(h,t.b,t.n);writeall(h,"\r\n",2);CloseHandle(h);}
+void log(const Text& t){
+ HANDLE file=InvalidHandle;
+ if(logPath[0]) file=ds2log::openSessionLog(logPath,ds2log::Mode::append);
+ if(file==InvalidHandle){
+  ds2log::reportToDebugger(t.b,t.n);
+  return;
+ }
+ writeall(file,t.b,t.n);
+ writeall(file,"\r\n",2);
+ CloseHandle(file);
+}
 void say(const char*s){Text t;t.add(s);log(t);}
 bool filehash(const WCHAR*p,u8 out[32]){HANDLE h=CreateFileW(p,0x80000000,1,nullptr,3,0x80,nullptr);if(h==InvalidHandle)return false;Sha256 sha;DWORD n=0;bool ok=true;u64 bytes=0;for(;;){if(!ReadFile(h,hashChunk,sizeof(hashChunk),&n,nullptr)){ok=false;break;}if(!n)break;bytes+=n;sha.update(hashChunk,n);}CloseHandle(h);if(ok&&bytes){sha.finish(out);return true;}return false;}
 bool config(){HANDLE h=CreateFileW(iniPath,0x80000000,1,nullptr,3,0x80,nullptr);if(h==InvalidHandle){say("CONFIG_ERROR: supplied INI missing; no hook installed.");return false;}long long n=0;bool ok=GetFileSizeEx(h,&n)&&n>0&&n<=ConfigLimit;DWORD got=0;if(ok)ok=ReadFile(h,configData,(DWORD)n,&got,nullptr)&&got==(DWORD)n;CloseHandle(h);if(!ok){say("CONFIG_ERROR: unreadable/oversized INI; no hook installed.");return false;}Error e;if(!parse(configData,(u32)n,settings,e)){settings.enabled=false;Text t;t.add("CONFIG_ERROR line=");t.dec(e.line);t.add(" ");t.add(e.message);log(t);return false;}return true;}
@@ -311,7 +322,8 @@ void* relayNear(u64 siteRva,u64 destination){u64 base=(image+siteRva)&~u64(0xFFF
 #include "pcc_runtime.inl"
 DWORD WINAPI init(void*){
  u32 n=GetModuleFileNameW(module,folder,2048);if(!n||n>=2048)return 0;while(n&&folder[n-1]!='\\'&&folder[n-1]!='/')--n;folder[n]=0;
- if(!path(iniPath,L"ds2_crafting_unlocks.ini")||!path(logPath,L"ds2_crafting_unlocks.log")||!path(catPath,L"ds2_crafting_catalogue.tsv")||!path(templatePath,L"ds2_crafting_items.generated.ini"))return 0;
+ if(!path(iniPath,L"ds2_crafting_unlocks.ini")||!path(catPath,L"ds2_crafting_catalogue.tsv")||!path(templatePath,L"ds2_crafting_items.generated.ini"))return 0;
+ ds2log::configurePath(module,L"DS2ModDiagnostics.ini",L"CraftingUnlocks",L"ds2_crafting_unlocks.log",logPath);
  Text session;session.add("DS2 Crafting & Equipment Overhaul " CRAFT_VERSION " | fabrication + backpack | exact-build gate | pid=");session.dec(GetCurrentProcessId());session.add(" tick=");session.dec(GetTickCount64());log(session);
  vgraph_runtime::diagnostics(&say);
  if(!config())return 0;if(!settings.enabled){say("DISABLED: no patch installed.");return 0;}

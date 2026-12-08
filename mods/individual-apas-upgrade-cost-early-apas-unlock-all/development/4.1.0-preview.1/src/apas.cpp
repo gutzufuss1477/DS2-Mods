@@ -1,6 +1,7 @@
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
 #include <windows.h>
+#include "../../../../../tools/native/configured_log.hpp"
 #include <bcrypt.h>
 #include <intrin.h>
 #include <cstdint>
@@ -34,9 +35,9 @@ static Ring ring;
 static Locate locate;
 
 static void Log(const char* text) {
+    OutputDebugStringA(text);
     if (!logPath[0]) return;
-    HANDLE f = CreateFileW(logPath, FILE_APPEND_DATA, FILE_SHARE_READ | FILE_SHARE_WRITE,
-                         nullptr, OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+    HANDLE f = ds2log::openSessionLog(logPath, ds2log::Mode::append);
     if (f == INVALID_HANDLE_VALUE) return;
     DWORD n;
     WriteFile(f, text, static_cast<DWORD>(strlen(text)), &n, nullptr);
@@ -285,6 +286,12 @@ static bool Install(u8* base) {
     if (slotOpen && !VirtualProtect(base + RingSlotRva, 8, slotOld, &ignored)) recovered = false;
     if (codeOpen && !VirtualProtect(costPatch.address, 16, codeOld, &ignored)) recovered = false;
     if (codeApplied && !FlushInstructionCache(GetCurrentProcess(), costPatch.address, 16)) recovered = false;
+#ifndef APAS_REBUILD_TEST
+    if (!recovered) {
+        MessageBoxW(nullptr, L"APAS could not restore all changes. Exit the game and restart before playing.",
+                    L"DS2 APAS", MB_OK | MB_ICONWARNING);
+    }
+#endif
     Log(recovered ? "ERROR: installation failed; our changes were rolled back. APAS is inactive."
                   : "ERROR: installation failed and recovery was incomplete; restart before playing.");
     return false;
@@ -298,8 +305,9 @@ static DWORD WINAPI Start(void*) {
     wchar_t* slash = wcsrchr(modulePath, L'\\');
     if (!slash) return 0;
     slash[1] = 0;
-    if (swprintf_s(iniPath, L"%sds2_apas_memory_costs.ini", modulePath) < 0 ||
-        swprintf_s(logPath, L"%sds2_apas_memory_costs.log", modulePath) < 0) return 0;
+    if (swprintf_s(iniPath, L"%sds2_apas_memory_costs.ini", modulePath) < 0) return 0;
+    ds2log::configurePath(self, L"ds2_apas_memory_costs.ini", L"Diagnostics",
+                          L"ds2_apas_memory_costs.log", logPath);
     Log("--- DS2 APAS 4.1.0-preview.1 ---");
     n = GetModuleFileNameW(nullptr, gamePath, _countof(gamePath));
     if (!n || n >= _countof(gamePath)) { Log("REFUSED: process path unavailable."); return 0; }

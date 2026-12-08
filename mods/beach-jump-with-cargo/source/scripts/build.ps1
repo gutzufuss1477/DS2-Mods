@@ -41,7 +41,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Compilation failed.' }
 & $ResourceCompiler /nologo "/fo$out\version.res" "$root\src\version.rc"
 if ($LASTEXITCODE -ne 0) { throw 'Version resource compilation failed.' }
 
-& $linker /dll /entry:DllMain /nodefaultlib /machine:x64 /subsystem:windows /dynamicbase /nxcompat /Brepro "/out:$out\ds2_beach_jump_with_cargo.asi" "$out\beach_jump_with_cargo.obj" "$out\version.res" "$out\kernel32.lib"
+& $linker /dll /entry:DllMain /nodefaultlib /machine:x64 /subsystem:windows /dynamicbase /nxcompat /Brepro "/out:$out\ds2_beach_jump_with_cargo.asi" "$out\beach_jump_with_cargo.obj" "$out\version.res" "$out\kernel32.lib" user32.lib
 if ($LASTEXITCODE -ne 0) { throw 'Linking failed.' }
 
 Copy-Item -LiteralPath "$root\config\ds2_beach_jump_with_cargo.ini" -Destination "$out\ds2_beach_jump_with_cargo.ini" -Force

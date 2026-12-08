@@ -131,12 +131,14 @@ static void logRaw(const char* text,DWORD length){
     FlushFileBuffers(g_log);
 }
 
+#include "../../../../tools/native/checked_log.hpp"
+
 static void openDebugLog(){
     if(!g_debugLog)return;
     WCHAR path[520];
     modulePath(path,L"ds2_construction_anywhere.log");
     if(!path[0])return;
-    g_log=CreateFileW(path,GENERIC_WRITE,FILE_SHARE_READ,0,CREATE_ALWAYS,FILE_ATTRIBUTE_NORMAL,0);
+    g_log=ds2log::openSessionLog(path);
     if(g_log!=INVALID_HANDLE_VALUE){
         const char header[]=
             "DS2 Construction Anywhere v" MOD_VERSION "\r\n"
@@ -154,11 +156,9 @@ static void closeDebugLog(){
 }
 
 static void logCritical(const char* text,DWORD length){
-    if(g_log==INVALID_HANDLE_VALUE){
-        g_debugLog=true;
-        openDebugLog();
-    }
-    logRaw(text,length);
+    if(g_debugLog && g_log==INVALID_HANDLE_VALUE) openDebugLog();
+    if(g_log==INVALID_HANDLE_VALUE) ds2log::reportToDebugger(text,length);
+    else logRaw(text,length);
 }
 
 static bool readBuildMetadata(const u8* base,u32* timestamp,u32* imageSize){

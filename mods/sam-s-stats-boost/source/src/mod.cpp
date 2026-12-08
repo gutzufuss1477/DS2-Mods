@@ -16,6 +16,14 @@ using HANDLE = void*;
 using HMODULE = void*;
 
 extern "C" {
+__declspec(dllimport) DWORD __stdcall GetModuleFileNameW(HMODULE, wchar_t*, DWORD);
+__declspec(dllimport) HANDLE __stdcall CreateFileW(const wchar_t*, DWORD, DWORD, void*, DWORD, DWORD, HANDLE);
+__declspec(dllimport) BOOL __stdcall CloseHandle(HANDLE);
+}
+#include "../../../../tools/native/checked_log.hpp"
+
+
+extern "C" {
 __declspec(dllexport) void* g_u32Continue = nullptr;
 __declspec(dllexport) void* g_q64Continue = nullptr;
 __declspec(dllexport) void* g_doubleContinue = nullptr;
@@ -202,7 +210,8 @@ static u32 g_q64Rva = 0;
 static u32 g_doubleRva = 0;
 static char g_iniBuf[8192];
 static char g_iniPath[1024];
-static char g_logPath[1024];
+static wchar_t g_logPath[1024];
+static bool g_debugLog = false;
 
 struct LIST_ENTRY { LIST_ENTRY* Flink; LIST_ENTRY* Blink; };
 struct UNICODE_STRING { u16 Length; u16 MaximumLength; wchar_t* Buffer; };
@@ -404,6 +413,7 @@ static void parse_ini(char* buf) {
         char* key = trim(line);
         char* val = trim(eq + 1);
         if (streqi(key, "Enabled")) g_enabled = parse_bool(val, g_enabled);
+        else if (streqi(key, "DebugLog")) g_debugLog = streqi(val, "1");
         else if (streqi(key, "Multiplier")) g_multiplier = parse_double(val, g_multiplier);
         else if (streqi(key, "TerrainTraversal")) set_skill_bit(0, parse_bool(val, 1));
         else if (streqi(key, "CarryingCapacity")) set_skill_bit(1, parse_bool(val, 1));
@@ -626,8 +636,26 @@ static void append_integer_verification(LogBuffer& b, const char* name, u32 inde
     log_char(b, '\n');
 }
 
+static bool make_log_path(HMODULE self) {
+    DWORD length = GetModuleFileNameW(self, g_logPath, 1024);
+    if (!length || length >= 1024) return false;
+    DWORD stem = length;
+    for (DWORD i = length; i > 0; --i) {
+        wchar_t c = g_logPath[i - 1];
+        if (c == L'.') { stem = i - 1; break; }
+        if (c == L'\\' || c == L'/') break;
+    }
+    if (stem + 5 > 1024) return false;
+    const wchar_t ext[] = L".log";
+    for (unsigned i = 0; i < 5; ++i) g_logPath[stem + i] = ext[i];
+    return true;
+}
+
 static void write_log() {
-    if (!pCreateFileA || !pWriteFile || !pCloseHandle || !g_logPath[0]) return;
+    if (!g_debugLog) {
+        if (g_error) ds2log::OutputDebugStringA(error_text());
+        return;
+    }
     LogBuffer b;
     b.data = g_logBufferStorage;
     b.pos = 0;
@@ -702,7 +730,7 @@ static void write_log() {
     log_text(b, "StealthTakedownInternal is disabled by default because it is not one of the 12 visible radar-chart stats.\n");
     b.data[b.pos] = 0;
 
-    HANDLE h = pCreateFileA(g_logPath, 0x40000000u, 3u, nullptr, 2u, 0x80u, nullptr);
+    HANDLE h = ds2log::openSessionLog(g_logPath);
     if ((usize)h == ~(usize)0) return;
     DWORD wrote = 0;
     pWriteFile(h, b.data, (DWORD)b.pos, &wrote, nullptr);
@@ -1021,8 +1049,8 @@ extern "C" BOOL DllMain(HMODULE self, DWORD reason, void*) {
         return 1;
     }
     make_sibling_path(self, ".ini", g_iniPath, sizeof(g_iniPath));
-    make_sibling_path(self, ".log", g_logPath, sizeof(g_logPath));
     load_ini();
+    if (g_debugLog) g_debugLog = make_log_path(self);
 
     if (!g_enabled) {
         g_status = 101;
@@ -1046,6 +1074,7 @@ extern "C" BOOL DllMain(HMODULE self, DWORD reason, void*) {
 
     g_status = 100;
     write_log();
+    if (!g_debugLog) return 1;
     HANDLE thread = pCreateThread(nullptr, 0, &log_worker, nullptr, 0, nullptr);
     if (thread && (usize)thread != ~(usize)0) {
         g_workerStarted = 1;

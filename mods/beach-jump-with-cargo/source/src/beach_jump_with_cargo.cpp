@@ -2,6 +2,9 @@
 // DEATH STRANDING 2: ON THE BEACH - PC Steam 1.10.89.0
 #include "windows.h"
 #include "entry_status.hpp"
+#include "../../../../tools/native/configured_log.hpp"
+
+extern "C" __declspec(dllimport) int WINAPI MessageBoxW(void*, const wchar_t*, const wchar_t*, unsigned);
 
 #ifndef FASTCALL
 #define FASTCALL __fastcall
@@ -63,7 +66,11 @@ static u32 ascii_length(const char* text) {
 }
 
 static void log_text(const char* text) {
-    if (g_log==INVALID_HANDLE_VALUE || !text) return;
+    if (!text) return;
+    if (g_log==INVALID_HANDLE_VALUE) {
+        ds2log::reportToDebugger(text,ascii_length(text));
+        return;
+    }
     DWORD written=0u;
     const u32 n=ascii_length(text);
     if (n) WriteFile(g_log,text,n,&written,0);
@@ -209,6 +216,10 @@ static EntryStatus install_hook() {
     }
     const EntryStatus status=write_entry_jump(target,g_relay);
     log_text(entry_status_message(status));
+    if (const wchar_t* warning=entry_warning(status)) {
+        constexpr unsigned warningIcon=0x30;
+        MessageBoxW(nullptr,warning,L"DS2 Beach Jump with Cargo",warningIcon);
+    }
     if (status==EntryStatus::active) {
         log_text("hook=DSBaggageManager::HandlingBaggagesOnFastTravel(bool)\r\n");
     }
@@ -221,18 +232,17 @@ static DWORD WINAPI worker_thread(LPVOID) {
 
     g_imageBase=(u8*)GetModuleHandleW((const wchar_t*)0);
     wchar_t logPath[1024];
-    if (!build_sibling_path(logPath,1024u,L"ds2_beach_jump_with_cargo.log")) return 1u;
-    g_log=CreateFileW(
-        logPath,GENERIC_WRITE,FILE_SHARE_READ,0,CREATE_ALWAYS,FILE_ATTRIBUTE_NORMAL,0
-    );
-    if (g_log==INVALID_HANDLE_VALUE) return 2u;
+    if (ds2log::configurePath(g_self,L"ds2_beach_jump_with_cargo.ini",L"BeachJumpWithCargo",
+                              L"ds2_beach_jump_with_cargo.log",logPath)) {
+        g_log=ds2log::openSessionLog(logPath);
+    }
 
     log_text("Beach Jump with Cargo " MOD_VERSION "\r\n");
     log_text("target=DS2.exe Steam 1.10.89.0\r\n");
 
     if (!validate_build()) {
         log_text("status=UNSUPPORTED_GAME_BUILD\r\n");
-        CloseHandle(g_log);
+        if (g_log!=INVALID_HANDLE_VALUE) CloseHandle(g_log);
         g_log=INVALID_HANDLE_VALUE;
         return 3u;
     }
@@ -247,7 +257,7 @@ static DWORD WINAPI worker_thread(LPVOID) {
         log_text("status=INVALID_CONFIG\r\n");
     }
 
-    CloseHandle(g_log);
+    if (g_log!=INVALID_HANDLE_VALUE) CloseHandle(g_log);
     g_log=INVALID_HANDLE_VALUE;
     return result;
 }

@@ -158,6 +158,9 @@ END
     sources = {str(p.relative_to(REPO)).replace('\\','/'):sha(p)
                for folder in ['src','vendor'] if (root / folder).exists()
                for p in sorted((root / folder).rglob('*')) if p.is_file() and p.suffix.lower() in ['.cpp','.c','.h','.hpp','.inl','.s','.asm']}
+    for header in ("checked_log.hpp","configured_log.hpp"):
+        relative = "../../../../tools/native/" + header
+        sources[relative] = sha(REPO / relative)
     result = {'id':spec['id'],'version':spec['version'],'file':str(binary),
               'sha256':sha(binary),'bytes':binary.stat().st_size,'compiler':str(compiler),
               'msvc':vc.name,'windowsSdk':sdk_version,'sourceHashes':sources}

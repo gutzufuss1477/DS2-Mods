@@ -43,6 +43,7 @@ int _fltused=0;
 __declspec(dllimport) unsigned int WINAPI GetPrivateProfileIntW(const wchar_t*,const wchar_t*,int,const wchar_t*);
 }
 
+#include "../../../../tools/native/configured_log.hpp"
 #include "footprints/footprint_api.h"
 extern "C" bool SamConstructionRangesInstall(void*,const wchar_t*,HANDLE);
 extern "C" bool SamConstructionRefreshEnabled();
@@ -154,27 +155,21 @@ static u32 ascii_length(const char* text) {
     if (!text) return 0u; u32 n=0u; while (text[n]) ++n; return n;
 }
 static void write_text(HANDLE file,const char* text) {
-    if (!file || file==(HANDLE)(s64)-1 || !text) return;
+    if (!text) return;
+    if (!file || file==(HANDLE)(s64)-1) {
+        ds2log::reportToDebugger(text,ascii_length(text));
+        return;
+    }
     DWORD written=0u; const u32 n=ascii_length(text);
     if (n) WriteFile(file,text,n,&written,0);
 }
-static bool build_log_path() {
-    DWORD n=GetModuleFileNameW((HMODULE)0,g_logPath,MAX_PATH_CHARS);
-    if (!n || n>=MAX_PATH_CHARS) return false;
-    u32 slash=0u;
-    for (u32 i=0;i<n;++i) if (g_logPath[i]==L'\\' || g_logPath[i]==L'/') slash=i+1u;
-    static const wchar_t name[]=L"ds2_sam_overhaul.log";
-    u32 out=slash;
-    for (u32 i=0u;name[i];++i) {
-        if (out+1u>=MAX_PATH_CHARS) return false;
-        g_logPath[out++]=name[i];
-    }
-    g_logPath[out]=0; return true;
-}
 static HANDLE open_log_create() {
-    if (!build_log_path()) return (HANDLE)(s64)-1;
-    return CreateFileW(g_logPath,GENERIC_WRITE_VALUE,FILE_SHARE_READ_VALUE|FILE_SHARE_WRITE_VALUE,0,
-                       CREATE_ALWAYS_VALUE,FILE_ATTRIBUTE_NORMAL_VALUE,0);
+    if (!ds2log::configurePath(nullptr, L"ds2_sam_overhaul.ini", L"Diagnostics",
+                               L"ds2_sam_overhaul.log", g_logPath)) return (HANDLE)(s64)-1;
+    return ds2log::openSessionLog(g_logPath, ds2log::Mode::append);
+}
+static void close_log(HANDLE log) {
+    if (log && log != (HANDLE)(s64)-1) CloseHandle(log);
 }
 static bool build_ini_path() {
     DWORD n=GetModuleFileNameW((HMODULE)0,g_iniPath,MAX_PATH_CHARS);
@@ -600,7 +595,6 @@ static DWORD WINAPI worker_thread(LPVOID) {
     Sleep(1200u);
     g_imageBase=(u8*)GetModuleHandleW((const wchar_t*)0);
     HANDLE log=open_log_create();
-    if (log==(HANDLE)(s64)-1) return 1u;
     write_text(log,"DS2 Sam Overhaul v1.1.0\r\n");
     write_text(log,"step=1 CARGO_VISIBILITY\r\n");
     load_config();
@@ -618,15 +612,15 @@ static DWORD WINAPI worker_thread(LPVOID) {
     write_text(log,"target=DS2.exe v1.10.89.0\r\n");
     write_text(log,"expected_sha256=BF3D1C665545930BC850D8F5DF486F7395885BB729D4FD408FDB03390DE0765B\r\n");
     if (!validate_pe()) {
-        write_text(log,"status=BASELINE_REJECTED\r\n"); CloseHandle(log); return 2u;
+        write_text(log,"status=BASELINE_REJECTED\r\n"); close_log(log); return 2u;
     }
     write_text(log,"baseline_check=PASS\r\n");
     HMODULE pinned=0;
     if (!GetModuleHandleExW(5u,(const wchar_t*)&worker_thread,&pinned)) {
-        write_text(log,"status=MODULE_PIN_FAILED\r\n"); CloseHandle(log); return 3u;
+        write_text(log,"status=MODULE_PIN_FAILED\r\n"); close_log(log); return 3u;
     }
     if (!install_hook(log)) {
-        CloseHandle(log); return 4u;
+        close_log(log); return 4u;
     }
     const bool restLabelEnabled=SamShelterRestLabelConfigure(g_imageBase,g_iniPath);
     write_text(log,restLabelEnabled ?
@@ -668,7 +662,7 @@ static DWORD WINAPI worker_thread(LPVOID) {
             Sleep(250u);
         }
     }
-    CloseHandle(log);
+    close_log(log);
     return 0u;
 }
 extern "C" __declspec(dllexport) void InitializeASI() {}

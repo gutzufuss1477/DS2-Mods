@@ -12,3 +12,7 @@ EXPORTS
   GetPrivateProfileStringW
   VirtualProtect
   WriteFile
+GetFileType
+GetFileInformationByHandle
+SetEndOfFile
+OutputDebugStringA

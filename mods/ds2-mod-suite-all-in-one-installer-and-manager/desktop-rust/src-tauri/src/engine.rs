@@ -86,7 +86,7 @@ struct ProxyRoles {
     auxiliary: Vec<String>,
     unknown: Vec<String>,
 }
-const BEACH_JUMP_WARNING: &str = "Beach Jump could not confirm activation at the last game start. Restart the game before using Beach Jump.";
+const BEACH_JUMP_WARNING: &str = "The last Beach Jump log reported an activation problem. If you have not restarted the game since then, restart before using Beach Jump.";
 
 fn beach_jump_activation_uncertain(game: &Path) -> bool {
     let path = game.join("ds2_beach_jump_with_cargo.log");

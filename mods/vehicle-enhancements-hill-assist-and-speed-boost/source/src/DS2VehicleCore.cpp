@@ -198,10 +198,13 @@ static void lb_float2(LogBuffer* b, float value) {
     lb_char(b, (char)('0' + (frac / 10) % 10));
     lb_char(b, (char)('0' + frac % 10));
 }
+#include "../../../../tools/native/checked_log.hpp"
+
+static bool g_debugLog = false;
 static void append_log(LogBuffer* b) {
-    HANDLE h = CreateFileW(g_logPath, FILE_APPEND_DATA, FILE_SHARE_READ, 0, OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, 0);
+    if (!g_debugLog) return;
+    HANDLE h = ds2log::openSessionLog(g_logPath, ds2log::Mode::append);
     if (!h || h == INVALID_HANDLE_VALUE) return;
-    SetFilePointer(h, 0, 0, FILE_END);
     DWORD written = 0;
     WriteFile(h, b->data, (DWORD)b->len, &written, 0);
     CloseHandle(h);
@@ -250,6 +253,7 @@ static void make_paths() {
 }
 
 static void read_config() {
+    g_debugLog = GetPrivateProfileIntW(L"HillAssist", L"DebugLog", 0, g_hillIniPath) == 1;
     // Each feature defaults to disabled. Installing its own INI enables it.
     g_enabled = (int)GetPrivateProfileIntW(L"HillAssist", L"Enabled", 0, g_hillIniPath);
     int grip = (int)GetPrivateProfileIntW(L"HillAssist", L"GripPercent", 400, g_hillIniPath);

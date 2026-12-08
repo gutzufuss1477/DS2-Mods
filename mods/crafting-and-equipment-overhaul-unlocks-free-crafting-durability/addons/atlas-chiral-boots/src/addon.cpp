@@ -1,6 +1,7 @@
 // ATLAS Chiral Boots 1.0.1: stable suit textures, private boot paint, bounded texture ownership.
 // The host owns all item definitions, recipes, stats and save identities.
 #include "vendor/win_api.hpp"
+#include "../../../../../tools/native/configured_log.hpp"
 #include "vendor/sha256.hpp"
 #include "visual_policy.hpp"
 #include "crafting_addon_api.h"
@@ -38,7 +39,12 @@ bool writable(void*p,SIZE_T n){
   u64(p)>=u64(info.base)&&u64(p)+n>=u64(p)&&u64(p)+n<=u64(info.base)+info.size;
 }
 void log(const char* s){
- if(logFile==InvalidHandle||_InterlockedCompareExchange(&logBusy,1,0))return;
+ if(_InterlockedCompareExchange(&logBusy,1,0))return;
+ if(logFile==InvalidHandle){
+  _InterlockedExchange(&logBusy,0);
+  if(s) ds2log::OutputDebugStringA(s);
+  return;
+ }
  u32 n=0;while(s[n]&&n<1000)++n;DWORD done=0;
  char prefix[24]="[pid=";u32 k=5;char digits[10];u32 count=0,pid=GetCurrentProcessId();
  do{digits[count++]=char('0'+pid%10);pid/=10;}while(pid);
@@ -78,11 +84,13 @@ bool moduleDigest(HMODULE module,char (&digest)[65]){
  return n&&n<1024&&hashFile(path,digest);
 }
 void openLog(){
- static WCHAR path[2048];u32 n=GetModuleFileNameW(selfModule,path,2048);if(!n||n>=2048)return;
- while(n&&path[n-1]!=L'\\'&&path[n-1]!=L'/')--n;
- const WCHAR name[]=L"ds2_atlas_chiral_addon.log";
- for(u32 i=0;i<sizeof(name)/sizeof(WCHAR);++i){if(n>=2048)return;path[n++]=name[i];}
- logFile=CreateFileW(path,4,3,nullptr,4,0x80,nullptr); // FILE_APPEND_DATA / OPEN_ALWAYS; addon log only
+ if(_InterlockedCompareExchange(&logBusy,1,0))return;
+ static WCHAR path[2048];
+ if(logFile==InvalidHandle && ds2log::configurePath(selfModule,L"DS2ModDiagnostics.ini",
+     L"CraftingUnlocks",L"ds2_atlas_chiral_addon.log",path)){
+  logFile=ds2log::openSessionLog(path,ds2log::Mode::append);
+ }
+ _InterlockedExchange(&logBusy,0);
 }
 volatile long storageState=0; // 2 only after the verified DirectStorage IAT is bound.
 bool companionMode=false;
@@ -284,7 +292,7 @@ void commitGraph(int success){_InterlockedExchange(&overlayState,success?2:-1);
  log(success?"CHIRAL_API1_READY: graph committed; worn, hanging and menu callbacks active.":"CHIRAL_API1_INACTIVE: host graph not committed; native appearance retained.");}
 int passiveCompanion(){return _InterlockedCompareExchange(&overlayState,0,0)==0;}
 int prepareCompanionMaterials(){
- if(logFile==InvalidHandle)openLog();
+ openLog();
  char digest[65];
  if(!passiveCompanion()||!GetModuleHandleW(L"ds2_atlas_exoskeleton_addon.asi")||
    !moduleDigest(nullptr,digest)||!sameDigest(digest,GameSHA)||!prepareSuitMaterials()){

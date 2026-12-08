@@ -28,3 +28,7 @@ EXPORTS
   TlsFree
   TlsGetValue
   TlsSetValue
+GetFileType
+GetFileInformationByHandle
+SetEndOfFile
+OutputDebugStringA

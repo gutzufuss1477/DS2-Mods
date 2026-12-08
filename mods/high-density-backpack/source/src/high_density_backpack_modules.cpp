@@ -48,19 +48,14 @@ __declspec(dllimport) DWORD WINAPI GetLastError(void);
 
 }
 
+#include "../../../../tools/native/configured_log.hpp"
+
 static const DWORD DLL_PROCESS_ATTACH_VALUE = 1u;
 static const DWORD PAGE_EXECUTE_READ_VALUE = 0x20u;
 static const DWORD PAGE_EXECUTE_READWRITE_VALUE = 0x40u;
 static const DWORD MEM_COMMIT_VALUE = 0x1000u;
 static const DWORD MEM_RESERVE_VALUE = 0x2000u;
 static const DWORD MEM_RELEASE_VALUE = 0x8000u;
-static const DWORD GENERIC_WRITE_VALUE = 0x40000000u;
-static const DWORD FILE_APPEND_DATA_VALUE = 0x00000004u;
-static const DWORD FILE_SHARE_READ_VALUE = 0x1u;
-static const DWORD FILE_SHARE_WRITE_VALUE = 0x2u;
-static const DWORD CREATE_ALWAYS_VALUE = 2u;
-static const DWORD OPEN_ALWAYS_VALUE = 4u;
-static const DWORD FILE_ATTRIBUTE_NORMAL_VALUE = 0x80u;
 static const DWORD ERROR_ALREADY_EXISTS_VALUE = 183u;
 
 static const u32 EXPECTED_PE_TIMESTAMP = 0x6A3DAE46u;
@@ -207,7 +202,11 @@ static u32 ascii_length(const char* text) {
 }
 
 static void write_text(HANDLE file, const char* text) {
-    if (!file || file == (HANDLE)(s64)-1 || !text) return;
+    if (!text) return;
+    if (!file || file == (HANDLE)(s64)-1) {
+        ds2log::reportToDebugger(text, ascii_length(text));
+        return;
+    }
     DWORD written = 0u;
     const u32 length = ascii_length(text);
     if (length) WriteFile(file, text, length, &written, 0);
@@ -254,30 +253,20 @@ static void append_s32_decimal(char* buffer, u32 capacity, u32* position, s32 va
     }
 }
 
-static bool build_log_path() {
-    DWORD length = GetModuleFileNameW((HMODULE)0, g_logPath, MAX_PATH_CHARS);
-    if (length == 0u || length >= MAX_PATH_CHARS) return false;
-    u32 slash = 0u;
-    for (u32 i = 0u; i < length; ++i) if (g_logPath[i] == L'\\' || g_logPath[i] == L'/') slash = i + 1u;
-    static const wchar_t fileName[] = L"DS2_HighDensityBackpackModules.log";
-    u32 output = slash;
-    for (u32 i = 0u; fileName[i]; ++i) {
-        if (output + 1u >= MAX_PATH_CHARS) return false;
-        g_logPath[output++] = fileName[i];
-    }
-    g_logPath[output] = 0;
-    return true;
-}
-
 static HANDLE open_log_create() {
-    if (!build_log_path()) return (HANDLE)(s64)-1;
-    return CreateFileW(g_logPath, GENERIC_WRITE_VALUE, FILE_SHARE_READ_VALUE | FILE_SHARE_WRITE_VALUE, 0,
-                       CREATE_ALWAYS_VALUE, FILE_ATTRIBUTE_NORMAL_VALUE, 0);
+    if (!ds2log::configurePath(nullptr, L"DS2ModDiagnostics.ini", L"HighDensityBackpack",
+                               L"DS2_HighDensityBackpackModules.log", g_logPath))
+        return (HANDLE)(s64)-1;
+    return ds2log::openSessionLog(g_logPath);
 }
 
 static HANDLE open_log_append() {
-    return CreateFileW(g_logPath, FILE_APPEND_DATA_VALUE, FILE_SHARE_READ_VALUE | FILE_SHARE_WRITE_VALUE, 0,
-                       OPEN_ALWAYS_VALUE, FILE_ATTRIBUTE_NORMAL_VALUE, 0);
+    if (!g_logPath[0]) return (HANDLE)(s64)-1;
+    return ds2log::openSessionLog(g_logPath, ds2log::Mode::append);
+}
+
+static void close_diagnostic_file(HANDLE file) {
+    if (file && file != (HANDLE)(s64)-1) CloseHandle(file);
 }
 
 static bool validate_pe() {
@@ -787,7 +776,6 @@ static bool find_image() {
 }
 static DWORD WINAPI worker_thread(LPVOID) {
     HANDLE log=open_log_create();
-    if (log==(HANDLE)(s64)-1) return 1;
 #ifdef HDB_OVERLAP_VISUALS
     write_text(log,"DS2 High-Density Backpack Modules v1.1.0 Classic Overlap\r\n");
 #else
@@ -801,24 +789,24 @@ static DWORD WINAPI worker_thread(LPVOID) {
         if (find_image()) { found=true; break; }
         Sleep(1000);
     }
-    if (!found) { write_text(log,"status=BASELINE_REJECTED\r\n"); CloseHandle(log); return 2; }
+    if (!found) { write_text(log,"status=BASELINE_REJECTED\r\n"); close_diagnostic_file(log); return 2; }
 #ifndef HDB_OVERLAP_VISUALS
     g_originalReferenceCheck=(ReferenceCheckFn)(g_imageBase+NATIVE_REFERENCE_CHECK_RVA);
 #endif
     g_shapeLookup=(ShapeLookupFn)(g_imageBase+SHAPE_LOOKUP_RVA);
     if (!validate_static_context(log) || !prepare_hooks(log)) {
-        write_text(log,"status=CONTEXT_REJECTED_NO_PATCHES\r\n"); CloseHandle(log); return 3;
+        write_text(log,"status=CONTEXT_REJECTED_NO_PATCHES\r\n"); close_diagnostic_file(log); return 3;
     }
     // Pin the DLL while callbacks can run; live unloading is not supported.
     HMODULE pinned=0;
     if (!GetModuleHandleExW(5,(const wchar_t*)&worker_thread,&pinned)) {
-        write_text(log,"status=MODULE_PIN_FAILED_NO_PATCHES\r\n"); CloseHandle(log); return 4;
+        write_text(log,"status=MODULE_PIN_FAILED_NO_PATCHES\r\n"); close_diagnostic_file(log); return 4;
     }
     initialize_charm_table();
     load_extra_charms();
     if (!install_hooks() || !apply_footprint_patches(log)) {
         write_text(log,restore_all()?"status=INSTALL_FAILED_RESTORED\r\n":"status=INSTALL_FAILED_ROLLBACK_INCOMPLETE\r\n");
-        CloseHandle(log); return 5;
+        close_diagnostic_file(log); return 5;
     }
     _InterlockedExchange(&g_ready,1);
     write_text(log,"status=PATCH_APPLIED\r\nlogical_grid=5x6; all_module_footprints=1x1\r\n");
@@ -829,7 +817,7 @@ static DWORD WINAPI worker_thread(LPVOID) {
     write_text(log,"visibility=NONOVERLAPPING_NATIVE_FOOTPRINTS; render_mesh_only\r\n");
 #endif
     write_text(log,"charms=EIGHT_EQUIPMENT_SLOTS; visible_slots=2; invisible_slots=6\r\n");
-    CloseHandle(log); return 0;
+    close_diagnostic_file(log); return 0;
 }
 extern "C" BOOL WINAPI DllMain(HMODULE module,DWORD reason,LPVOID) {
     if (reason==DLL_PROCESS_ATTACH_VALUE) {

@@ -1,5 +1,27 @@
 [
   {
+    "id": "hill-assist-and-speed-boost",
+    "directory": "vehicle-enhancements-hill-assist-and-speed-boost/source",
+    "version": "1.1.0",
+    "description": "Hill Assist & Speed Boost",
+    "compiler": "MSVC",
+    "sources": ["src/DS2VehicleCore.cpp"],
+    "sharedHeaders": ["tools/native/checked_log.hpp"],
+    "libraries": ["kernel32.lib"],
+    "file": "DS2VehicleCore.asi"
+  },
+  {
+    "id": "weapons-anywhere",
+    "directory": "weapons-anywhere/source",
+    "version": "1.0.0",
+    "description": "Weapons Anywhere",
+    "compiler": "LLVM",
+    "sources": ["src/weapons_anywhere.cpp"],
+    "sharedHeaders": ["tools/native/checked_log.hpp"],
+    "libraries": ["kernel32.lib", "user32.lib"],
+    "file": "ds2_weapons_anywhere.asi"
+  },
+  {
     "id": "extended-bt-cord-cutting-range",
     "directory": "extended-bt-cord-cutting-range/source",
     "version": "1.0.1",

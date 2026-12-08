@@ -4,9 +4,13 @@ GetModuleHandleW
 GetModuleFileNameW
 DisableThreadLibraryCalls
 CreateFileW
+GetFileType
+GetFileInformationByHandle
+SetEndOfFile
 WriteFile
 CloseHandle
 CreateThread
 Sleep
 VirtualQuery
 GetPrivateProfileStringW
+OutputDebugStringA

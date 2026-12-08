@@ -23,10 +23,8 @@ static bool truck_weapon_seen(void* resource) {
     return false;
 }
 static HANDLE open_log_append() {
-    if (!g_logPath[0] && !build_log_path()) return (HANDLE)(s64)-1;
-    return CreateFileW(g_logPath,0x00000004u,
-                       FILE_SHARE_READ_VALUE|FILE_SHARE_WRITE_VALUE,0,
-                       4u,FILE_ATTRIBUTE_NORMAL_VALUE,0);
+    if (!g_logPath[0]) return (HANDLE)(s64)-1;
+    return ds2log::openSessionLog(g_logPath, ds2log::Mode::append);
 }
 static void write_u32_decimal(HANDLE log,u32 value) {
     char text[16]; u32 pos=0u,revCount=0u; char rev[16];

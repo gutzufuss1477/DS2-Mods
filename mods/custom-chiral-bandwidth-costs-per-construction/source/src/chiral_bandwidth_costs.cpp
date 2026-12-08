@@ -314,12 +314,14 @@ static void logRaw(const char* text,DWORD length){
     FlushFileBuffers(g_log);
 }
 
+#include "../../../../tools/native/checked_log.hpp"
+
 static void openLog(){
-    if(g_log!=INVALID_HANDLE_VALUE)return;
+    if(!g_debugLog||g_log!=INVALID_HANDLE_VALUE)return;
     WCHAR path[520];
     modulePath(path,L"ds2_chiral_bandwidth_costs.log");
     if(!path[0])return;
-    g_log=CreateFileW(path,GENERIC_WRITE,FILE_SHARE_READ,0,CREATE_ALWAYS,FILE_ATTRIBUTE_NORMAL,0);
+    g_log=ds2log::openSessionLog(path);
     if(g_log!=INVALID_HANDLE_VALUE){
         const char header[]=
             "DS2 Chiral Bandwidth Costs v" MOD_VERSION "\r\n"
@@ -342,8 +344,9 @@ static void logDebug(const char* text,DWORD length){
 }
 
 static void logCritical(const char* text,DWORD length){
-    openLog();
-    logRaw(text,length);
+    if(g_debugLog && g_log==INVALID_HANDLE_VALUE) openLog();
+    if(g_log==INVALID_HANDLE_VALUE) ds2log::reportToDebugger(text,length);
+    else logRaw(text,length);
 }
 
 static u32 appendAscii(char* out,u32 position,u32 capacity,const char* text){

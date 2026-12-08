@@ -11,7 +11,7 @@ by an antivirus product or Nexus has not been established by the functional test
   created; concurrent initialization calls are serialized with Windows InitOnce.
 - A failure while restoring page permissions or flushing the instruction cache
   now rolls back installed hooks too. Only this plugin's expected bytes/pointers
-  are replaced. Recovery failures are logged and the feature gate stays disabled.
+  are replaced. Recovery failures display a restart warning. The feature gate stays disabled.
 - The constructor callback leaves costs unchanged until installation completes.
   A callback already in flight after a failed installation remains a pass-through.
 
@@ -31,8 +31,7 @@ allocated by the shipped plugin.
 - No live-game test of this candidate has been performed. The earlier Episode 2
   test concerned a different 4.0.0 build.
 - Rollback is best effort if Windows continues to reject memory-protection
-  changes, or another mod alters an installed hook. The log then requires a
-  restart. The two-hook installation is not a global stop-the-world transaction;
+  changes, or another mod alters an installed hook. A dialog then asks the player to restart. The two-hook installation is not a global stop-the-world transaction;
   offline tests do not establish every possible startup thread interleaving.
 - Unlock All can persist unlocked nodes in saves, as before. Back up the save
   before an in-game test. Removing the plugin does not undo saved unlocks.
@@ -74,3 +73,5 @@ References:
 
 - [Ultimate ASI Loader v9.7.2 implementation](https://github.com/ThirteenAG/Ultimate-ASI-Loader/blob/v9.7.2/source/dllmain.cpp)
 - [Microsoft DLL best practices](https://learn.microsoft.com/en-us/windows/win32/dlls/dynamic-link-library-best-practices)
+
+Set `DebugLog=1` under `[Diagnostics]` in `ds2_apas_memory_costs.ini` to write the APAS log on the next launch.

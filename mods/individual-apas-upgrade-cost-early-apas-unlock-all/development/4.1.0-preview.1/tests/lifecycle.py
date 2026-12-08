@@ -10,11 +10,15 @@ import time
 p = argparse.ArgumentParser(description=__doc__)
 p.add_argument('--dll', type=Path, required=True)
 p.add_argument('--output', type=Path, required=True)
+p.add_argument('--file-log', action='store_true', help='Also check the opt-in log contents. Every run uses a new test folder.')
 args = p.parse_args()
 args.output.mkdir(parents=True, exist_ok=False)
 binary = args.output.resolve() / 'ds2_apas_memory_costs.asi'
 shutil.copy2(args.dll, binary)
 log = binary.with_suffix('.log')
+ini = binary.with_suffix('.ini')
+if args.file_log:
+    ini.write_text('[Diagnostics]\nDebugLog=1\n')
 k = C.WinDLL('kernel32', use_last_error=True)
 k.LoadLibraryExW.argtypes = [W.LPCWSTR, W.HANDLE, W.DWORD]
 k.LoadLibraryExW.restype = W.HMODULE
@@ -38,6 +42,11 @@ with ThreadPoolExecutor(max_workers=8) as pool:
 assert k.FreeLibrary(handle)
 assert k.GetModuleHandleW(str(binary)) == handle, 'Worker module was not pinned'
 assert version() == b'4.1.0-preview.1'
+if not args.file_log:
+    time.sleep(1)
+    assert not ini.exists() and not log.exists(), 'Default initialization created a file'
+    print('Lifecycle: default settings created no mod log or INI in the non-game host.')
+    raise SystemExit(0)
 deadline = time.monotonic() + 5
 while time.monotonic() < deadline:
     text = log.read_text() if log.exists() else ''
@@ -51,6 +60,6 @@ time.sleep(0.15)
 text = log.read_text()
 assert text.count('--- DS2 APAS') == 1
 assert text.count('REFUSED: process is not DS2.exe.') == 1
-assert not binary.with_suffix('.ini').exists()
+assert ini.read_text() == '[Diagnostics]\nDebugLog=1\n'
 print('Lifecycle: PASS (explicit export, 32 concurrent calls, module pin, non-game refusal)')
 print('No live game or save accessed. Pinned test copy is released at process exit.')

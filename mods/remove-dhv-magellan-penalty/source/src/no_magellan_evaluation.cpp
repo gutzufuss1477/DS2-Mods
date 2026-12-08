@@ -77,7 +77,9 @@ static bool getBuild(u32*ts,u32*im){u64 b=g_moduleBase;u32 pe=0,sig=0,t=0,i=0;if
 static bool boolIni(const WCHAR*key,bool def){WCHAR path[520],buf[32];modulePath(path,L"ds2_no_magellan_evaluation.ini");if(!path[0])return def;buf[0]=0;GetPrivateProfileStringW(L"NoMagellanEvaluation",key,def?L"1":L"0",buf,32,path);return !(buf[0]==L'0'||buf[0]==L'n'||buf[0]==L'N'||buf[0]==L'f'||buf[0]==L'F');}
 static WCHAR lowerAscii(WCHAR c){return (c>=L'A'&&c<=L'Z')?(WCHAR)(c+(L'a'-L'A')):c;}
 static bool isDs2Process(){WCHAR path[520];DWORD n=GetModuleFileNameW(g_mod,path,520);if(!n||n>=520)return false;DWORD start=0;for(DWORD i=0;i<n;i++)if(path[i]==L'\\'||path[i]==L'/')start=i+1;const WCHAR want[]=L"ds2.exe";DWORD j=0;while(want[j]){if(start+j>=n||lowerAscii(path[start+j])!=want[j])return false;j++;}return start+j==n;}
-static void openDebugLog(){if(!g_debugLog)return;WCHAR path[520];modulePath(path,L"ds2_no_magellan_evaluation.log");if(!path[0])return;g_log=CreateFileW(path,GENERIC_WRITE,FILE_SHARE_READ,0,CREATE_ALWAYS,FILE_ATTRIBUTE_NORMAL,0);if(g_log!=INVALID_HANDLE_VALUE){const char h[]="No Magellan Evaluation v" MOD_VERSION "\r\nValidated target: Steam PC 1.10.89.0\r\nRule: preserve native grade in best-rank bitmask, normalize Magellan Likes\r\n";logRaw(h,sizeof(h)-1);}}
+#include "../../../../tools/native/checked_log.hpp"
+
+static void openDebugLog(){if(!g_debugLog)return;WCHAR path[520];modulePath(path,L"ds2_no_magellan_evaluation.log");if(!path[0])return;g_log=ds2log::openSessionLog(path);if(g_log!=INVALID_HANDLE_VALUE){const char h[]="No Magellan Evaluation v" MOD_VERSION "\r\nValidated target: Steam PC 1.10.89.0\r\nRule: preserve native grade in best-rank bitmask, normalize Magellan Likes\r\n";logRaw(h,sizeof(h)-1);}}
 static void closeDebugLog(){if(g_log!=INVALID_HANDLE_VALUE){FlushFileBuffers(g_log);CloseHandle(g_log);g_log=INVALID_HANDLE_VALUE;}}
 
 static LONG WINAPI veh(EXCEPTION_POINTERS*e){

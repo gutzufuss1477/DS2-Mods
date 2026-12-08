@@ -48,3 +48,8 @@ ReleaseSRWLockExclusive
 ExitProcess
 
 GetProcAddress
+GetPrivateProfileStringW
+GetFileInformationByHandle
+GetFileType
+SetEndOfFile
+OutputDebugStringA

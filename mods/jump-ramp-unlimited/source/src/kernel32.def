@@ -2,6 +2,9 @@ LIBRARY KERNEL32.dll
 EXPORTS
   CloseHandle
   CreateFileW
+  GetFileType
+  GetFileInformationByHandle
+  SetEndOfFile
   CreateThread
   DisableThreadLibraryCalls
   FlushFileBuffers

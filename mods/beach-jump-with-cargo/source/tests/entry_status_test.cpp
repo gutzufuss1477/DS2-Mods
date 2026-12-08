@@ -29,3 +29,7 @@ static_assert(static_cast<unsigned>(EntryStatus::active) == 0);
 static_assert(static_cast<unsigned>(EntryStatus::restart_required) != 0);
 static_assert(static_cast<unsigned>(EntryStatus::restart_required) !=
               static_cast<unsigned>(EntryStatus::unchanged));
+
+static_assert(entry_warning(EntryStatus::active) == nullptr);
+static_assert(entry_warning(EntryStatus::unchanged) != nullptr);
+static_assert(entry_warning(EntryStatus::restart_required) != nullptr);

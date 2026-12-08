@@ -17,10 +17,14 @@ $Asi = Join-Path $Out "SamStatsBooster.asi"
   -ffreestanding -fno-builtin -fno-exceptions -fno-rtti `
   -fno-stack-protector -fno-threadsafe-statics
 
+if ($LASTEXITCODE -ne 0) { throw "Sam Stats compilation failed." }
 & clang --target=x86_64-pc-windows-msvc -c $PebAsm -o $PebObj
+if ($LASTEXITCODE -ne 0) { throw "Sam Stats compilation failed." }
 & clang --target=x86_64-pc-windows-msvc -c $HookAsm -o $HookObj
 
+if ($LASTEXITCODE -ne 0) { throw "Sam Stats compilation failed." }
 & lld-link /dll /entry:DllMain /nodefaultlib /machine:x64 `
-  "/out:$Asi" $ModObj $PebObj $HookObj
+  "/out:$Asi" $ModObj $PebObj $HookObj kernel32.lib
+if ($LASTEXITCODE -ne 0) { throw "Sam Stats link failed." }
 
 Write-Host "Built $Asi"

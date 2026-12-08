@@ -52,3 +52,7 @@ EXPORTS
  CreateDirectoryW
  RemoveDirectoryW
  GetFileAttributesW
+GetPrivateProfileStringW
+GetFileType
+SetEndOfFile
+OutputDebugStringA

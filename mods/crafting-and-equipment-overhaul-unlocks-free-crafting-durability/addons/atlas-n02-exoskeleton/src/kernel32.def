@@ -50,3 +50,7 @@ EXPORTS
  MoveFileExW
  CreateDirectoryW
  GetFileAttributesW
+GetPrivateProfileStringW
+GetFileType
+SetEndOfFile
+OutputDebugStringA

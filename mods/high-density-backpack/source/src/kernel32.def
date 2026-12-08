@@ -20,3 +20,7 @@ GetModuleHandleExW
 GetTickCount64
 GetPrivateProfileStringW
 WritePrivateProfileStringW
+GetFileInformationByHandle
+GetFileType
+SetEndOfFile
+OutputDebugStringA

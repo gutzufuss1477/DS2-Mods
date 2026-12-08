@@ -26,3 +26,15 @@ constexpr const char* entry_status_message(EntryStatus status) {
     }
     return "status=UNKNOWN\r\n";
 }
+
+// Shown directly by the initialization worker even if file diagnostics are off.
+constexpr const wchar_t* entry_warning(EntryStatus status) {
+    switch (status) {
+    case EntryStatus::restart_required:
+        return L"Beach Jump could not verify its changes. Exit the game and restart before continuing.";
+    case EntryStatus::unchanged:
+        return L"Beach Jump activation failed. Restart before using Beach Jump.";
+    default:
+        return nullptr;
+    }
+}

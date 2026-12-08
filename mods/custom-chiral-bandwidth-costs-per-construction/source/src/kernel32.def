@@ -15,3 +15,7 @@ EXPORTS
   VirtualProtect
   VirtualQuery
   WriteFile
+GetFileType
+GetFileInformationByHandle
+SetEndOfFile
+OutputDebugStringA

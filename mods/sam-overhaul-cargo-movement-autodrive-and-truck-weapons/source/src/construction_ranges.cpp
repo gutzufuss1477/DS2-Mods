@@ -2,6 +2,7 @@
 // TriggerComponent initializes the Jolt trigger after this pre-call.
 // DS2 Steam 1.10.89.0 only; exact signature and vtables must match.
 #include <windows.h>
+#include "../../../../tools/native/configured_log.hpp"
 #include <stdint.h>
 #include "MinHook.h"
 extern "C" bool SamConstructionRefreshQueue(void*);
@@ -44,13 +45,9 @@ static void say(HANDLE f,const char* s) {
 }
 static void makeLog() {
     wchar_t path[1024]={};
-    DWORD n=GetModuleFileNameW(nullptr,path,1024);
-    if(!n || n>980)return;
-    DWORD cut=0;for(DWORD i=0;i<n;++i)if(path[i]==L'\\'||path[i]==L'/')cut=i+1;
-    const wchar_t filename[]=L"ds2_sam_overhaul_ranges.log";
-    unsigned i=0;while(filename[i]){path[cut+i]=filename[i];++i;}path[cut+i]=0;
-    runtimeLog=CreateFileW(path,GENERIC_WRITE,FILE_SHARE_READ|FILE_SHARE_WRITE,
-                           nullptr,CREATE_ALWAYS,FILE_ATTRIBUTE_NORMAL,nullptr);
+    if (!ds2log::configurePath(nullptr, L"ds2_sam_overhaul.ini", L"Diagnostics",
+                               L"ds2_sam_overhaul_ranges.log", path)) return;
+    runtimeLog=ds2log::openSessionLog(path);
     say(runtimeLog,"Construction range dev probe - triggers only\r\n");
 }
 static unsigned percent(const wchar_t* ini,const wchar_t* sec) {

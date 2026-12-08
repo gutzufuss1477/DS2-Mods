@@ -64,10 +64,26 @@ static char* put_s(char* p,const char* s){while(*s)*p++=*s++;return p;}
 static char* put_u64(char* p,u64 v){char t[32];u32 n=0;if(!v){*p++='0';return p;}while(v&&n<31){t[n++]=(char)('0'+v%10u);v/=10u;}while(n)*p++=t[--n];return p;}
 static char* put_hex(char* p,u64 v,u32 d){static const char h[]="0123456789ABCDEF";*p++='0';*p++='x';for(s32 i=(s32)d-1;i>=0;--i)*p++=h[(v>>(i*4))&0xFu];return p;}
 static char* put_f32(char* p,float v){union{float f;u32 u;}z;z.f=v;if(v<0.0f){*p++='-';v=-v;}u64 ip=(u64)v;float frac=v-(float)ip;u32 fp=(u32)(frac*1000000.0f+0.5f);if(fp>=1000000u){++ip;fp-=1000000u;}p=put_u64(p,ip);*p++='.';u32 div=100000u;for(u32 i=0;i<6u;++i){*p++=(char)('0'+(fp/div)%10u);div/=10u;}p=put_s(p," (bits=");p=put_hex(p,z.u,8);*p++=')';return p;}
-static void write_raw(const char* s,u32 n){if(gLog==INVALID_HANDLE_VALUE)return;DWORD w=0;WriteFile(gLog,s,n,&w,0);}
+#include "../../../../tools/native/checked_log.hpp"
+
+static void write_raw(const char* s,u32 n){if(gLog==INVALID_HANDLE_VALUE){ds2log::reportToDebugger(s,n);return;}DWORD w=0;WriteFile(gLog,s,n,&w,0);}
 static void line(const char* s){char b[1024];char* p=b;p=put_s(p,s);*p++='\r';*p++='\n';write_raw(b,(u32)(p-b));}
 static bool sibling_path(const wchar_t* name,wchar_t* path,u32 cap){DWORD n=GetModuleFileNameW(gSelf,path,cap);if(!n||n+2u>=cap)return false;s32 slash=-1;for(u32 i=0;i<n;++i)if(path[i]==L'\\'||path[i]==L'/')slash=(s32)i;u32 pos=(slash>=0)?(u32)slash+1u:0u;u32 j=0;while(name[j]&&pos+j+1u<cap){path[pos+j]=name[j];++j;}if(name[j])return false;path[pos+j]=0;return true;}
-static bool open_log(const wchar_t* name){wchar_t path[1024];if(!sibling_path(name,path,1024u))return false;gLog=CreateFileW(path,GENERIC_WRITE,FILE_SHARE_READ,0,CREATE_ALWAYS,FILE_ATTRIBUTE_NORMAL,0);return gLog!=INVALID_HANDLE_VALUE;}
+
+static void close_log() {
+    if (gLog == INVALID_HANDLE_VALUE) return;
+    CloseHandle(gLog);
+    gLog = INVALID_HANDLE_VALUE;
+}
+
+static bool open_requested_log(const wchar_t* ini) {
+    wchar_t flag[8], path[1024];
+    if (GetPrivateProfileStringW(L"Diagnostics", L"DebugLog", L"0", flag, 8, ini) != 1 ||
+        flag[0] != L'1' || !sibling_path(L"ds2_proficiency_bonus_multiplier.log", path, 1024u)) return false;
+    gLog = ds2log::openSessionLog(path);
+    return gLog != INVALID_HANDLE_VALUE;
+}
+
 static bool pe_identity(HMODULE m,u32* ts,u32* is){if(ts)*ts=0;if(is)*is=0;if(!m)return false;u8* b=(u8*)m;u32 lf=*(u32*)(b+0x3Cu);u8* nt=b+lf;if(*(u32*)nt!=0x00004550u)return false;u32 t=*(u32*)(nt+8u);u8* opt=nt+24u;u32 s=*(u32*)(opt+0x38u);if(ts)*ts=t;if(is)*is=s;return true;}
 static bool region_ok(const void* ptr,u64 bytes,bool wantWrite){if(!ptr||!bytes)return false;MEMORY_BASIC_INFORMATION_X64 m;SIZE_T n=VirtualQuery(ptr,&m,(SIZE_T)sizeof(m));if(!n)return false;if(m.State!=MEM_COMMIT||(m.Protect&PAGE_NOACCESS)||(m.Protect&PAGE_GUARD))return false;if(wantWrite){u32 p=m.Protect&0xFFu;if(p!=PAGE_READWRITE&&p!=PAGE_WRITECOPY&&p!=PAGE_EXECUTE_READWRITE&&p!=PAGE_EXECUTE_WRITECOPY)return false;}u64 a=(u64)ptr,b=(u64)m.BaseAddress,e=b+(u64)m.RegionSize;if(a<b||a>e)return false;return bytes<=e-a;}
 static bool readable(const void* p,u64 n){return region_ok(p,n,false);} static bool writable(const void* p,u64 n){return region_ok(p,n,true);}
@@ -149,21 +165,22 @@ static float calc_after(RowMode mode,float before,float mult,bool clampReduction
 }
 
 static DWORD WINAPI worker(LPVOID){
-    if(!open_log(L"ds2_proficiency_bonus_multiplier.log"))return 0;
+    wchar_t ini[1024];
+    if(!sibling_path(L"DS2_ProficiencyBonusMultiplier.ini",ini,1024u))return 0;
+    open_requested_log(ini);
     line("DS2 Proficiency Bonus Multiplier v1.0.0");
     line("MODE=one-shot data patch; no code hook; no INT3; no post-patch polling");
     line("POLICY=baseline-1 rows scale around 1; baseline-0 rows scale around 0; MeleeCombat consecutive-attack count scales around neutral count 1 and rounds to whole attacks; constant/unknown rows are unchanged");
-    wchar_t ini[1024];if(!sibling_path(L"DS2_ProficiencyBonusMultiplier.ini",ini,1024u)){line("ERROR: could not construct INI path. No changes made.");CloseHandle(gLog);gLog=INVALID_HANDLE_VALUE;return 0;}
     bool clampReductions=ini_bool_key(ini,L"Safety",L"ClampReductionFactorsAtZero",true);
     {char sb[256];char* sp=sb;sp=put_s(sp,"SAFETY ClampReductionFactorsAtZero=");sp=put_u64(sp,clampReductions?1u:0u);sp=put_s(sp,"\r\n");write_raw(sb,(u32)(sp-sb));}
     bool enabled[kStatCount];float mult[kStatCount][5];
     for(u32 si=0;si<kStatCount;++si){enabled[si]=ini_enabled(ini,kStats[si].section,kStats[si].defaultEnabled);for(u32 lv=0;lv<5u;++lv){const wchar_t* key=(lv==0u)?L"Level1Multiplier":(lv==1u)?L"Level2Multiplier":(lv==2u)?L"Level3Multiplier":(lv==3u)?L"Level4Multiplier":L"Level5Multiplier";mult[si][lv]=ini_float(ini,kStats[si].section,key,1.0f);}log_mults(kStats[si],enabled[si],mult[si]);}
     char b[1024];char* p=b;p=put_s(p,"EXE base=");p=put_hex(p,gBase,16);p=put_s(p," timestamp=0x6A3DAE46 image_size=0x0B292000\r\n");write_raw(b,(u32)(p-b));
-    u64 dsp=0,mgr=0,list=0;u32 count=0,attempt=0;for(attempt=0;attempt<2400u;++attempt){if(r64(gBase+kDSPlayerSystemGlobalRva,&dsp)&&dsp&&r64(dsp+0x18u,&mgr)&&mgr&&r32(mgr+0x110u,&count)&&count==13u&&r64(mgr+0x118u,&list)&&list&&readable((void*)list,(u64)count*8u))break;if((attempt%20u)==19u){p=b;p=put_s(p,"WAIT seconds=");p=put_u64(p,(attempt+1u)/4u);p=put_s(p," dsp=");p=put_hex(p,dsp,16);p=put_s(p," mgr=");p=put_hex(p,mgr,16);p=put_s(p," count=");p=put_u64(p,count);p=put_s(p,"\r\n");write_raw(b,(u32)(p-b));}Sleep(250u);}if(attempt>=2400u){line("ERROR: proficiency registry did not initialize within 600 seconds. No changes made.");CloseHandle(gLog);gLog=INVALID_HANDLE_VALUE;return 0;}
+    u64 dsp=0,mgr=0,list=0;u32 count=0,attempt=0;for(attempt=0;attempt<2400u;++attempt){if(r64(gBase+kDSPlayerSystemGlobalRva,&dsp)&&dsp&&r64(dsp+0x18u,&mgr)&&mgr&&r32(mgr+0x110u,&count)&&count==13u&&r64(mgr+0x118u,&list)&&list&&readable((void*)list,(u64)count*8u))break;if((attempt%20u)==19u){p=b;p=put_s(p,"WAIT seconds=");p=put_u64(p,(attempt+1u)/4u);p=put_s(p," dsp=");p=put_hex(p,dsp,16);p=put_s(p," mgr=");p=put_hex(p,mgr,16);p=put_s(p," count=");p=put_u64(p,count);p=put_s(p,"\r\n");write_raw(b,(u32)(p-b));}Sleep(250u);}if(attempt>=2400u){line("ERROR: proficiency registry did not initialize within 600 seconds. No changes made.");close_log();return 0;}
 
     u64 desc[kStatCount];u64 ptrs[kStatCount][4];for(u32 si=0;si<kStatCount;++si){desc[si]=0;for(u32 r=0;r<4u;++r)ptrs[si][r]=0;}
     for(u32 i=0;i<count;++i){u64 d=0;u32 id=0;if(!r64(list+(u64)i*8u,&d)||!d||!r32(d+0x20u,&id))continue;for(u32 si=0;si<kStatCount;++si)if(id==kStats[si].id20)desc[si]=d;}
-    for(u32 si=0;si<kStatCount;++si){if(!desc[si]){log_stat("ERROR_MISSING",kStats[si],0);line("ABORT: one or more proven descriptors are missing. No changes made.");CloseHandle(gLog);gLog=INVALID_HANDLE_VALUE;return 0;}if(!verify_descriptor(desc[si],kStats[si],ptrs[si])){log_stat("ERROR_VERIFY",kStats[si],desc[si]);line("ABORT: a descriptor/table does not exactly match the proven vanilla snapshot. Disable older proof/mapping ASIs. No changes made.");CloseHandle(gLog);gLog=INVALID_HANDLE_VALUE;return 0;}log_stat("VERIFY_PASS",kStats[si],desc[si]);}
+    for(u32 si=0;si<kStatCount;++si){if(!desc[si]){log_stat("ERROR_MISSING",kStats[si],0);line("ABORT: one or more proven descriptors are missing. No changes made.");close_log();return 0;}if(!verify_descriptor(desc[si],kStats[si],ptrs[si])){log_stat("ERROR_VERIFY",kStats[si],desc[si]);line("ABORT: a descriptor/table does not exactly match the proven vanilla snapshot. Disable older proof/mapping ASIs. No changes made.");close_log();return 0;}log_stat("VERIFY_PASS",kStats[si],desc[si]);}
     line("VERIFY_ALL=PASS all 13 descriptors exactly match the proven vanilla runtime snapshot");
 
     u32 patched=0,skippedConstant=0,skippedUnsupported=0,disabledStats=0;
@@ -172,7 +189,7 @@ static DWORD WINAPI worker(LPVOID){
     bool ok=true;for(u32 si=0;si<kStatCount;++si){if(!enabled[si])continue;for(u32 row=0;row<4u;++row){RowMode mode=row_mode(kStats[si],row);if(mode!=RM_UNIT&&mode!=RM_ZERO&&mode!=RM_COUNT)continue;for(u32 lv=0;lv<5u;++lv){float vanilla=bitsf(kStats[si].rows[row][lv]);float expected=calc_after(mode,vanilla,mult[si][lv],clampReductions);if(fbits(*(float*)(ptrs[si][row]+(u64)lv*4u))!=fbits(expected))ok=false;}}}
     p=b;p=put_s(p,"SUMMARY patched_values=");p=put_u64(p,patched);p=put_s(p," skipped_constant_rows=");p=put_u64(p,skippedConstant);p=put_s(p," skipped_unsupported_rows=");p=put_u64(p,skippedUnsupported);p=put_s(p," disabled_stats=");p=put_u64(p,disabledStats);p=put_s(p,"\r\n");write_raw(b,(u32)(p-b));
     if(ok){line("PATCH_VERIFY=PASS all supported rows match INI-derived expectations");line("NOTE: MeleeCombat row 1 is confirmed as consecutive-attack count (3/3/4/4/5) and is scaled around neutral count 1, rounded to whole attacks.");line("NOTE: CarryingCapacity constant rows are intentionally not modified; only its level-varying 0/10/15/20/30 row is scalable.");line("NOTE: reduction-type factors are clamped at 0.0 by default to prevent negative gameplay multipliers; set [Safety] ClampReductionFactorsAtZero=0 only for deliberate experiments.");line("DONE. Multi-stat INI patch applied.");}else line("PATCH_VERIFY=FAIL unexpected post-write value detected");
-    CloseHandle(gLog);gLog=INVALID_HANDLE_VALUE;return 0;
+    close_log();return 0;
 }
 static wchar_t lower_ascii(wchar_t c){if(c>=L'A'&&c<=L'Z')return (wchar_t)(c+(L'a'-L'A'));return c;}
 static bool host_is_ds2_exe(HMODULE host){
@@ -182,12 +199,13 @@ static bool host_is_ds2_exe(HMODULE host){
     u32 i=0;for(;target[i];++i){if(!name[i]||lower_ascii(name[i])!=lower_ascii(target[i]))return false;}return name[i]==0;
 }
 static void unsupported_ds2(HMODULE host,u32 ts,u32 is){
-    if(!open_log(L"ds2_proficiency_bonus_multiplier.log"))return;
+    wchar_t ini[1024];
+    if (sibling_path(L"DS2_ProficiencyBonusMultiplier.ini",ini,1024u)) open_requested_log(ini);
     char b[768];char* p=b;
     p=put_s(p,"DS2 Proficiency Bonus Multiplier v1.0.0\r\nSTATUS=UNSUPPORTED_GAME_BUILD\r\nHOST base=");p=put_hex(p,(u64)host,16);
     p=put_s(p," timestamp=");p=put_hex(p,ts,8);p=put_s(p," image_size=");p=put_hex(p,is,8);
     p=put_s(p,"\r\nEXPECTED timestamp=0x6A3DAE46 image_size=0x0B292000 (DS2.exe 1.10.89.0)\r\nNo game data was modified.\r\n");
-    write_raw(b,(u32)(p-b));CloseHandle(gLog);gLog=INVALID_HANDLE_VALUE;
+    write_raw(b,(u32)(p-b));close_log();
 }
 extern "C" __declspec(dllexport) BOOL WINAPI DllMain(HMODULE mod,DWORD reason,void*){
     if(reason==DLL_PROCESS_ATTACH){
