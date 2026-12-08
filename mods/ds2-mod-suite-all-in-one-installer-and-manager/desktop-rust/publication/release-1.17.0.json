@@ -1,0 +1,30 @@
+{
+  "version": "1.17.0",
+  "releaseSourceCommit": "ceea4d6067f65bae6523d101dd8be41ebb7977da",
+  "checkedOn": "2026-12-08",
+  "nexus": {"modId": 72, "fileId": 582, "status": "quarantined", "primaryDownloadFileId": 405},
+  "package": {
+    "sha256": "45918df07cf4d43fbd07d504fdbdbb7e430bb1c8c24fb5fe01833ecfbc127685",
+    "bytes": 36993061, "entries": 506, "catalogPayloadFiles": 59,
+    "components": 32, "editableSettings": 404, "variantManagedSettings": 1,
+    "windowsExecutables": 1, "loaderDlls": 1, "asiFiles": 32,
+    "allMemberHashesVerified": true, "allCatalogPayloadHashesVerified": true
+  },
+  "virusTotal": {
+    "archive": {"detections": 13, "vendors": 66, "url": "https://www.virustotal.com/gui/file/45918df07cf4d43fbd07d504fdbdbb7e430bb1c8c24fb5fe01833ecfbc127685"},
+    "manager": {"detections": 0, "vendors": 69, "url": "https://www.virustotal.com/gui/file/0568407e659c109b5b73c344915922b40955b147ac11b3491471a7b2fe17bfcb"},
+    "relations": "https://www.virustotal.com/gui/file/45918df07cf4d43fbd07d504fdbdbb7e430bb1c8c24fb5fe01833ecfbc127685/relations",
+    "sampleOfBundledFileReports": [
+      {"name": "All Containers Small", "detections": 5, "vendors": 68, "scanDate": "2026-12-06"},
+      {"name": "Extended BT Cord Cutting Range", "detections": 3, "vendors": 63, "scanDate": "2026-11-22"},
+      {"name": "Climbing Power Gloves Range", "detections": 3, "vendors": 66, "scanDate": "2026-12-04"},
+      {"name": "Remote Orders Scaled", "detections": 3, "vendors": 71, "scanDate": "2026-11-01"}
+    ]
+  },
+  "allContainersSmallProvenance": {
+    "version": "1.0.0", "standaloneModId": 98, "standaloneFileId": 406,
+    "sha256": "3f8ea44ef83b3ce0a3564445547169da7d59ce07bfa9cd9c5bd143853ea5d111",
+    "identicalCopiesVerified": ["ASI in suite file 582", "ASI in the standalone release ZIP", "fresh build of the published source"]
+  },
+  "quarantineCause": "Nexus lists possible reasons. Its file page does not identify the component or rule responsible."
+}

@@ -6,7 +6,7 @@
   "nexusUrl": "https://www.nexusmods.com/deathstranding2onthebeach/mods/72",
   "pageVersion": "1.14.0",
   "sourceStatus": "source-published-nexus-quarantined",
-  "sourceNote": "Suite 1.16.2 source is published, but Nexus quarantined file 579 on 2026-12-07. Linked VirusTotal archive report: 13/66 detections, cause unresolved. Version 1.14.0 (file 405) restored as primary. Description and changelog disclose the unavailable update; no manual review request has been sent.",
+  "sourceNote": "Nexus quarantined Suite 1.17.0 file 582 on 2026-12-08. VirusTotal reported 13/66 for its ZIP and 0/69 for its manager EXE. Nexus offers 1.14.0 file 405 as the primary download.",
   "currentFiles": [
     {
       "fileId": 405,
@@ -20,7 +20,7 @@
       "status": "manual_download_enabled"
     }
   ],
-  "sourceVersion": "1.16.2",
+  "sourceVersion": "1.17.0",
   "previousFiles": [
     {
       "fileId": 424,
@@ -87,6 +87,17 @@
       "sha256": "6d840b8a514a38b2f165f473aff3da749c493951f72d8afa871f1cb5c524686e",
       "bytes": 36990247,
       "downloadUrl": "https://www.nexusmods.com/deathstranding2onthebeach/mods/72?tab=files&file_id=579",
+      "status": "quarantined"
+    },
+    {
+      "fileId": 582,
+      "name": "DS2 Mod Suite 1.17.0",
+      "version": "1.17.0",
+      "category": "MAIN",
+      "primary": false,
+      "sha256": "45918df07cf4d43fbd07d504fdbdbb7e430bb1c8c24fb5fe01833ecfbc127685",
+      "bytes": 36993061,
+      "downloadUrl": "https://www.nexusmods.com/deathstranding2onthebeach/mods/72?tab=files&file_id=582",
       "status": "quarantined"
     }
   ]

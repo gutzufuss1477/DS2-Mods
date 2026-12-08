@@ -9,6 +9,17 @@ from unittest.mock import patch
 from package import write_variant
 
 
+def pe_fixture(dll=False):
+    header = bytearray(256)
+    header[:2] = b'MZ'
+    header[0x3c:0x40] = (128).to_bytes(4, 'little')
+    header[128:132] = b'PE\0\0'
+    header[132:134] = (0x8664).to_bytes(2, 'little')
+    header[150:152] = (0x2002 if dll else 0x0002).to_bytes(2, 'little')
+    header[152:154] = (0x20b).to_bytes(2, 'little')
+    return header
+
+
 class CatalogProtectionTests(unittest.TestCase):
     def test_suite_builds_keep_control_flow_guard(self):
         catalog = json.loads(Path(__file__).with_name('catalog.json').read_text(encoding='utf-8'))
@@ -29,7 +40,7 @@ class PackageIntegrityTests(unittest.TestCase):
         self.name = 'payload/settings.ini'
         self.expected = {self.name: hashlib.sha256(b'settings').hexdigest()}
         manager = root / 'manager.fixture'
-        manager.write_bytes(b'manager')
+        manager.write_bytes(pe_fixture())
         self.files = {'DS2ModManager.exe': manager, self.name: self.source}
 
     def build(self):
@@ -44,6 +55,27 @@ class PackageIntegrityTests(unittest.TestCase):
                 data = archive.read('DS2-Mod-Suite/' + name)
                 self.assertEqual(record, {'bytes': len(data), 'sha256': hashlib.sha256(data).hexdigest()})
             self.assertEqual(meta['files']['DS2ModManager.exe']['sha256'], result['exe_sha256'])
+            self.assertEqual(result['native_files'], {'DS2ModManager.exe': result['exe_sha256']})
+
+    def test_executable_in_license_input_is_rejected(self):
+        self.files['licenses/native/LICENSE.txt'] = self.files['DS2ModManager.exe']
+        with self.assertRaisesRegex(ValueError, 'Unlisted native file'):
+            self.build()
+        self.assertEqual(list(self.out.iterdir()), [])
+
+    def test_catalog_plugin_must_be_a_dll(self):
+        name = 'payload/mods/example/example.asi'
+        plugin = self.out.parent / 'plugin.fixture'
+        self.files[name] = plugin
+        for dll in (False, True):
+            raw = pe_fixture(dll)
+            plugin.write_bytes(raw)
+            self.expected[name] = hashlib.sha256(raw).hexdigest()
+            if dll:
+                self.assertEqual(self.build()['native_files'][name], self.expected[name])
+            else:
+                with self.assertRaisesRegex(ValueError, 'Unexpected executable/DLL type'):
+                    self.build()
 
     def test_wrong_source_is_rejected_before_publication(self):
         self.source.write_bytes(b'different settings')

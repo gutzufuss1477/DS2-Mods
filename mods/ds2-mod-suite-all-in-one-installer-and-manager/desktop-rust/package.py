@@ -9,6 +9,28 @@ from pathlib import Path
 def digest(p): return hashlib.sha256(p.read_bytes()).hexdigest()
 
 
+def validate_native_member(name, raw, expected):
+    suffix = Path(name).suffix.lower()
+    manager = name == 'DS2ModManager.exe'
+    catalog_plugin = name in expected and suffix in {'.asi', '.dll'}
+    if not (manager or catalog_plugin):
+        if raw.startswith(b'MZ') or suffix in {'.exe', '.asi', '.dll'}:
+            raise ValueError(f'Unlisted native file: {name}')
+        return False
+
+    # The supported game, loader and manager are all Windows x64 binaries.
+    offset = int.from_bytes(raw[0x3c:0x40], 'little')
+    if (not raw.startswith(b'MZ') or offset < 0x40 or offset + 26 > len(raw)
+            or raw[offset:offset + 4] != b'PE\0\0'
+            or int.from_bytes(raw[offset + 4:offset + 6], 'little') != 0x8664
+            or int.from_bytes(raw[offset + 24:offset + 26], 'little') != 0x20b):
+        raise ValueError(f'Expected a Windows x64 PE file: {name}')
+    characteristics = int.from_bytes(raw[offset + 22:offset + 24], 'little')
+    if bool(characteristics & 0x2000) != catalog_plugin:
+        raise ValueError(f'Unexpected executable/DLL type: {name}')
+    return True
+
+
 def verify_control_flow_guard(path):
     reader = shutil.which('llvm-readobj')
     if not reader:
@@ -30,6 +52,7 @@ def write_variant(out, flavor, version, files, expected, guarded_files=()):
     if archive.exists() or (out / flavor).exists():
         raise FileExistsError(f'Choose a fresh release destination: {out / flavor}')
     manifest = {}
+    native_hashes = {}
     with tempfile.TemporaryDirectory(dir=out) as scratch:
         stage = Path(scratch)
         folder = stage / flavor / 'DS2-Mod-Suite'
@@ -61,6 +84,8 @@ def write_variant(out, flavor, version, files, expected, guarded_files=()):
                 raw = packed.read('DS2-Mod-Suite/' + name)
                 if hashlib.sha256(raw).hexdigest() != record['sha256']:
                     raise ValueError(f'Archived file hash mismatch: {name}')
+                if validate_native_member(name, raw, expected):
+                    native_hashes[name] = record['sha256']
         (stage / flavor).rename(out / flavor)
         try:
             (stage / filename).rename(archive)
@@ -68,7 +93,8 @@ def write_variant(out, flavor, version, files, expected, guarded_files=()):
             (out / flavor).rename(stage / flavor)
             raise
     return {'archive': str(archive), 'sha256': digest(archive), 'bytes': archive.stat().st_size,
-            'exe_sha256': manifest['DS2ModManager.exe']['sha256'], 'file_count': len(manifest) + 1}
+            'exe_sha256': manifest['DS2ModManager.exe']['sha256'], 'file_count': len(manifest) + 1,
+            'native_files': native_hashes}
 
 
 def main():
