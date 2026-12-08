@@ -1,11 +1,15 @@
 #include "windows.h"
 
+#ifdef DS2_STANDARD_CRT
+#include <string.h>
+#else
 extern "C" void* memcpy(void* destination,const void* source,SIZE_T count){
     u8* out=(u8*)destination;
     const u8* in=(const u8*)source;
     for(SIZE_T i=0;i<count;i++)out[i]=in[i];
     return destination;
 }
+#endif
 
 #define MOD_VERSION "1.0.0"
 #define EXPECTED_TIMESTAMP 0x6A3DAE46u
@@ -302,7 +306,9 @@ static DWORD WINAPI worker(LPVOID){
 extern "C" __declspec(dllexport) BOOL WINAPI DllMain(HMODULE module,DWORD reason,LPVOID){
     if(reason==1){
         g_self=module;
+#ifndef DS2_STANDARD_CRT
         DisableThreadLibraryCalls(module);
+#endif
         HANDLE thread=CreateThread(0,0,worker,0,0,0);
         if(thread)CloseHandle(thread);
     }

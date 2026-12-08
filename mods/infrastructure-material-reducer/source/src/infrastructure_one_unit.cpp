@@ -1,7 +1,11 @@
 #include "windows.h"
 
+#ifdef DS2_STANDARD_CRT
+#include <string.h>
+#else
 extern "C" void* memcpy(void* d,const void* s,SIZE_T n){u8* a=(u8*)d;const u8* b=(const u8*)s;for(SIZE_T i=0;i<n;i++)a[i]=b[i];return d;}
 extern "C" void* memset(void* d,int v,SIZE_T n){u8* a=(u8*)d;for(SIZE_T i=0;i<n;i++)a[i]=(u8)v;return d;}
+#endif
 
 #define MOD_VERSION "1.1.0"
 #define INI_NAME L"ds2_infrastructure_one_unit.ini"
@@ -536,4 +540,8 @@ if(g_mineCrystalCost>0){
   logRaw(b,n);
 }while(!g_shutdown&&g_active)Sleep(100);g_active=0;removeHooks();LPVOID v=g_veh;g_veh=0;if(v)RemoveVectoredExceptionHandler(v);closeDebugLog();return 0;}
 
-extern "C" __declspec(dllexport) BOOL WINAPI DllMain(HMODULE module,DWORD reason,LPVOID){if(reason==1){g_self=module;DisableThreadLibraryCalls(module);HANDLE t=CreateThread(0,0,worker,0,0,0);if(t)CloseHandle(t);}else if(reason==0){g_shutdown=1;g_active=0;removeHooks();}return TRUE;}
+extern "C" __declspec(dllexport) BOOL WINAPI DllMain(HMODULE module,DWORD reason,LPVOID){if(reason==1){g_self=module;
+#ifndef DS2_STANDARD_CRT
+        DisableThreadLibraryCalls(module);
+#endif
+        HANDLE t=CreateThread(0,0,worker,0,0,0);if(t)CloseHandle(t);}else if(reason==0){g_shutdown=1;g_active=0;removeHooks();}return TRUE;}

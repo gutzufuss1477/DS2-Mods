@@ -39,7 +39,9 @@ __declspec(dllimport) BOOL WINAPI WriteFile(HANDLE,LPCVOID,DWORD,DWORD*,LPVOID);
 __declspec(dllimport) HANDLE WINAPI CreateMutexW(LPVOID,BOOL,const wchar_t*);
 __declspec(dllimport) DWORD WINAPI GetLastError(void);
 __declspec(dllimport) DWORD WINAPI GetPrivateProfileStringW(const wchar_t*,const wchar_t*,const wchar_t*,wchar_t*,DWORD,const wchar_t*);
+#ifndef DS2_STANDARD_CRT
 int _fltused=0;
+#endif
 __declspec(dllimport) unsigned int WINAPI GetPrivateProfileIntW(const wchar_t*,const wchar_t*,int,const wchar_t*);
 }
 
@@ -670,7 +672,9 @@ extern "C" __declspec(dllexport) const char* SamOverhaulVersion() { return "1.1.
 
 extern "C" BOOL WINAPI DllMain(HMODULE module,DWORD reason,LPVOID) {
     if (reason==DLL_PROCESS_ATTACH_VALUE) {
+#ifndef DS2_STANDARD_CRT
         DisableThreadLibraryCalls(module);
+#endif
         g_mutex=CreateMutexW(0,0,L"Local\\DS2_SamOverhaul_v1_0_0");
         if (!g_mutex) return 1;
         if (GetLastError()==ERROR_ALREADY_EXISTS_VALUE) {

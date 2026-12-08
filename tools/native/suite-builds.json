@@ -63,5 +63,150 @@
     "libraries": ["kernel32.lib"],
     "file": "lost-cargo-regression-tests.exe",
     "executable": true
+  },
+  {
+    "id": "coffin-board-all-terrain-speed",
+    "directory": "coffin-board-reworked/source",
+    "version": "1.83.0",
+    "description": "Coffin Board Reworked",
+    "file": "ds2_coffin_board_all_terrain_speed.asi",
+    "compiler": "LLVM",
+    "sources": ["src/coffin_board_all_terrain_speed.cpp"],
+    "libraries": ["kernel32.lib"],
+    "sharedHeaders": ["tools/native/checked_log.hpp"]
+  },
+  {
+    "id": "high-density-backpack-modules",
+    "directory": "high-density-backpack/source",
+    "version": "1.1.0",
+    "description": "High-Density Backpack Modules",
+    "file": "DS2_HighDensityBackpackModules_v1.1.0.asi",
+    "compiler": "LLVM",
+    "sources": ["src/high_density_backpack_modules.cpp", "src/charm_adapters.s"],
+    "libraries": ["kernel32.lib"],
+    "sharedHeaders": ["tools/native/checked_log.hpp", "tools/native/configured_log.hpp"]
+  },
+  {
+    "id": "sam-stats-booster",
+    "directory": "sam-s-stats-boost/source",
+    "version": "1.0.0",
+    "description": "Sam Stats Booster",
+    "file": "SamStatsBooster.asi",
+    "compiler": "LLVM",
+    "sources": ["src/mod.cpp", "src/hook.s", "src/peb.s"],
+    "libraries": ["kernel32.lib"],
+    "sharedHeaders": ["tools/native/checked_log.hpp"]
+  },
+  {
+    "id": "construction-anywhere",
+    "directory": "construction-anywhere/source",
+    "version": "1.0.0",
+    "description": "Construction Anywhere",
+    "file": "ds2_construction_anywhere.asi",
+    "compiler": "LLVM",
+    "sources": ["src/construction_anywhere.cpp"],
+    "libraries": ["kernel32.lib"],
+    "sharedHeaders": ["tools/native/checked_log.hpp"]
+  },
+  {
+    "id": "construction-max-level-on-build",
+    "directory": "construction-max-level-on-build/source",
+    "version": "1.0.1",
+    "description": "Construction Max Level on Build",
+    "file": "ds2_construction_max_level_on_build.asi",
+    "compiler": "LLVM",
+    "sources": ["src/construction_max_level_on_build.cpp"],
+    "libraries": ["kernel32.lib"],
+    "sharedHeaders": ["tools/native/checked_log.hpp"]
+  },
+  {
+    "id": "zipline-range",
+    "directory": "faster-and-longer-ziplines/source",
+    "version": "1.0.0",
+    "description": "Zipline Range & Speed",
+    "file": "ds2_zipline_range.asi",
+    "compiler": "LLVM",
+    "sources": ["src/zipline_range.cpp"],
+    "libraries": ["kernel32.lib"],
+    "sharedHeaders": ["tools/native/checked_log.hpp"]
+  },
+  {
+    "id": "infrastructure-one-unit",
+    "directory": "infrastructure-material-reducer/source",
+    "version": "1.1.0",
+    "description": "Infrastructure One Unit",
+    "file": "ds2_infrastructure_one_unit.asi",
+    "compiler": "LLVM",
+    "sources": ["src/infrastructure_one_unit.cpp"],
+    "libraries": ["kernel32.lib"],
+    "sharedHeaders": ["tools/native/checked_log.hpp"]
+  },
+  {
+    "id": "proficiency-bonus-multiplier",
+    "directory": "proficiency-bonus-multiplier/source",
+    "version": "1.0.0",
+    "description": "Proficiency Bonus Multiplier",
+    "file": "DS2_ProficiencyBonusMultiplier.asi",
+    "compiler": "LLVM",
+    "sources": ["src/ds2_proficiency_bonus_multiplier.cpp"],
+    "libraries": ["kernel32.lib"],
+    "sharedHeaders": ["tools/native/checked_log.hpp"]
+  },
+  {
+    "id": "improved-odradek-scan",
+    "directory": "improved-odradek-scan/source",
+    "version": "1.0.1",
+    "description": "Improved Odradek Scan",
+    "file": "ds2_odradek_scan.asi",
+    "compiler": "LLVM",
+    "sources": ["src/odradek_scan.cpp"],
+    "libraries": ["kernel32.lib"],
+    "sharedHeaders": ["tools/native/checked_log.hpp"]
+  },
+  {
+    "id": "high-density-backpack-classic",
+    "directory": "high-density-backpack/source",
+    "version": "1.1.0",
+    "description": "High-Density Backpack - Classic Overlap",
+    "file": "DS2_HighDensityBackpackModules_v1.1.0_Classic_Overlap.asi",
+    "compiler": "LLVM",
+    "sources": ["src/high_density_backpack_modules.cpp", "src/charm_adapters.s"],
+    "libraries": ["kernel32.lib"],
+    "defines": ["HDB_OVERLAP_VISUALS=1"],
+    "sharedHeaders": ["tools/native/checked_log.hpp", "tools/native/configured_log.hpp"]
+  },
+  {
+    "id": "jump-ramp-unlimited",
+    "directory": "jump-ramp-unlimited/source",
+    "version": "1.0.0",
+    "description": "Jump Ramp Unlimited",
+    "file": "ds2_jump_ramp_unlimited.asi",
+    "compiler": "LLVM",
+    "sources": ["src/jump_ramp_unlimited.cpp"],
+    "libraries": ["kernel32.lib"],
+    "sharedHeaders": ["tools/native/checked_log.hpp"]
+  },
+  {
+    "id": "beach-jump-with-cargo",
+    "directory": "beach-jump-with-cargo/source",
+    "version": "1.0.0",
+    "description": "Beach Jump with Cargo",
+    "file": "ds2_beach_jump_with_cargo.asi",
+    "compiler": "LLVM",
+    "sources": ["src/beach_jump_with_cargo.cpp"],
+    "libraries": ["kernel32.lib", "user32.lib"],
+    "sharedHeaders": ["tools/native/checked_log.hpp", "tools/native/configured_log.hpp"]
+  },
+  {
+    "id": "sam-overhaul",
+    "directory": "sam-overhaul-cargo-movement-autodrive-and-truck-weapons/source",
+    "version": "1.1.0",
+    "description": "Sam Overhaul",
+    "file": "DS2_Sam_Overhaul_v1.1.0.asi",
+    "compiler": "MSVC",
+    "sources": ["src/sam_overhaul.cpp", "src/footprints/footprints.cpp", "src/construction_ranges.cpp", "src/construction_refresh.cpp", "src/construction_charger_update.cpp", "src/construction_shelter.cpp", "src/construction_repair_gate.cpp", "src/construction_repair_gate.asm", "src/shelter_rest_label.cpp", "vendor/minhook/src/buffer.c", "vendor/minhook/src/hook.c", "vendor/minhook/src/trampoline.c", "vendor/minhook/src/hde/hde64.c"],
+    "libraries": ["kernel32.lib", "bcrypt.lib"],
+    "includes": ["vendor/minhook/include", "vendor/minhook/src"],
+    "sharedHeaders": ["tools/native/checked_log.hpp", "tools/native/configured_log.hpp"]
   }
 ]

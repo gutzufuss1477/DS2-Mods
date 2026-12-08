@@ -1,5 +1,8 @@
 #include "windows.h"
 
+#ifdef DS2_STANDARD_CRT
+#include <string.h>
+#else
 extern "C" int _fltused=0;
 extern "C" void* memcpy(void* destination,const void* source,SIZE_T count){
     u8* out=(u8*)destination;
@@ -12,6 +15,7 @@ extern "C" void* memset(void* destination,int value,SIZE_T count){
     for(SIZE_T i=0;i<count;i++)out[i]=(u8)value;
     return destination;
 }
+#endif
 
 extern "C" long _InterlockedCompareExchange(volatile long*,long,long);
 extern "C" s64 _InterlockedCompareExchange64(volatile s64*,s64,s64);
@@ -1950,7 +1954,9 @@ extern "C" __declspec(dllexport) void InitializeASI(){start();}
 extern "C" __declspec(dllexport) BOOL WINAPI DllMain(HMODULE module,DWORD reason,LPVOID){
     if(reason==DLL_PROCESS_ATTACH){
         g_self=module;
+#ifndef DS2_STANDARD_CRT
         DisableThreadLibraryCalls(module);
+#endif
 #ifndef DS2_TESTING
         start();
 #endif

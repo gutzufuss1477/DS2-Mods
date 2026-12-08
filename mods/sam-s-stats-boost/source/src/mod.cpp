@@ -2,7 +2,9 @@ extern "C" void* get_peb();
 extern "C" void SamStatsU32Hook();
 extern "C" void SamStatsQ64Hook();
 extern "C" void SamStatsDoubleHook();
+#ifndef DS2_STANDARD_CRT
 extern "C" int _fltused = 0;
+#endif
 
 using u8 = unsigned char;
 using u16 = unsigned short;

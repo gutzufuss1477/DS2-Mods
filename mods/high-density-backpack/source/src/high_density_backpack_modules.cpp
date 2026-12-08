@@ -5,7 +5,9 @@
 #include "backpack_policy.h"
 
 extern "C" {
+#ifndef DS2_STANDARD_CRT
 int _fltused=0;
+#endif
 
 typedef unsigned char u8;
 typedef unsigned short u16;
@@ -821,7 +823,9 @@ static DWORD WINAPI worker_thread(LPVOID) {
 }
 extern "C" BOOL WINAPI DllMain(HMODULE module,DWORD reason,LPVOID) {
     if (reason==DLL_PROCESS_ATTACH_VALUE) {
+#ifndef DS2_STANDARD_CRT
         DisableThreadLibraryCalls(module);
+#endif
         // Retain the stable version's mutex to exclude duplicate installations.
         g_mutex=CreateMutexW(0,0,L"Local\\DS2_HighDensityBackpackModules_v1_0_0");
         if (!g_mutex || GetLastError()==ERROR_ALREADY_EXISTS_VALUE) return 1;

@@ -1,6 +1,9 @@
 #include "windows.h"
 #include "../../../../tools/native/checked_log.hpp"
 
+#ifdef DS2_STANDARD_CRT
+#include <string.h>
+#else
 extern "C" int _fltused=0;
 extern "C" void* memcpy(void* d,const void* s,SIZE_T n){
     u8* o=(u8*)d;const u8* i=(const u8*)s;
@@ -9,6 +12,7 @@ extern "C" void* memcpy(void* d,const void* s,SIZE_T n){
 extern "C" void* memset(void* d,int v,SIZE_T n){
     u8* o=(u8*)d;for(SIZE_T k=0;k<n;k++)o[k]=(u8)v;return d;
 }
+#endif
 
 #define MOD_VERSION "1.0.0"
 #define EXPECTED_TIMESTAMP 0x6A3DAE46u
@@ -262,7 +266,10 @@ static DWORD WINAPI worker(LPVOID){
 }
 extern "C" BOOL WINAPI DllMain(HMODULE module,DWORD reason,LPVOID){
     if(reason==DLL_PROCESS_ATTACH){
-        g_self=module;DisableThreadLibraryCalls(module);
+        g_self=module;
+#ifndef DS2_STANDARD_CRT
+        DisableThreadLibraryCalls(module);
+#endif
         HANDLE t=CreateThread(0,0,&worker,0,0,0);
         if(t)CloseHandle(t);
     }

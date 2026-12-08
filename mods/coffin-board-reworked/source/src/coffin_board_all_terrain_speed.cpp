@@ -81,6 +81,9 @@ __declspec(dllimport) int __stdcall VirtualProtect(LPVOID, SIZE_T, DWORD, DWORD*
 __declspec(dllimport) int __stdcall FlushInstructionCache(HANDLE, LPCVOID, SIZE_T);
 __declspec(dllimport) int __stdcall WriteFile(HANDLE, LPCVOID, DWORD, DWORD*, LPVOID);
 }
+#ifdef DS2_STANDARD_CRT
+#include <string.h>
+#else
 extern "C" int _fltused = 0;
 extern "C" void* memset(void* destination, int value, SIZE_T size) {
     BYTE* output = (BYTE*)destination;
@@ -93,6 +96,7 @@ extern "C" void* memcpy(void* destination, const void* source, SIZE_T size) {
     for (SIZE_T i = 0; i < size; ++i) output[i] = input[i];
     return destination;
 }
+#endif
 #define TRUE 1
 #define FALSE 0
 #define DLL_PROCESS_ATTACH 1u
@@ -8790,4 +8794,8 @@ static DWORD __stdcall worker(LPVOID) {
 }
 
 extern "C" __declspec(dllexport) void InitializeASI() {}
-extern "C" int __stdcall DllMain(HINSTANCE instance,DWORD reason,LPVOID){if(reason==DLL_PROCESS_ATTACH){if(!is_main_game_process())return TRUE;g_module=(HMODULE)instance;DisableThreadLibraryCalls(g_module);g_mutex=CreateMutexW(0,FALSE,L"Local\\DS2_CoffinBoardAllTerrainSpeed_v1_77_0_ridevehicle_lifecycle");if(!g_mutex)return TRUE;if(GetLastError()==ERROR_ALREADY_EXISTS){CloseHandle(g_mutex);g_mutex=0;return TRUE;}HANDLE thread=CreateThread(0,0,worker,0,0,0);if(thread)CloseHandle(thread);}else if(reason==DLL_PROCESS_DETACH){if(g_mutex){CloseHandle(g_mutex);g_mutex=0;}}return TRUE;}
+extern "C" int __stdcall DllMain(HINSTANCE instance,DWORD reason,LPVOID){if(reason==DLL_PROCESS_ATTACH){if(!is_main_game_process())return TRUE;g_module=(HMODULE)instance;
+#ifndef DS2_STANDARD_CRT
+        DisableThreadLibraryCalls(g_module);
+#endif
+        g_mutex=CreateMutexW(0,FALSE,L"Local\\DS2_CoffinBoardAllTerrainSpeed_v1_77_0_ridevehicle_lifecycle");if(!g_mutex)return TRUE;if(GetLastError()==ERROR_ALREADY_EXISTS){CloseHandle(g_mutex);g_mutex=0;return TRUE;}HANDLE thread=CreateThread(0,0,worker,0,0,0);if(thread)CloseHandle(thread);}else if(reason==DLL_PROCESS_DETACH){if(g_mutex){CloseHandle(g_mutex);g_mutex=0;}}return TRUE;}

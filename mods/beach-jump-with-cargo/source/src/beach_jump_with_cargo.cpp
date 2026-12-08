@@ -265,7 +265,9 @@ static DWORD WINAPI worker_thread(LPVOID) {
 extern "C" BOOL WINAPI DllMain(HMODULE module,DWORD reason,LPVOID) {
     if (reason==DLL_PROCESS_ATTACH) {
         g_self=module;
+#ifndef DS2_STANDARD_CRT
         DisableThreadLibraryCalls(module);
+#endif
         HANDLE thread=CreateThread(0,0,worker_thread,0,0,0);
         if (thread) CloseHandle(thread);
     }

@@ -52,7 +52,9 @@ __declspec(dllimport) HANDLE WINAPI CreateThread(void*,SIZE_T,ThreadProc,LPVOID,
 __declspec(dllimport) void WINAPI Sleep(DWORD);
 __declspec(dllimport) SIZE_T WINAPI VirtualQuery(const void*,MEMORY_BASIC_INFORMATION_X64*,SIZE_T);
 __declspec(dllimport) DWORD WINAPI GetPrivateProfileStringW(LPCWSTR,LPCWSTR,LPCWSTR,wchar_t*,DWORD,LPCWSTR);
+#ifndef DS2_STANDARD_CRT
 int _fltused=0x9875;
+#endif
 }
 
 static const u32 kExpectedTimestamp=0x6A3DAE46u;
@@ -209,7 +211,11 @@ static void unsupported_ds2(HMODULE host,u32 ts,u32 is){
 }
 extern "C" __declspec(dllexport) BOOL WINAPI DllMain(HMODULE mod,DWORD reason,void*){
     if(reason==DLL_PROCESS_ATTACH){
-        gSelf=mod;DisableThreadLibraryCalls(mod);HMODULE host=GetModuleHandleW(0);u32 ts=0,is=0;
+        gSelf=mod;
+#ifndef DS2_STANDARD_CRT
+        DisableThreadLibraryCalls(mod);
+#endif
+        HMODULE host=GetModuleHandleW(0);u32 ts=0,is=0;
         if(pe_identity(host,&ts,&is)&&ts==kExpectedTimestamp&&is==kExpectedImageSize){gBase=(u64)host;HANDLE th=CreateThread(0,0,worker,0,0,0);if(th)CloseHandle(th);}
         else if(host_is_ds2_exe(host))unsupported_ds2(host,ts,is);
     }
