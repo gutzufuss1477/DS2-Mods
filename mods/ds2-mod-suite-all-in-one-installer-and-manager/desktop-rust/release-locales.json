@@ -16,7 +16,9 @@
     "Applies the same pickup distances to Combat Gloves.": "Applies the same pickup distances to Combat Gloves.",
     "Cargo pickup for Climbing and Combat Gloves Level 1, accepted range 8-100 m.": "Cargo pickup for Climbing and Combat Gloves Level 1, accepted range 8-100 m.",
     "Bokka combat skeleton (Lv. 3)": "Bokka combat skeleton (Lv. 3)",
-    "Beach Jump could not confirm activation at the last game start. Restart the game before using Beach Jump.": "Beach Jump could not confirm activation at the last game start. Restart the game before using Beach Jump."
+    "Beach Jump could not confirm activation at the last game start. Restart the game before using Beach Jump.": "Beach Jump could not confirm activation at the last game start. Restart the game before using Beach Jump.",
+    "Package limit (0 = follow capacity, or 160–480)": "Package limit (0 = follow capacity, or 160–480)",
+    "Scale cargo menu and vehicle list to capacity": "Scale cargo menu and vehicle list to capacity"
   },
   "de": {
     "Infrastructure + Free Mining (Beta)": "Infrastruktur + Free Mining (Beta)",
@@ -43,7 +45,9 @@
     "Applies the same pickup distances to Combat Gloves.": "Übernimmt die eingestellten Reichweiten für Kampfhandschuhe.",
     "Cargo pickup for Climbing and Combat Gloves Level 1, accepted range 8-100 m.": "Aufnahmereichweite für beide Handschuhtypen auf Stufe 1, einstellbar von 8 bis 100 m.",
     "Bokka combat skeleton (Lv. 3)": "Bokka-Kampfskelett (Stufe 3)",
-    "Beach Jump could not confirm activation at the last game start. Restart the game before using Beach Jump.": "Beach Jump konnte die Aktivierung beim letzten Spielstart nicht bestätigen. Starte das Spiel neu, bevor du Beach Jump verwendest."
+    "Beach Jump could not confirm activation at the last game start. Restart the game before using Beach Jump.": "Beach Jump konnte die Aktivierung beim letzten Spielstart nicht bestätigen. Starte das Spiel neu, bevor du Beach Jump verwendest.",
+    "Package limit (0 = follow capacity, or 160–480)": "Paketlimit (0 = wie Frachtkapazität, sonst 160–480)",
+    "Scale cargo menu and vehicle list to capacity": "Frachtmenü und Fahrzeugliste an Kapazität anpassen"
   },
   "fr": {
     "Infrastructure + Free Mining (Beta)": "Infrastructures + extraction gratuite (bêta)",
@@ -70,7 +74,9 @@
     "Applies the same pickup distances to Combat Gloves.": "Applique les mêmes distances de ramassage aux gants de combat.",
     "Cargo pickup for Climbing and Combat Gloves Level 1, accepted range 8-100 m.": "Portée de ramassage des deux types de gants au niveau 1, de 8 à 100 m.",
     "Bokka combat skeleton (Lv. 3)": "Squelette de combat Bokka (niv. 3)",
-    "Beach Jump could not confirm activation at the last game start. Restart the game before using Beach Jump.": "Beach Jump n’a pas pu confirmer son activation au dernier lancement. Redémarrez le jeu avant d’utiliser Beach Jump."
+    "Beach Jump could not confirm activation at the last game start. Restart the game before using Beach Jump.": "Beach Jump n’a pas pu confirmer son activation au dernier lancement. Redémarrez le jeu avant d’utiliser Beach Jump.",
+    "Package limit (0 = follow capacity, or 160–480)": "Limite de colis (0 = selon la capacité, ou 160–480)",
+    "Scale cargo menu and vehicle list to capacity": "Adapter le menu de cargaison et la liste des véhicules à la capacité"
   },
   "es": {
     "Infrastructure + Free Mining (Beta)": "Infraestructura + extracción gratuita (beta)",
@@ -97,7 +103,9 @@
     "Applies the same pickup distances to Combat Gloves.": "Aplica los mismos alcances a los guantes de combate.",
     "Cargo pickup for Climbing and Combat Gloves Level 1, accepted range 8-100 m.": "Alcance de recogida de ambos guantes en el nivel 1, de 8 a 100 m.",
     "Bokka combat skeleton (Lv. 3)": "Esqueleto de combate Bokka (niv. 3)",
-    "Beach Jump could not confirm activation at the last game start. Restart the game before using Beach Jump.": "Beach Jump no pudo confirmar su activación en el último inicio. Reinicia el juego antes de usar Beach Jump."
+    "Beach Jump could not confirm activation at the last game start. Restart the game before using Beach Jump.": "Beach Jump no pudo confirmar su activación en el último inicio. Reinicia el juego antes de usar Beach Jump.",
+    "Package limit (0 = follow capacity, or 160–480)": "Límite de paquetes (0 = según la capacidad, o 160–480)",
+    "Scale cargo menu and vehicle list to capacity": "Ajustar el menú de carga y la lista de vehículos a la capacidad"
   },
   "it": {
     "Infrastructure + Free Mining (Beta)": "Infrastrutture + estrazione gratuita (beta)",
@@ -124,7 +132,9 @@
     "Applies the same pickup distances to Combat Gloves.": "Applica le stesse distanze ai guanti da combattimento.",
     "Cargo pickup for Climbing and Combat Gloves Level 1, accepted range 8-100 m.": "Distanza di raccolta per entrambi i guanti al livello 1, da 8 a 100 m.",
     "Bokka combat skeleton (Lv. 3)": "Scheletro da combattimento Bokka (liv. 3)",
-    "Beach Jump could not confirm activation at the last game start. Restart the game before using Beach Jump.": "Beach Jump non ha potuto confermare l’attivazione all’ultimo avvio. Riavvia il gioco prima di usare Beach Jump."
+    "Beach Jump could not confirm activation at the last game start. Restart the game before using Beach Jump.": "Beach Jump non ha potuto confermare l’attivazione all’ultimo avvio. Riavvia il gioco prima di usare Beach Jump.",
+    "Package limit (0 = follow capacity, or 160–480)": "Limite dei colli (0 = come la capacità, oppure 160–480)",
+    "Scale cargo menu and vehicle list to capacity": "Adatta il menu di carico e l’elenco veicoli alla capacità"
   },
   "zh-CN": {
     "Infrastructure + Free Mining (Beta)": "基础设施 + 免费采矿（测试版）",
@@ -151,7 +161,9 @@
     "Applies the same pickup distances to Combat Gloves.": "将相同的拾取距离应用于战斗手套。",
     "Cargo pickup for Climbing and Combat Gloves Level 1, accepted range 8-100 m.": "两种手套的 1 级货物拾取距离，可设置为 8 至 100 米。",
     "Bokka combat skeleton (Lv. 3)": "Bokka 战斗骨架（3 级）",
-    "Beach Jump could not confirm activation at the last game start. Restart the game before using Beach Jump.": "上次启动游戏时，Beach Jump 未能确认已激活。请重启游戏后再使用 Beach Jump。"
+    "Beach Jump could not confirm activation at the last game start. Restart the game before using Beach Jump.": "上次启动游戏时，Beach Jump 未能确认已激活。请重启游戏后再使用 Beach Jump。",
+    "Package limit (0 = follow capacity, or 160–480)": "货物件数上限（0 = 跟随容量，或 160–480）",
+    "Scale cargo menu and vehicle list to capacity": "按容量调整货物菜单和载具列表的显示"
   },
   "ja": {
     "Infrastructure + Free Mining (Beta)": "インフラ＋無料採掘（ベータ）",
@@ -178,7 +190,9 @@
     "Applies the same pickup distances to Combat Gloves.": "同じ回収距離をコンバットグローブにも適用します。",
     "Cargo pickup for Climbing and Combat Gloves Level 1, accepted range 8-100 m.": "両方のグローブのレベル1の荷物回収距離。8～100 mで設定できます。",
     "Bokka combat skeleton (Lv. 3)": "ボッカ戦闘用スケルトン（Lv.3）",
-    "Beach Jump could not confirm activation at the last game start. Restart the game before using Beach Jump.": "前回のゲーム起動時に Beach Jump の有効化を確認できませんでした。使用する前にゲームを再起動してください。"
+    "Beach Jump could not confirm activation at the last game start. Restart the game before using Beach Jump.": "前回のゲーム起動時に Beach Jump の有効化を確認できませんでした。使用する前にゲームを再起動してください。",
+    "Package limit (0 = follow capacity, or 160–480)": "荷物の個数上限（0＝積載容量に連動、または160～480）",
+    "Scale cargo menu and vehicle list to capacity": "積載容量に合わせて荷物メニューと車両一覧の表示を調整"
   },
   "ko": {
     "Infrastructure + Free Mining (Beta)": "인프라 + 무료 채굴 (베타)",
@@ -205,7 +219,9 @@
     "Applies the same pickup distances to Combat Gloves.": "전투 장갑에도 같은 회수 거리를 적용합니다.",
     "Cargo pickup for Climbing and Combat Gloves Level 1, accepted range 8-100 m.": "두 장갑의 1레벨 화물 회수 거리입니다. 8~100 m로 설정할 수 있습니다.",
     "Bokka combat skeleton (Lv. 3)": "보카 전투 스켈레톤 (Lv. 3)",
-    "Beach Jump could not confirm activation at the last game start. Restart the game before using Beach Jump.": "지난 게임 실행 시 Beach Jump 활성화를 확인할 수 없었습니다. Beach Jump를 사용하기 전에 게임을 다시 시작하세요."
+    "Beach Jump could not confirm activation at the last game start. Restart the game before using Beach Jump.": "지난 게임 실행 시 Beach Jump 활성화를 확인할 수 없었습니다. Beach Jump를 사용하기 전에 게임을 다시 시작하세요.",
+    "Package limit (0 = follow capacity, or 160–480)": "화물 개수 제한 (0 = 적재 용량에 맞춤, 또는 160~480)",
+    "Scale cargo menu and vehicle list to capacity": "적재 용량에 맞게 화물 메뉴와 차량 목록 표시 조정"
   },
   "pt-BR": {
     "Infrastructure + Free Mining (Beta)": "Infraestrutura + mineração gratuita (beta)",
@@ -232,7 +248,9 @@
     "Applies the same pickup distances to Combat Gloves.": "Aplica as mesmas distâncias de coleta às luvas de combate.",
     "Cargo pickup for Climbing and Combat Gloves Level 1, accepted range 8-100 m.": "Alcance de coleta de carga das duas luvas no nível 1, de 8 a 100 m.",
     "Bokka combat skeleton (Lv. 3)": "Esqueleto de combate Bokka (nív. 3)",
-    "Beach Jump could not confirm activation at the last game start. Restart the game before using Beach Jump.": "O Beach Jump não conseguiu confirmar a ativação na última inicialização. Reinicie o jogo antes de usar o Beach Jump."
+    "Beach Jump could not confirm activation at the last game start. Restart the game before using Beach Jump.": "O Beach Jump não conseguiu confirmar a ativação na última inicialização. Reinicie o jogo antes de usar o Beach Jump.",
+    "Package limit (0 = follow capacity, or 160–480)": "Limite de pacotes (0 = seguir a capacidade, ou 160–480)",
+    "Scale cargo menu and vehicle list to capacity": "Ajustar o menu de carga e a lista de veículos à capacidade"
   },
   "ru": {
     "Infrastructure + Free Mining (Beta)": "Инфраструктура + бесплатная добыча (бета)",
@@ -259,6 +277,8 @@
     "Applies the same pickup distances to Combat Gloves.": "Применяет те же дистанции подбора к боевым перчаткам.",
     "Cargo pickup for Climbing and Combat Gloves Level 1, accepted range 8-100 m.": "Дальность подбора груза для обоих типов перчаток на первом уровне, от 8 до 100 м.",
     "Bokka combat skeleton (Lv. 3)": "Боевой экзоскелет Bokka (ур. 3)",
-    "Beach Jump could not confirm activation at the last game start. Restart the game before using Beach Jump.": "При последнем запуске игры Beach Jump не смог подтвердить активацию. Перезапустите игру перед использованием Beach Jump."
+    "Beach Jump could not confirm activation at the last game start. Restart the game before using Beach Jump.": "При последнем запуске игры Beach Jump не смог подтвердить активацию. Перезапустите игру перед использованием Beach Jump.",
+    "Package limit (0 = follow capacity, or 160–480)": "Лимит тарных мест (0 = по вместимости, либо 160–480)",
+    "Scale cargo menu and vehicle list to capacity": "Масштабировать показатели в меню груза и списке транспорта"
   }
 }

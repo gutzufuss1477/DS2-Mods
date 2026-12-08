@@ -1,4 +1,4 @@
-# DS2 Mod Suite 1.16.2
+# DS2 Mod Suite 1.17.0
 
 Install, update and configure DS2 mods in one window. All mod files are included.
 
@@ -6,7 +6,12 @@ Install, update and configure DS2 mods in one window. All mod files are included
 2. Start `DS2ModManager.exe` from the extracted folder.
 3. Check the detected game folder, choose mods/settings, then **Apply changes**.
 
-Version 1.16.2 includes Lost Cargo Likes Booster 1.1.2. It fixes a Windows x64
+Version 1.17.0 includes the published Pickup Cargo Capacity V4 (1.1.0, Nexus file 581).
+MaxCargoItems=0 follows CapacityUnits, or set an individual package limit of 160–480.
+MenuCapacityScaling controls the cargo menu and vehicle list. Rear lights account for
+both limits. Unload excess cargo before reducing either limit or removing the mod.
+
+Version 1.16.2 introduced Lost Cargo Likes Booster 1.1.2. It fixes a Windows x64
 thread-context alignment error that prevented the previous bundled build from
 arming its hooks. Instruction breakpoints now resume independently per thread.
 The fix passed isolated Windows runtime and reward-transaction tests; a full
@@ -32,7 +37,7 @@ The manager checks the supported game fingerprint before making changes.
 ## Included
 
 - 32 components, including All Containers Small, APAS and optional Free Mining.
-- 402 editable settings in 24 INIs, with JSON profile import/export.
+- 404 editable settings in 24 INIs, with JSON profile import/export.
 - English, German, French, Spanish, Italian, Simplified Chinese, Japanese,
   Korean, Brazilian Portuguese and Russian interface.
 - Automatic dependencies, mutually exclusive variants and checked file backups.
@@ -81,6 +86,8 @@ Source: https://github.com/gutzufuss1477/DS2-Mods
 The desktop application uses Rust/Tauri and a local embedded interface. Native
 mods remain ordinary ASI/DLL/INI files, verified against the compiled catalog.
 There are no remote payload downloads or changes to antivirus settings.
+
+From an extracted 1.16.2 release, stage 1.17.0 with `python stage_release.py --baseline <DS2-Mod-Suite> --pickup-archive <V4-zip> --out <fresh-input>`. Every staged payload is checked against its catalog hash.
 
 Use `stage_release.py --help` to stage the 1.14 baseline, Container ASI and
 Nexus archives (files 243, 245, 260, 429 and 430). Supply the cache-fixed

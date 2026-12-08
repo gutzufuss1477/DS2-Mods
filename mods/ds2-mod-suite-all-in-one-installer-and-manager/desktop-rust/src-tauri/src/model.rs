@@ -99,6 +99,8 @@ pub struct Field {
     pub min: Option<Value>,
     pub max: Option<Value>,
     pub multiple_of: Option<Value>,
+    #[serde(default)]
+    pub allow_zero: bool,
     pub only_for: Option<String>,
     #[serde(default)]
     pub remove_when_inactive: bool,
@@ -162,6 +164,9 @@ impl Field {
             };
             let bound =
                 |x: &Option<Value>| x.as_ref().and_then(|x| x.to_string().parse::<i128>().ok());
+            if self.allow_zero && n == 0 {
+                return Ok("0".into());
+            }
             if n < min
                 || n > max
                 || bound(&self.min).is_some_and(|b| n < b)

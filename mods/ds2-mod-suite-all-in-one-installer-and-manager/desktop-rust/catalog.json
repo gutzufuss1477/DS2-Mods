@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "suiteVersion": "1.16.2",
+  "suiteVersion": "1.17.0",
   "quarantinedBinaries": {
     "58F7007F9C4727D6173D623A5FB5762BF48DC720D88A265F6D88874DBDB93373": "Gloves 1.1.1 (Nexus 349)",
     "C91E7C097AB8C284F8FF951CBC156AA3809371E709479FAECCED75725C3E6914": "APAS (Nexus 280)",
@@ -76,7 +76,7 @@
     {
       "id": "pickup-cargo-capacity",
       "name": "Pickup Cargo Capacity",
-      "version": "1.0.2",
+      "version": "1.1.0",
       "category": "Vehicles & Cargo",
       "categoryDe": "Fahrzeuge & Fracht",
       "description": "Configurable Off-road Pickup cargo capacity with a rear load indicator scaled to the expanded capacity.",
@@ -85,18 +85,20 @@
         {
           "payload": "payload/mods/pickup-cargo-capacity/PickupCargoCapacity.asi",
           "target": "PickupCargoCapacity.asi",
-          "sha256": "DF6C0960AF451E44449031127BE4C05BCC48B4A1C71E958030E19451DA6C9AC8",
+          "sha256": "EDCFA25500715B4C8BB6B077AFFC129989C70FACB8DD4C21BA1FB1C89527F2A0",
           "kind": "binary",
           "previousHashes": [
             "6B3FA29F9B671D93E43DB7001389F59F9C83095BCF612F26B2EE6B4D5E1C4692",
             "1C0053C15F341B9FF6138268B88394154D899911E4B97662F48F1EA9F20E8DD3",
-            "B5CF25CC85577FDA89A74080A82369DC2320BE86A1F67B7BAAA858E52ABEBC98"
-          ]
+            "B5CF25CC85577FDA89A74080A82369DC2320BE86A1F67B7BAAA858E52ABEBC98",
+            "DF6C0960AF451E44449031127BE4C05BCC48B4A1C71E958030E19451DA6C9AC8"
+          ],
+          "requireControlFlowGuard": true
         },
         {
           "payload": "payload/mods/pickup-cargo-capacity/PickupCargoCapacity.ini",
           "target": "PickupCargoCapacity.ini",
-          "sha256": "BD4954B7E7689FF247F736952A5DEBB8D9D8A95101460BC4EC9904079261771A",
+          "sha256": "2F094271700AF2A0110B73D2965D1AC3369D3954DC7FA5D0BB86E7FD29369C8B",
           "kind": "config"
         }
       ]
@@ -1075,6 +1077,29 @@
       "defaultValue": "auto",
       "label": "Language",
       "onlyFor": "remote-orders-scaled"
+    },
+    {
+      "id": "pickup-cargo-capacity|PickupCargoCapacity.ini|PickupCargoCapacity|MaxCargoItems",
+      "modId": "pickup-cargo-capacity",
+      "target": "PickupCargoCapacity.ini",
+      "section": "PickupCargoCapacity",
+      "key": "MaxCargoItems",
+      "label": "Package limit (0 = follow capacity, or 160–480)",
+      "type": "int",
+      "defaultValue": "0",
+      "allowZero": true,
+      "min": 160,
+      "max": 480
+    },
+    {
+      "id": "pickup-cargo-capacity|PickupCargoCapacity.ini|PickupCargoCapacity|MenuCapacityScaling",
+      "modId": "pickup-cargo-capacity",
+      "target": "PickupCargoCapacity.ini",
+      "section": "PickupCargoCapacity",
+      "key": "MenuCapacityScaling",
+      "label": "Scale cargo menu and vehicle list to capacity",
+      "type": "bool",
+      "defaultValue": "1"
     }
   ],
   "fieldVariants": {

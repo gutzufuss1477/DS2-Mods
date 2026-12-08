@@ -11,20 +11,22 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--baseline", type=Path, required=True,
                         help="Suite 1.14 input folder, or extracted DS2-Mod-Suite folder")
-    parser.add_argument("--container-asi", type=Path, required=True)
+    parser.add_argument("--container-asi", type=Path)
     parser.add_argument("--atlas-boots-asi", type=Path,
                         help="Cache-fixed ATLAS Chiral Boots ASI. May be omitted for baselines that already include it.")
-    parser.add_argument("--crafting-archive", type=Path, required=True)
-    parser.add_argument("--remote-archive", type=Path, required=True)
-    parser.add_argument("--lost-cargo-archive", type=Path, required=True)
-    parser.add_argument("--bandwidth-archive", type=Path, required=True)
-    parser.add_argument("--gloves-archive", type=Path, required=True)
+    parser.add_argument("--crafting-archive", type=Path)
+    parser.add_argument("--pickup-archive", type=Path, help="Pickup Cargo Capacity V4, Nexus file 581")
+    parser.add_argument("--remote-archive", type=Path)
+    parser.add_argument("--lost-cargo-archive", type=Path)
+    parser.add_argument("--bandwidth-archive", type=Path)
+    parser.add_argument("--gloves-archive", type=Path)
     parser.add_argument("--native-build-dir", type=Path,
                         help="Output of the Suite native build. Defaults to the checked 1.14 baseline for guarded modules.")
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
     archives = {
         "climbing-power-gloves-range": args.gloves_archive,
+        "pickup-cargo-capacity": args.pickup_archive,
         "crafting-unlocks": args.crafting_archive,
         "remote-orders-scaled": args.remote_archive,
         "lost-cargo-likes-booster": args.lost_cargo_archive,
@@ -35,17 +37,17 @@ def main():
     specs = [(None, catalog["loader"])]
     specs.extend((mod["id"], f) for mod in catalog["mods"] for f in mod["files"])
     for mod, f in specs:
-        if f.get("requireControlFlowGuard"):
+        if mod in {"lost-cargo-likes-booster", "chiral-bandwidth-costs"} and f.get("requireControlFlowGuard"):
             source = (args.native_build_dir / mod / f["target"] if args.native_build_dir
                       else args.baseline / f["payload"])
             raw = source.read_bytes()
-        elif mod in archives:
+        elif archives.get(mod):
             with zipfile.ZipFile(archives[mod]) as archive:
                 names = [n for n in archive.namelist() if Path(n).name == f["target"]]
                 if len(names) != 1:
                     raise ValueError(f"Missing or ambiguous archive target: {f['target']}")
                 raw = archive.read(names[0])
-        elif mod == "all-containers-small":
+        elif mod == "all-containers-small" and args.container_asi:
             raw = args.container_asi.read_bytes()
         elif mod == "atlas-chiral-boots" and args.atlas_boots_asi:
             raw = args.atlas_boots_asi.read_bytes()

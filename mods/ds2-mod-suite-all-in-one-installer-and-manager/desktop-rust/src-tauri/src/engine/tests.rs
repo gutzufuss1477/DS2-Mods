@@ -135,10 +135,17 @@ fn complete_release_installs_on_a_clean_game_and_switches_variants() {
 #[test]
 fn all_defaults_are_valid_and_complete() {
     let data = Data::load();
-    assert_eq!(data.fields.len(), 403);
+    assert_eq!(data.fields.len(), 405);
     assert_eq!(data.templates.len(), 24);
     assert_eq!(data.catalog.mods.len(), 32);
     data.validate_values(&data.defaults()).unwrap();
+    let limit = data.fields.iter().find(|f| f.key == "MaxCargoItems").unwrap();
+    for value in ["0", "160", "303", "480"] {
+        assert_eq!(limit.normalize(value).unwrap(), value);
+    }
+    for value in ["-1", "1", "159", "481", "160.5"] {
+        assert!(limit.normalize(value).is_err());
+    }
 }
 #[test]
 fn invalid_values_and_relationships_fail() {
@@ -924,6 +931,7 @@ fn published_binaries_upgrade_without_losing_settings_or_originals() {
         "extended-bt-cord-cutting-range",
     ];
     let installed_mods = [
+        "pickup-cargo-capacity",
         "climbing-power-gloves-range",
         "lost-cargo-likes-booster",
         "chiral-bandwidth-costs",
@@ -962,6 +970,8 @@ fn published_binaries_upgrade_without_losing_settings_or_originals() {
         game.join("version.dll"),
     )
     .unwrap();
+    let pickup_ini = game.join("PickupCargoCapacity.ini");
+    fs::write(&pickup_ini, "; my pickup\r\n[PickupCargoCapacity]\r\nCapacityUnits=480\r\nRearIndicatorScaling=0\r\n").unwrap();
     let cfg = "ds2_lost_cargo_likes_booster.ini";
     let bandwidth_ini = game.join("ds2_chiral_bandwidth_costs.ini");
     fs::write(&bandwidth_ini, b"[ChiralBandwidthCosts]\r\nPostbox=13\r\n").unwrap();
@@ -984,7 +994,12 @@ fn published_binaries_upgrade_without_losing_settings_or_originals() {
     assert!(fs::read_to_string(&bandwidth_ini)
         .unwrap()
         .contains("Postbox=13"));
+    let pickup = fs::read_to_string(&pickup_ini).unwrap();
+    for expected in ["; my pickup", "CapacityUnits=480", "RearIndicatorScaling=0", "MaxCargoItems=0", "MenuCapacityScaling=1"] {
+        assert!(pickup.lines().any(|line| line == expected), "Missing {expected}");
+    }
     for id in [
+        "pickup-cargo-capacity",
         "lost-cargo-likes-booster",
         "chiral-bandwidth-costs",
         "atlas-chiral-boots",
