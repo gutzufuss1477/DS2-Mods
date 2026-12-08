@@ -1,0 +1,32 @@
+{
+  "name": "Cargo Capacity Expansion for Pickup",
+  "nexus_version": "4",
+  "asi_version": "1.1.0",
+  "release_date": "2026-12-08",
+  "archive": "DS2_Pickup_Cargo_Capacity_v1.1.0.zip",
+  "archive_sha256": "a0c1f4ac3c96f957158d29a96b1d5b9f8761bc9fda49d2956f035acedfdf317a",
+  "archive_bytes": 71261,
+  "asi_sha256": "edcfa25500715b4c8bb6b077affc129989c70facb8dd4c21ba1fb1c89527f2a0",
+  "supported_ds2_version": "1.10.89.0",
+  "supported_ds2_sha256": "BF3D1C665545930BC850D8F5DF486F7395885BB729D4FD408FDB03390DE0765B",
+  "native_checks": 3647805,
+  "in_game_confirmed": "303 S packages at 480 capacity: 63% menu and seven white rear segments",
+  "remaining_in_game_tests": [
+    "480/481-package boundary",
+    "mixed-size packing",
+    "save/reload above 160 packages"
+  ],
+  "hook_implementations_unchanged_from": "1.1.0-test.2",
+  "hardening": [
+    "ASLR",
+    "high-entropy ASLR",
+    "NX",
+    "CFG"
+  ],
+  "no_writable_executable_pe_sections": true,
+  "nexus_file_id": 581,
+  "nexus_download_url": "https://www.nexusmods.com/deathstranding2onthebeach/mods/61?tab=files&file_id=581",
+  "nexus_scan_status_at_publication": "cleared",
+  "public_page_verified": true,
+  "public_page_scan_label": "Safe to use"
+}

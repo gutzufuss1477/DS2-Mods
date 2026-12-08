@@ -1,0 +1,44 @@
+Carry more cargo in the Off-road Pickup, with rear load lights and menu percentages that match the configured space.
+
+[center][size=4][b][url=https://ko-fi.com/gutzufuss]Support my mods on Ko-fi[/url][/b][/size]
+Optional support helps me keep making updates. Thank you![/center]
+
+[b]New in V4[/b]
+[list]
+[*]Separate limits for cargo size and the number of individual packages: small containers can now use the expanded space beyond the original 160-package limit.[/*]
+[*]Rear lights account for both space and package count.[/*]
+[*]The cargo-menu percentage, circle and vehicle-list bar now scale to your configured capacity.[/*]
+[/list]
+
+[b]Capacity and settings[/b]
+[code][PickupCargoCapacity]
+Enabled=1
+CapacityUnits=320
+MaxCargoItems=0
+RearIndicatorScaling=1
+MenuCapacityScaling=1[/code]
+[list]
+[*][b]CapacityUnits[/b]: 160-480 size units, rounded down to a multiple of 16. Default: 320. S/M/L/XL cargo uses 1/2/4/6 units.[/*]
+[*][b]MaxCargoItems[/b]: 0 follows CapacityUnits; alternatively set 160-480 packages. Both limits apply, so larger containers reduce the number that fits.[/*]
+[*][b]RearIndicatorScaling=1[/b]: rear lights follow the more heavily used limit and include the package-count limit in the red/full indication.[/*]
+[*][b]MenuCapacityScaling=1[/b]: corrects the size-capacity percentage and gauges, including loading/unloading previews. This percentage measures space, not weight or a separately lowered MaxCargoItems.[/*]
+[/list]
+For 480 size units and up to 480 packages, use CapacityUnits=480 and MaxCargoItems=0 (or 480).
+
+[b]Requirements[/b]
+Windows x64, Steam [b]DS2.exe 1.10.89.0[/b] and a working [url=https://github.com/ThirteenAG/Ultimate-ASI-Loader]x64 ASI loader[/url] (not included).
+
+[b]Install / update[/b]
+Close the game. Copy [b]PickupCargoCapacity.asi and PickupCargoCapacity.ini[/b] from the archive beside [b]DS2.exe[/b]. Keep only one version installed. When keeping an older INI, preserve your capacity setting and add MaxCargoItems=0 and MenuCapacityScaling=1; keep RearIndicatorScaling=1. Restart after changing settings.
+
+[b]Verified test scope[/b]
+In game, 303 S containers at capacity 480 showed [b]63%[/b] and seven white rear segments. Native tests cover all 21 capacity settings. The 480/481-package boundary, mixed-size packing and save/reload above 160 packages remain unverified for this update.
+
+[b]Removing the mod or lowering limits[/b]
+First unload to fit the new limits. Before complete removal, reduce cargo to [b]160 size units AND 160 packages or less[/b], then close the game and remove this mod's ASI/INI. Keep any shared ASI loader.
+
+[url=https://github.com/gutzufuss1477/DS2-Mods/tree/main/mods/cargo-capacity-expansion-for-pickup]Full instructions and source on GitHub[/url]
+V4 uses ASI product version 1.1.0.
+
+[b]Credits[/b]
+Thanks to the DS2 modding community and everyone who tested the mod. Thanks to Slickdrac for identifying the separate package-count limit.

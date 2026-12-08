@@ -6,6 +6,7 @@ EXPORTS
   DisableThreadLibraryCalls
   FlushInstructionCache
   GetCurrentProcess
+  GetCurrentProcessId
   GetModuleFileNameW
   GetModuleHandleW
   GetPrivateProfileIntW

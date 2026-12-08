@@ -1,0 +1,1 @@
+Expand the Off-road Pickup to 160-480 cargo size units and up to 480 individual packages, with scaled rear lights and corrected menu percentages. Configurable INI; default capacity remains 320.

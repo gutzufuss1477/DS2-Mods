@@ -1,0 +1,1 @@
+V4 / ASI 1.1.0: separate package limit, scaled rear lights and corrected menu gauges. Default 320; configurable 160-480. DS2 1.10.89.0 and x64 ASI loader required. Verified: 303 S at 480 = 63%. EN/DE instructions included.

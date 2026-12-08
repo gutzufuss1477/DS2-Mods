@@ -8,7 +8,7 @@ Current Nexus-published mods by gutzufuss1477. Names and file versions follow Ne
 | [Vehicle Enhancements - Hill Assist and Speed Boost](mods/vehicle-enhancements-hill-assist-and-speed-boost/) | 2 |
 | [Remote Orders Overlay](mods/remote-orders-overlay/) | 4 |
 | [Lost Cargo Like Boost](mods/lost-cargo-like-boost/) | 4 |
-| [Cargo Capacity Expansion for Pickup](mods/cargo-capacity-expansion-for-pickup/) | 3 |
+| [Cargo Capacity Expansion for Pickup](mods/cargo-capacity-expansion-for-pickup/) | 4 (ASI 1.1.0); package-count expansion and corrected menu gauges |
 | [Porter Grade Booster](mods/porter-grade-booster/) | 1 |
 | [Remove DHV Magellan penalty](mods/remove-dhv-magellan-penalty/) | 1.1.0 |
 | [Cargo Capacity Expansion for Tri-Cruiser](mods/cargo-capacity-expansion-for-tri-cruiser/) | 2 |

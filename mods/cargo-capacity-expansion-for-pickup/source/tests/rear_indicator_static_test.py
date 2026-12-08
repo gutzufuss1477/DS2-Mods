@@ -8,7 +8,12 @@ sites = {
     0x0118809B: bytes.fromhex('49 83 FE 2C'),
     0x011881D1: bytes.fromhex('48 83 FB 0B'),
     0x01F9369A: bytes.fromhex('0F B6 48 37 84 C9'),
-    0x01F93792: bytes.fromhex('0F B6 70 37 44 0F B6 70 36')
+    0x01F93792: bytes.fromhex('0F B6 70 37 44 0F B6 70 36'),
+    0x0118623F: bytes.fromhex('41 0F B7 40 04'),
+    0x01195D16: bytes.fromhex('0F B7 41 26 66 89 42 26'),
+    0x01197A08: bytes.fromhex('0F B7 46 26 3B F8'),
+    0x01559D73: bytes.fromhex('0F BF 4F 06 BB 01 00 00 00'),
+    0x0156A17C: bytes.fromhex('0F B7 70 20 0F B7 78 22')
 }
 
 def check_binary(path):
@@ -29,7 +34,7 @@ def check_binary(path):
     for rva,v in sites.items():
         actual=d[file_offset(rva):file_offset(rva)+len(v)]
         assert actual==v, (hex(rva),actual.hex(),v.hex())
-    print('PASS: six original-byte instruction sites in DS2.exe')
+    print('PASS: eleven original-byte instruction sites in DS2.exe')
 
 def stage(used,usable):
     return min(10,(used*10+usable-1)//usable)

@@ -1,0 +1,7 @@
+Added MaxCargoItems for the separate Pickup package-count limit (160-480; 0 follows CapacityUnits).
+Rear lights now account for both occupied space and package count, including red/full indication.
+Corrected the cargo-menu percentage, circle and vehicle-list bar for the configured capacity.
+Kept the 320-unit default, loading/unloading previews and normal behavior for other owners.
+Added coordinated patch validation/rollback, process identification in status and native tests.
+In-game confirmed: 303 S packages at 480 capacity display 63% and seven white rear segments. Full-boundary, mixed-size and save/reload testing above 160 packages remain open.
+Nexus version 4; ASI/source version 1.1.0.

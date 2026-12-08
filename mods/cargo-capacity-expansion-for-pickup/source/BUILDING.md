@@ -7,7 +7,13 @@
 - Workload: **Desktop development with C++**
 - Component: a Windows 10/11 SDK
 
-The recommended v1.0.2 release is compiled as a conventional native x64 DLL/ASI with the static C/C++ runtime, normal DLL startup, stack protection and Control Flow Guard. It includes Windows product/version metadata and enables ASLR, DEP and high-entropy ASLR.
+The v1.1.0 build is compiled as a conventional native x64 DLL/ASI with the static C/C++ runtime, normal DLL startup, stack protection and Control Flow Guard. It includes release version metadata and enables ASLR, DEP and high-entropy ASLR. The user confirmed the 303-S-package/480-capacity display case; see VALIDATION.md for remaining coverage.
+
+Run `scripts\\test-native.cmd` in the same x64 developer environment. It executes
+the actual generated hooks against synthetic objects and verifies both rear
+displays, menu denominators, item-limit filtering, register/flags/stack preservation and rollback.
+Then run `python tests/rear_indicator_static_test.py <DS2.exe>` for byte anchors.
+Package with `scripts\\build-package.ps1`; see `TEST_PLAN.md` for the user test.
 
 ## Method 1: MSVC
 
