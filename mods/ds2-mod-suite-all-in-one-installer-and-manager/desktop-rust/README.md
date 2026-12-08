@@ -1,6 +1,6 @@
-# DS2 Mod Suite 1.17.1
+# DS2 Mod Suite 1.18.0-dev.1
 
-Install, update and configure DS2 mods in one window. All mod files are included.
+Development reference for the 31-component offline Suite. The binary hashes are still the 1.17.1 reference values. The 23 diagnostic-file changes are tracked separately in the [source validation report](../../../validation/mod-logging/development.md). This version has no published ZIP.
 
 1. Close Death Stranding 2. Extract the **entire ZIP into a new folder**.
 2. Start `DS2ModManager.exe` from the extracted folder.
@@ -41,8 +41,8 @@ The manager checks the supported game fingerprint before making changes.
 
 ## Included
 
-- 32 components, including All Containers Small, APAS and optional Free Mining.
-- 406 editable settings in 25 INIs, with JSON profile import/export.
+- 31 components, including All Containers Small, APAS and optional Free Mining.
+- 404 editable settings in 25 INIs, with JSON profile import/export.
 - English, German, French, Spanish, Italian, Simplified Chinese, Japanese,
   Korean, Brazilian Portuguese and Russian interface.
 - Automatic dependencies, mutually exclusive variants and checked file backups.
@@ -50,8 +50,7 @@ The manager checks the supported game fingerprint before making changes.
 **Crafting Overhaul 1.10.2** includes the ATLAS boot model selector and the
 Lv. 3 Bokka combat skeleton. Both settings are in the central editor. The manager
 upgrades the previous stable release and the separate boot selector test while
-preserving your settings. The Chiral Boots addon takes priority over the boot model. **Remote Orders** offers the multilingual overlay and the German/English
-Nexus V4 overlay with adjustable scaling. Select one build per mod.
+preserving your settings. The Chiral Boots addon takes priority over the boot model. **Remote Orders** includes the multilingual 0.2.0 overlay. An existing V4 installation and its scale setting are preserved when applying changes to other mods.
 
 The bundled ATLAS Chiral Boots update preserves existing cache work files and
 checks the contents of each new cache before replacing the previous copy.

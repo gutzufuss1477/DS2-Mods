@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "suiteVersion": "1.17.1",
+  "suiteVersion": "1.18.0-dev.1",
   "quarantinedBinaries": {
     "58F7007F9C4727D6173D623A5FB5762BF48DC720D88A265F6D88874DBDB93373": "Gloves 1.1.1 (Nexus 349)",
     "C91E7C097AB8C284F8FF951CBC156AA3809371E709479FAECCED75725C3E6914": "APAS (Nexus 280)",
@@ -57,7 +57,8 @@
           "previousHashes": [
             "78F4D90B6473F9163E65A227AE6444D516133ABAC34C9E6575BD2B13C3CB60B6",
             "CC0B87EE369D2CCCF5EFD1D672ADD55DB0FC59C50E7A6460072A363377CE3BC1"
-          ]
+          ],
+          "requireControlFlowGuard": true
         },
         {
           "payload": "payload/mods/hill-assist-and-speed-boost/PickupTruckHillAssist.ini",
@@ -119,7 +120,8 @@
           "kind": "binary",
           "previousHashes": [
             "905CC132AE77427977315080646E9EFE62F074404019D495B785C3B6FC10D42A"
-          ]
+          ],
+          "requireControlFlowGuard": true
         }
       ],
       "obsoleteFiles": [
@@ -161,7 +163,8 @@
           "kind": "binary",
           "previousHashes": [
             "2DB7F24180A43A4595AF594E6C84DE1199A2697899C60B3758C0E2BBB633E512"
-          ]
+          ],
+          "requireControlFlowGuard": true
         }
       ]
     },
@@ -181,7 +184,8 @@
           "kind": "binary",
           "previousHashes": [
             "068AB3173656924C39E498D11DF30FDB32F7FB20CABC11E92706A17A8FD372EA"
-          ]
+          ],
+          "requireControlFlowGuard": true
         },
         {
           "payload": "payload/mods/coffin-board-all-terrain-speed/ds2_coffin_board_all_terrain_speed.ini",
@@ -207,7 +211,8 @@
           "kind": "binary",
           "previousHashes": [
             "4FAE089E17D86D8DA0DAE61C6F91A383864944C5918C94725A0C758947E35747"
-          ]
+          ],
+          "requireControlFlowGuard": true
         }
       ],
       "obsoleteFiles": [
@@ -264,7 +269,8 @@
           "kind": "binary",
           "previousHashes": [
             "E930E2B6C59A955789A2E5F4D967D9BFC30F57CA2DBA9061039841A1F4E8AB99"
-          ]
+          ],
+          "requireControlFlowGuard": true
         },
         {
           "payload": "payload/mods/sam-stats-booster/SamStatsBooster.ini",
@@ -290,7 +296,8 @@
           "kind": "binary",
           "previousHashes": [
             "7AD9D021E0F7D1E61CA50C9F40D803954B49083A88C31335A18A34BE8F0E2213"
-          ]
+          ],
+          "requireControlFlowGuard": true
         },
         {
           "payload": "payload/mods/porter-grade-booster/PorterGradeBooster.ini",
@@ -371,7 +378,8 @@
           "kind": "binary",
           "previousHashes": [
             "FC5D96527EE85696B7E796F911DB8414BF0834A6D8418318A4133D26392B09F3"
-          ]
+          ],
+          "requireControlFlowGuard": true
         },
         {
           "payload": "payload/mods/construction-anywhere/ds2_construction_anywhere.ini",
@@ -397,7 +405,8 @@
           "kind": "binary",
           "previousHashes": [
             "FD73C65DDA920CA60761922DAE1E5A16CF37A649CF26AE1114D717ADF493B6C5"
-          ]
+          ],
+          "requireControlFlowGuard": true
         },
         {
           "payload": "payload/mods/construction-max-level-on-build/ds2_construction_max_level_on_build.ini",
@@ -423,7 +432,8 @@
           "kind": "binary",
           "previousHashes": [
             "20B922F78393B44E61CA9BE44C689652554A7BA8398C34FED1CCE35D2EEC10D2"
-          ]
+          ],
+          "requireControlFlowGuard": true
         },
         {
           "payload": "payload/mods/weapons-anywhere/ds2_weapons_anywhere.ini",
@@ -449,7 +459,8 @@
           "kind": "binary",
           "previousHashes": [
             "DBC9126DA373EF13285499BDA1131C9B6AC36CC6C430F197210810BBD8D4A6BD"
-          ]
+          ],
+          "requireControlFlowGuard": true
         },
         {
           "payload": "payload/mods/zipline-range/ds2_zipline_range.ini",
@@ -503,7 +514,8 @@
           "previousHashes": [
             "235556A9F4FCF8D45707D16598190FD62CF9DB2C5BEB4BC566050F87B85F64EE",
             "E8BB57DCE383CD8542041985E9165EF522FD02B40580A9EDAD715D8F5F1D2EEA"
-          ]
+          ],
+          "requireControlFlowGuard": true
         },
         {
           "payload": "payload/mods/infrastructure-one-unit/ds2_infrastructure_one_unit.ini",
@@ -570,7 +582,8 @@
           "kind": "binary",
           "previousHashes": [
             "02C3046773001DC6499B6B670C6DD0903F37F29EF5D19F1DB4A8DB1F2F183821"
-          ]
+          ],
+          "requireControlFlowGuard": true
         },
         {
           "payload": "payload/mods/remote-orders-overlay/DS2_Remote_Orders_Overlay.ini",
@@ -584,39 +597,7 @@
           "target": "DS2_Remote_Orders_Overlay_LOCALIZED_TEST.asi",
           "sha256": "84A9ABCC0E048B4B7625C2B21EA14971ECF7CED5D4F26559BFA63187CE1A7E00"
         }
-      ],
-      "exclusiveGroup": "remote-orders"
-    },
-    {
-      "id": "remote-orders-scaled",
-      "name": "Remote Orders Overlay (4K)",
-      "version": "4",
-      "category": "Interface",
-      "categoryDe": "Interface",
-      "description": "Resolution-aware overlay with German and English text.",
-      "descriptionDe": "Overlay mit Auflösungsskalierung und deutschen oder englischen Texten.",
-      "files": [
-        {
-          "payload": "payload/mods/remote-orders-scaled/DS2_Remote_Orders_Overlay.asi",
-          "target": "DS2_Remote_Orders_Overlay.asi",
-          "sha256": "6D8E1F906ADDFA619DD9A9083BD94D8F026AC06FC8BB85B4309801DD17ACB2C1",
-          "kind": "binary"
-        },
-        {
-          "payload": "payload/mods/remote-orders-scaled/DS2_Remote_Orders_Overlay.ini",
-          "target": "DS2_Remote_Orders_Overlay.ini",
-          "sha256": "B896BBF861496B56C41EC1079E3BED8597E1E39CE2CE8455A17A49B223547F8B",
-          "kind": "config"
-        }
-      ],
-      "obsoleteFiles": [
-        {
-          "target": "DS2_Remote_Orders_Overlay_LOCALIZED_TEST.asi",
-          "sha256": "84A9ABCC0E048B4B7625C2B21EA14971ECF7CED5D4F26559BFA63187CE1A7E00"
-        }
-      ],
-      "exclusiveGroup": "remote-orders",
-      "settingsModId": "remote-orders-overlay"
+      ]
     },
     {
       "id": "extended-bt-cord-cutting-range",
@@ -635,7 +616,8 @@
           "previousHashes": [
             "AF65DEC8FA5704D5C4D4DE52B337FE78D2811BD319A9DA8E640B8199669E490F",
             "31FEE85B8FAEC3D2AAA453995FEF8C8539D025555586FB20EC4520365990F1AD"
-          ]
+          ],
+          "requireControlFlowGuard": true
         },
         {
           "payload": "payload/mods/extended-bt-cord-cutting-range/ds2_extended_bt_cord_cutting_range.ini",
@@ -674,7 +656,8 @@
             "96F49E5928545AA7839CAA1417305588BF4A1080E207EAD4B71122380D85D899",
             "5191D9A1A39169D36E5DCA613A83E985143650895ED714489CDB032BF3217A5A",
             "8B1F9910A46B1E7929084ACEF23340131382BBA2D059B2CD24A9BD86EA16E4B9"
-          ]
+          ],
+          "requireControlFlowGuard": true
         },
         {
           "payload": "payload/mods/apas-memory-costs/ds2_apas_memory_costs.ini",
@@ -700,7 +683,8 @@
           "kind": "binary",
           "previousHashes": [
             "D2CDD6D998163009D60257AF1D8ACF1274B30387A16846B0969DFB538D3013BD"
-          ]
+          ],
+          "requireControlFlowGuard": true
         },
         {
           "payload": "payload/mods/proficiency-bonus-multiplier/DS2_ProficiencyBonusMultiplier.ini",
@@ -726,7 +710,8 @@
           "kind": "binary",
           "previousHashes": [
             "B9FCD0469783B6973BBF33D2396DF5884799734A476AC07A851F6B0CF6E4015B"
-          ]
+          ],
+          "requireControlFlowGuard": true
         },
         {
           "payload": "payload/mods/improved-odradek-scan/ds2_odradek_scan.ini",
@@ -753,7 +738,8 @@
           "kind": "binary",
           "previousHashes": [
             "EA16EC54D380D1CDB30D52C12197D92650C10877E0F9B6D551E29AB90E77643C"
-          ]
+          ],
+          "requireControlFlowGuard": true
         }
       ],
       "obsoleteFiles": []
@@ -808,7 +794,8 @@
           "kind": "binary",
           "previousHashes": [
             "6F6E2256F58B766822915DBA3801D32678C24A2EF855F1BDA9B0A16859FD3E7F"
-          ]
+          ],
+          "requireControlFlowGuard": true
         },
         {
           "payload": "payload/mods/jump-ramp-unlimited/ds2_jump_ramp_unlimited.ini",
@@ -837,7 +824,8 @@
           "kind": "binary",
           "previousHashes": [
             "23272BF40C571C5CDBEED9148459CFAA1D7F20F0E76F2A08D5E83A5DA11E2567"
-          ]
+          ],
+          "requireControlFlowGuard": true
         },
         {
           "payload": "payload/mods/beach-jump-with-cargo/ds2_beach_jump_with_cargo.ini",
@@ -863,7 +851,8 @@
           "kind": "binary",
           "previousHashes": [
             "DCA56B593B0CF2B81A59CEA764455D7EEFF678371E492E6C6C610D2B5F6D9A3B"
-          ]
+          ],
+          "requireControlFlowGuard": true
         },
         {
           "payload": "payload/mods/sam-overhaul/ds2_sam_overhaul.ini",
@@ -1053,43 +1042,6 @@
       "description": "Choose the ATLAS boot model. The Chiral Boots addon overrides this setting."
     },
     {
-      "id": "remote-orders-overlay|DS2_Remote_Orders_Overlay.ini|Overlay|Scale",
-      "modId": "remote-orders-overlay",
-      "target": "DS2_Remote_Orders_Overlay.ini",
-      "section": "Overlay",
-      "key": "Scale",
-      "type": "presetOrDecimal",
-      "defaultValue": "auto",
-      "choices": [
-        "auto",
-        "1080p",
-        "1440p",
-        "2160p",
-        "4k"
-      ],
-      "min": 0.75,
-      "max": 2.5,
-      "label": "Overlay scale",
-      "description": "auto, 1080p, 1440p, 2160p, 4k, or 0.75–2.50",
-      "onlyFor": "remote-orders-scaled"
-    },
-    {
-      "id": "remote-orders-scaled|DS2_Remote_Orders_Overlay.ini|Localization|Language",
-      "modId": "remote-orders-scaled",
-      "target": "DS2_Remote_Orders_Overlay.ini",
-      "section": "Localization",
-      "key": "Language",
-      "type": "choice",
-      "choices": [
-        "auto",
-        "en",
-        "de"
-      ],
-      "defaultValue": "auto",
-      "label": "Language",
-      "onlyFor": "remote-orders-scaled"
-    },
-    {
       "id": "pickup-cargo-capacity|PickupCargoCapacity.ini|PickupCargoCapacity|MaxCargoItems",
       "modId": "pickup-cargo-capacity",
       "target": "PickupCargoCapacity.ini",
@@ -1134,8 +1086,5 @@
       "label": "Diagnostic log",
       "description": "Write a diagnostic log after restarting the game."
     }
-  ],
-  "fieldVariants": {
-    "remote-orders-overlay|DS2_Remote_Orders_Overlay.ini|Localization|Language": "remote-orders-overlay"
-  }
+  ]
 }

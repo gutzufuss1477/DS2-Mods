@@ -29,9 +29,20 @@ class CatalogProtectionTests(unittest.TestCase):
 
     def test_suite_builds_keep_control_flow_guard(self):
         catalog = json.loads(Path(__file__).with_name('catalog.json').read_text(encoding='utf-8'))
-        guarded = {f['target'] for mod in catalog['mods'] for f in mod['files']
-                   if f.get('requireControlFlowGuard')}
-        self.assertLessEqual({'ds2_chiral_bandwidth_costs.asi', 'ds2_lost_cargo_likes_booster.asi'}, guarded)
+        guarded = {mod['id'] for mod in catalog['mods'] for f in mod['files']
+                   if f['kind'] == 'binary' and f.get('requireControlFlowGuard')}
+        # These retained variants had guard instrumentation and a target table in 1.17.1.
+        previous = {
+            'apas-memory-costs', 'beach-jump-with-cargo', 'chiral-bandwidth-costs',
+            'coffin-board-all-terrain-speed', 'construction-anywhere', 'construction-max-level-on-build',
+            'extended-bt-cord-cutting-range', 'floating-carrier-cargo-capacity', 'high-density-backpack-classic',
+            'high-density-backpack-modules', 'hill-assist-and-speed-boost', 'improved-odradek-scan',
+            'infrastructure-one-unit', 'jump-ramp-unlimited', 'lost-cargo-likes-booster',
+            'pickup-cargo-capacity', 'porter-grade-booster', 'proficiency-bonus-multiplier',
+            'remote-orders-overlay', 'sam-overhaul', 'sam-stats-booster', 'tri-cruiser-cargo-capacity',
+            'weapons-anywhere', 'zipline-range',
+        }
+        self.assertLessEqual(previous, guarded)
 
 
 class PackageIntegrityTests(unittest.TestCase):

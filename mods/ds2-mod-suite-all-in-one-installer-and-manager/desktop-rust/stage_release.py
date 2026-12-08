@@ -18,7 +18,6 @@ def main():
                         help="Cache-fixed ATLAS Chiral Boots ASI. May be omitted for baselines that already include it.")
     parser.add_argument("--crafting-archive", type=Path)
     parser.add_argument("--pickup-archive", type=Path, help="Pickup Cargo Capacity V4, Nexus file 581")
-    parser.add_argument("--remote-archive", type=Path)
     parser.add_argument("--lost-cargo-archive", type=Path)
     parser.add_argument("--bandwidth-archive", type=Path)
     parser.add_argument("--gloves-archive", type=Path)
@@ -30,7 +29,6 @@ def main():
         "climbing-power-gloves-range": args.gloves_archive,
         "pickup-cargo-capacity": args.pickup_archive,
         "crafting-unlocks": args.crafting_archive,
-        "remote-orders-scaled": args.remote_archive,
         "lost-cargo-likes-booster": args.lost_cargo_archive,
         "chiral-bandwidth-costs": args.bandwidth_archive,
     }

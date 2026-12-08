@@ -1,5 +1,16 @@
 [
   {
+    "id": "chiral-bandwidth-costs",
+    "directory": "custom-chiral-bandwidth-costs-per-construction/source",
+    "version": "1.0.0",
+    "description": "Chiral Bandwidth Costs",
+    "compiler": "LLVM",
+    "sources": ["src/chiral_bandwidth_costs.cpp"],
+    "sharedHeaders": ["tools/native/checked_log.hpp"],
+    "libraries": ["kernel32.lib"],
+    "file": "ds2_chiral_bandwidth_costs.asi"
+  },
+  {
     "id": "hill-assist-and-speed-boost",
     "directory": "vehicle-enhancements-hill-assist-and-speed-boost/source",
     "version": "1.1.0",
