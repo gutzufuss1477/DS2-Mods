@@ -1,0 +1,1 @@
+Hides installed modules, physical charms and the chiral crystal container together. Install ASI + INI alongside one main Backpack variant. One INI switch: 1 hides, 0 disables; restart required. DS2 1.10.89.0. German/English instructions included.

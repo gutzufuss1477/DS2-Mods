@@ -1,0 +1,44 @@
+Fit up to 30 functional backpack modules and eight equipped charms into one backpack.
+
+[center][size=4][b][url=https://ko-fi.com/gutzufuss]☕ Support my mods on Ko-fi[/url][/b][/size]
+Optional support helps me keep making updates. Thank you![/center]
+
+[b]Features[/b]
+[list]
+[*]Main version uses one-cell placement, automatic free-cell selection and hides excess module models.[/*]
+[*]Eight charm slots: two visible and six invisible. Only unlocked, equipped charms contribute.[/*]
+[*]Optional Classic Overlap keeps manually chosen positions and visible overlapping models.[/*]
+[*]Optional [b]Backpack Visibility Add-on 1.0.0[/b] hides installed modules, both physical charms and the attached chiral crystal container with one combined INI setting.[/*]
+[/list]
+
+[b]Requirements[/b]
+Windows x64, Steam [b]DS2.exe 1.10.89.0[/b] and a working [url=https://github.com/ThirteenAG/Ultimate-ASI-Loader]x64 ASI loader[/url] (not included).
+
+[b]Install / update the main mod[/b]
+Close the game. Install the ASI from [b]one main variant only[/b] beside DS2.exe; remove old copies of the main Backpack ASI from all active loader folders. Keep [b]DS2_HighDensityBackpackModules.charms.ini[/b] when updating or switching variants.
+
+[b]Optional: Backpack Visibility Add-on 1.0.0[/b]
+Download it from [b]Optional files[/b] and extract [b]DS2_BackpackVisibility.asi[/b] plus [b]DS2_BackpackVisibility.ini[/b] beside DS2.exe, in the same active loader folder. Keep your chosen main Backpack ASI installed. The add-on is a separate download and works alongside one main variant.
+
+In DS2_BackpackVisibility.ini:
+[code][BackpackVisibility]
+HideAttachmentsAndCrystalContainer=1[/code]
+[b]1[/b] hides installed backpack modules, both physical charms and the attached crystal container together. [b]0[/b] disables the add-on. Restart the game after changing the option. Keep the INI beside the add-on ASI and load only one copy of this add-on.
+
+This changes their appearance only; equipped items, their effects and crystal inventory are retained. The backpack itself, cargo, protective cover and an uninstalled module's placement preview remain visible. The six extra charm slots already have no physical models.
+
+Hiding was confirmed in backpack customization and gameplay with Clean 1.1.0. Offline checks also cover patch compatibility with Classic Overlap; every module/charm variant, cutscene and detached crystal action has not been visually verified. German and English instructions are included.
+
+To remove only the visibility add-on, close the game and delete DS2_BackpackVisibility.asi; its INI and log can also be removed. No equipment removal is needed for this visual add-on.
+
+[b]Important[/b]
+[list]
+[*][b]Before uninstalling the main mod:[/b] unequip extra charms, restore a layout that fits vanilla module footprints, apply and save, then close the game and remove the main ASI.[/*]
+[*]The six extra charm choices are stored in the charm INI and shared across saves in this installation; native two-charm choices stay in the save.[/*]
+[*]Native effect limits still apply. Classic Overlap passed local checks but has not been tested in game; not every charm effect/save-switch case has been measured.[/*]
+[/list]
+
+[url=https://github.com/gutzufuss1477/DS2-Mods/tree/main/mods/high-density-backpack]Full instructions and source on GitHub[/url]
+
+[b]Credits[/b]
+Thanks to the DS2 modding community and everyone who tested the mod.

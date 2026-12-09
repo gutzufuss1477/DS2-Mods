@@ -15,7 +15,7 @@ Current Nexus-published mods by gutzufuss1477. Names and file versions follow Ne
 | [High Porter Tower (aka Cargo increase for Floating Carrier)](mods/high-porter-tower-aka-cargo-increase-for-floating-carrier/) | 1 |
 | [Sam's stats boost](mods/sam-s-stats-boost/) | 1 |
 | [Infrastructure Material Reducer](mods/infrastructure-material-reducer/) | 1.1.0; optional Free Mining beta |
-| [High Density Backpack](mods/high-density-backpack/) | 1.1.0 |
+| [High Density Backpack](mods/high-density-backpack/) | 1.1.0; optional Backpack Visibility Add-on 1.0.0 |
 | [Construction Anywhere](mods/construction-anywhere/) | 1 |
 | [Faster and longer Ziplines](mods/faster-and-longer-ziplines/) | 1 |
 | [Custom Chiral Bandwidth Costs per Construction](mods/custom-chiral-bandwidth-costs-per-construction/) | 1 |

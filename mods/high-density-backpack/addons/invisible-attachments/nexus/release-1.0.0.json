@@ -1,0 +1,18 @@
+{
+  "game": "deathstranding2onthebeach",
+  "mod": 68,
+  "archive": "../release/DS2_Backpack_Visibility_Addon_v1.0.0.zip",
+  "sha256": "0a0b6689efdd1fdc5287ca237fbe6b710d8c2cb21b39c4db17d6f7160c95992f",
+  "name": "Backpack Visibility Add-on 1.0.0",
+  "version": "1.0.0",
+  "category": "optional",
+  "new_file": true,
+  "file_description": "file-description.txt",
+  "summary": "../../../nexus/summary.txt",
+  "description": "../../../nexus/description.bbcode.txt",
+  "update_mod_version": false,
+  "archive_existing_file": false,
+  "primary_mod_manager_download": false,
+  "allow_mod_manager_download": false,
+  "show_requirements_pop_up": false
+}

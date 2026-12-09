@@ -1,0 +1,4 @@
+# Preserve the exact shipped text bytes used by the release ZIP and hash manifest.
+README_DE.txt -text
+README_EN.txt -text
+config/DS2_BackpackVisibility.ini -text
