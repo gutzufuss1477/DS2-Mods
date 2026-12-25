@@ -1,0 +1,20 @@
+{
+  "name": "Catapult Pod Range - Smooth Steering and Flight Preview",
+  "game": "DEATH STRANDING 2: ON THE BEACH",
+  "nexusGame": "deathstranding2onthebeach",
+  "nexusModId": null,
+  "nexusUrl": null,
+  "pageVersion": null,
+  "sourceStatus": "release-workspace",
+  "sourceVersion": "1.2.0",
+  "sourceNote": "New standalone mod. Nexus page pending.",
+  "asiSha256": "aedcf0d71f0835d81babb0600002a2cee1c1ecd8422e4cec0210bed6ef301ffd",
+  "preparedFile": {
+    "name": "DS2_Catapult_Pod_Range_v1.2.0.zip",
+    "version": "1.2.0",
+    "category": "MAIN",
+    "sha256": "f1d71013f50d6b3621b2b23bacda6e52096d5b8a9aba7724e6fe109d2fce9ba6",
+    "bytes": 225057
+  },
+  "currentFiles": []
+}

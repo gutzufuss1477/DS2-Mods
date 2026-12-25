@@ -32,6 +32,12 @@ Current Nexus-published mods by gutzufuss1477. Names and file versions follow Ne
 | [Jump Ramp Unlimited](mods/jump-ramp-unlimited/) | 1 |
 | [Beach Jump with Cargo](mods/beach-jump-with-cargo/) | 1 |
 
+## New mod source
+
+[Catapult Pod Range - Smooth Steering and Flight Preview](mods/catapult-pod-range/) · 1.2.0 · Nexus publication pending.
+
+## Downloads and source
+
 This repository contains source and declarative modifications. Downloads are on the linked Nexus pages; All Containers Small also has a versioned GitHub release.
 Prepared updates are labelled separately from published Nexus downloads. Private experiments and old release archives are not included.
 
