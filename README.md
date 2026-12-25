@@ -31,10 +31,7 @@ Current Nexus-published mods by gutzufuss1477. Names and file versions follow Ne
 | [Sam Overhaul - Cargo - Movement -  Autodrive and Truck Weapons](mods/sam-overhaul-cargo-movement-autodrive-and-truck-weapons/) | 1.1.0 |
 | [Jump Ramp Unlimited](mods/jump-ramp-unlimited/) | 1 |
 | [Beach Jump with Cargo](mods/beach-jump-with-cargo/) | 1 |
-
-## New mod source
-
-[Catapult Pod Range - Smooth Steering and Flight Preview](mods/catapult-pod-range/) · 1.2.0 · Nexus publication pending.
+| [Catapult Pod Range - Smooth Steering and Flight Preview](mods/catapult-pod-range/) | [1.2.0](https://www.nexusmods.com/deathstranding2onthebeach/mods/131) |
 
 ## Downloads and source
 

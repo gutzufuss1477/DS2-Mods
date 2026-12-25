@@ -4,7 +4,7 @@
 
 Aim with a side view of your flight path. Hold a movement key or move the left stick to turn the pod, then steer the parachute toward the landing area. Sam and unaccompanied cargo use separate range settings automatically.
 
-[English guide](README_EN.txt) · [Deutsche Anleitung](README_DE.txt) · [Test results](VALIDATION.md) · [Technical notes](docs/TECHNICAL.md)
+[Download on Nexus Mods](https://www.nexusmods.com/deathstranding2onthebeach/mods/131) · [English guide](README_EN.txt) · [Deutsche Anleitung](README_DE.txt) · [Test results](VALIDATION.md) · [Technical notes](docs/TECHNICAL.md)
 
 ![Sam aiming the catapult with a yellow flight profile showing 602 m and a launch angle of 31.5 degrees](media/01-sam-flight-preview.png)
 
