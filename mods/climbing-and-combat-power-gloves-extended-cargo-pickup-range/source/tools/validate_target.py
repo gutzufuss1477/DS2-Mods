@@ -26,6 +26,7 @@ ITEM_PARAMETER_FACTORY = 0x00BAC320
 ITEM_PARAMETER_VTABLE = 0x03203920
 ITEM_PARAMETER_TYPE_NAME = 0x04330A60
 ITEM_PARAMETER_DESCRIPTOR = 0x043320A0
+RTTI_INDEX = 0x0A1B9A20
 
 GLOVE_ACTION_COST = 0x00E9E400
 GLOVE_ACTION_AVAILABLE = 0x00E9E6B0
@@ -289,6 +290,37 @@ def validate(path: Path) -> bool:
         DESCRIPTOR_BYTES,
         results,
     )
+    check(
+        "DSItemParameter registration list entry",
+        struct.unpack("<Q", image.read_rva(0x03C7D728, 8))[0],
+        image.image_base + ITEM_PARAMETER_DESCRIPTOR,
+        results,
+    )
+    check(
+        "RTTI index array",
+        rip_relative_target(0x1004B7, image.read_rva(0x1004B7, 7), 3),
+        RTTI_INDEX,
+        results,
+    )
+    check(
+        "RTTI index storage",
+        rip_relative_target(0xFFBBC, image.read_rva(0xFFBBC, 7), 3),
+        RTTI_INDEX + 8,
+        results,
+    )
+    for rva, expected in (
+        (0x1077E4, "80 4F 05 02"),
+        (0x22043A7, "0C 04 48 89 7C 24 30 88 43 05"),
+        (0xFFBB6, "66 89 01"),
+        (0xFFBC3, "4A 89 0C C0"),
+        (0xFFC08, "66 89 46 02"),
+        (0xFFC61, "0C 10 48 89 5C 24 30 48 89 74 24 38 88 47 05"),
+        (0xFFCEC, "80 4F 05 08"),
+        (0xFFD6C, "0C 40 88 41 05"),
+    ):
+        signature = bytes.fromhex(expected)
+        check(f"RTTI registration at 0x{rva:X}", image.read_rva(rva, len(signature)),
+              signature, results)
     check(
         "Combat glove action-cost hook signature",
         image.read_rva(GLOVE_ACTION_COST, len(GLOVE_ACTION_COST_BYTES)),

@@ -1,17 +1,19 @@
 # Climbing and Combat Power Gloves - Extended Cargo Pickup Range
 
-Climbing and Combat Power Gloves use the same magnetic cargo pickup range for each level. The defaults are 30 m for Level 1 and 50 m for Level 2.
+[Download 1.1.4 on Nexus Mods](https://www.nexusmods.com/deathstranding2onthebeach/mods/76?tab=files&file_id=669) · [Requirements and installation](https://www.nexusmods.com/deathstranding2onthebeach/mods/76)
 
-[Current downloads and installation instructions on Nexus Mods](https://www.nexusmods.com/deathstranding2onthebeach/mods/76)
+Climbing and Combat Power Gloves share the magnetic cargo pickup range for each level. The defaults are 30 m for Level 1 and 50 m for Level 2. This release targets Steam PC 1.10.89.0 and requires an x64 ASI loader.
 
-## Updating to 1.1.3
+## Updating to 1.1.4
 
-Close the game, replace `ds2_climbing_gloves_range.asi` beside `DS2.exe` and keep your existing INI. Both glove types now read `Level1RangeMeters` and `Level2RangeMeters` on startup. Set them to 8 and 10 for the original Climbing Gloves distances. Combat Gloves require `EnableCargoPickup=1`.
+Close DS2 and replace only `ds2_climbing_gloves_range.asi` beside `DS2.exe`. Keep your existing INI. For a new installation, extract both files from the archive. Restart after changing the INI.
 
-## Release
+Version 1.1.3 could leave both glove types inactive if the game had already registered its item types when the mod started. Version 1.1.4 recognizes the different startup states and checks the game's type registry when an index has been assigned. If validation fails, the mod retries for up to five seconds. A persistent mismatch stops the mod before it changes anything.
 
-[Download version 1.1.3 from Nexus Mods](https://www.nexusmods.com/deathstranding2onthebeach/mods/76?tab=files&file_id=429). The archive contains the ASI and default INI for the Steam PC build 1.10.89.0.
+## Settings and troubleshooting
 
-The 8 m / 10 m Combat Gloves fix was tested in game. Automated tests also cover the default ranges, fractional distances, the maximum range and combat action costs.
+- `Level1RangeMeters` accepts 8–100 m and `Level2RangeMeters` accepts 10–100 m. Keep Level 2 at least as high as Level 1. Use 8 and 10 for the original Climbing Gloves ranges.
+- Combat Gloves use these same ranges when `EnableCargoPickup=1`. Combat action costs and vehicle pickup are unchanged in 1.1.4.
+- After loading a save, look for `ACTIVE` in `ds2_climbing_gloves_range.log`. A `WAIT` followed by recovery and `ACTIVE` means startup succeeded. If a check keeps failing, the log names it. Save the full log before restarting because each launch replaces it.
 
-See [nexus.json](nexus.json) for the release archive checksum and [the test plan](source/TEST_PLAN.md) for verification details.
+The [offline tests](source/TEST_PLAN.md) passed. In-game verification of this update is pending. See [release checksums](source/SHA256SUMS.txt) and [Nexus file details](nexus.json).

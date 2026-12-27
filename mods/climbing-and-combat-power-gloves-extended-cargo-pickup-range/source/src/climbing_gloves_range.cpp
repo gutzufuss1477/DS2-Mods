@@ -26,7 +26,7 @@ extern "C" void* _ReturnAddress(void);
 #define __builtin_return_address(level) _ReturnAddress()
 #endif
 
-#define MOD_VERSION "1.1.3"
+#define MOD_VERSION "1.1.4"
 #define EXPECTED_TIMESTAMP 0x6A3DAE46u
 #define EXPECTED_IMAGE_SIZE 0x0B292000u
 
@@ -38,6 +38,7 @@ static const u64 RVA_ITEM_SYSTEM_CONSTRUCTOR=0x00BAC790ull;
 static const u64 RVA_ITEM_LOOKUP=0x00BAD380ull;
 static const u64 RVA_ITEM_LOOKUP_CORE=0x00BAD3A0ull;
 static const u64 RVA_ITEM_PARAMETER_DESCRIPTOR=0x043320A0ull;
+static const u64 RVA_RTTI_INDEX=0x0A1B9A20ull;
 static const u64 RVA_ITEM_PARAMETER_TYPE_NAME=0x04330A60ull;
 static const u64 RVA_ITEM_PARAMETER_FACTORY=0x00BAC320ull;
 static const u64 RVA_ITEM_PARAMETER_DESTRUCTOR_THUNK=0x00BAC3A0ull;
@@ -73,6 +74,10 @@ static const u8 EXPECTED_ITEM_LOOKUP_CORE[21]={
 static const u8 EXPECTED_ITEM_PARAMETER_DESCRIPTOR[24]={
     0xFF,0xFF,0xFF,0xFF,0x04,0x00,0x01,0x00,0x00,0xFF,0x18,0x00,
     0x00,0x00,0x00,0x00,0xA0,0x00,0x00,0x00,0x08,0x00,0x00,0x00
+};
+
+static const u8 EXPECTED_ITEM_PARAMETER_GETTER[8]={
+    0x48,0x8D,0x05,0x29,0x5F,0x78,0x03,0xC3
 };
 
 static const char EXPECTED_ITEM_PARAMETER_TYPE_NAME[]="DSItemParameter";
@@ -416,7 +421,47 @@ static bool validateVtable(
     return true;
 }
 
-static bool validateStaticTargets(const GameImage* image){
+static const char* itemDescriptorError(const GameImage* image,u8* observedFlags){
+    // One snapshot. The engine assigns two 16-bit fields at +0/+2 and
+    // updates the flags at +5 during registration. All other bytes must match.
+    u8 header[sizeof(EXPECTED_ITEM_PARAMETER_DESCRIPTOR)];
+    const u8* descriptor=image->base+RVA_ITEM_PARAMETER_DESCRIPTOR;
+    if(!readMemory(descriptor,header,sizeof(header)))
+        return "DSItemParameter RTTI header unreadable";
+    if(observedFlags)*observedFlags=header[5];
+    if(header[4]!=EXPECTED_ITEM_PARAMETER_DESCRIPTOR[4]||
+       !bytesEqual(header+6,EXPECTED_ITEM_PARAMETER_DESCRIPTOR+6,sizeof(header)-6u))
+        return "DSItemParameter RTTI class or layout mismatch";
+
+    u16 index=0,descendants=0;
+    memcpy(&index,header,2u);
+    memcpy(&descendants,header+2,2u);
+    const u8 flags=header[5];
+    // Registration sets 0x02 then 0x04 (RVAs 1077E4 and 22043A7).
+    if(index==0xFFFFu&&descendants==0xFFFFu){
+        if(flags==0u||flags==0x02u||flags==0x06u)return 0;
+        return "DSItemParameter RTTI flags invalid before indexing";
+    }
+    // RVA FFBA0 publishes a signed index, then completes the subtree count.
+    // DSItemParameter is a leaf. FFC20 and FFD40 populate the cached flags.
+    if(index>=0x8000u||descendants!=0u)
+        return "DSItemParameter RTTI index or descendant count invalid";
+    if(flags!=0x06u&&flags!=0x16u&&flags!=0x1Eu&&flags!=0x5Eu)
+        return "DSItemParameter RTTI flags invalid after indexing";
+    RawArray types;
+    if(!readMemory(image->base+RVA_RTTI_INDEX,&types,sizeof(types))||
+       !types.entries||types.count>types.capacity||index>=types.count)
+        return "DSItemParameter RTTI registry unavailable or out of bounds";
+    u64 entry=0;
+    const u64 slot=types.entries+(u64)index*8u;
+    if(slot<types.entries||!readU64((const void*)slot,&entry)||entry!=(u64)descriptor)
+        return "DSItemParameter RTTI registry entry mismatch";
+    return 0;
+}
+
+// Return the first failed check so a report can distinguish a modified code
+// site from a type registration problem without logging memory addresses.
+static const char* staticTargetError(const GameImage* image,u8* observedFlags=0){
     if(!image||!image->base||
        RVA_ITEM_SYSTEM_GLOBAL+8u>image->imageSize||
        RVA_ITEM_SYSTEM_INIT+sizeof(EXPECTED_ITEM_SYSTEM_INIT)>image->imageSize||
@@ -424,39 +469,84 @@ static bool validateStaticTargets(const GameImage* image){
            image->imageSize||
        RVA_ITEM_LOOKUP+sizeof(EXPECTED_ITEM_LOOKUP)>image->imageSize||
        RVA_ITEM_LOOKUP_CORE+sizeof(EXPECTED_ITEM_LOOKUP_CORE)>image->imageSize||
+       RVA_RTTI_INDEX+sizeof(RawArray)>image->imageSize||
+       ITEM_PARAMETER_VFUNCS[0]+sizeof(EXPECTED_ITEM_PARAMETER_GETTER)>image->imageSize||
        RVA_ITEM_PARAMETER_DESCRIPTOR+0x48u>image->imageSize||
        RVA_ITEM_PARAMETER_TYPE_NAME+sizeof(EXPECTED_ITEM_PARAMETER_TYPE_NAME)>
-           image->imageSize)return false;
-    if(!memoryEquals(
-           image->base+RVA_ITEM_SYSTEM_INIT,EXPECTED_ITEM_SYSTEM_INIT,
-           (u32)sizeof(EXPECTED_ITEM_SYSTEM_INIT)
-       )||!memoryEquals(
-           image->base+RVA_ITEM_SYSTEM_CONSTRUCTOR,EXPECTED_ITEM_SYSTEM_CONSTRUCTOR,
-           (u32)sizeof(EXPECTED_ITEM_SYSTEM_CONSTRUCTOR)
-       )||!memoryEquals(
-           image->base+RVA_ITEM_LOOKUP,EXPECTED_ITEM_LOOKUP,
-           (u32)sizeof(EXPECTED_ITEM_LOOKUP)
-       )||!memoryEquals(
-           image->base+RVA_ITEM_LOOKUP_CORE,EXPECTED_ITEM_LOOKUP_CORE,
-           (u32)sizeof(EXPECTED_ITEM_LOOKUP_CORE)
-       )||!memoryEquals(
-           image->base+RVA_ITEM_PARAMETER_DESCRIPTOR,
-           EXPECTED_ITEM_PARAMETER_DESCRIPTOR,
-           (u32)sizeof(EXPECTED_ITEM_PARAMETER_DESCRIPTOR)
-       )||!memoryEquals(
-           image->base+RVA_ITEM_PARAMETER_TYPE_NAME,
-           (const u8*)EXPECTED_ITEM_PARAMETER_TYPE_NAME,
-           (u32)sizeof(EXPECTED_ITEM_PARAMETER_TYPE_NAME)
-       )||!validateVtable(image,RVA_ITEM_SYSTEM_VTABLE,ITEM_SYSTEM_VFUNCS,2u)||
-       !validateVtable(image,RVA_ITEM_PARAMETER_VTABLE,ITEM_PARAMETER_VFUNCS,4u))return false;
+           image->imageSize)return "DSItemSystem image bounds invalid";
+    const u8* base=image->base;
+    if(!memoryEquals(base+RVA_ITEM_SYSTEM_INIT,EXPECTED_ITEM_SYSTEM_INIT,
+                     sizeof(EXPECTED_ITEM_SYSTEM_INIT)))
+        return "DSItemSystem initialization signature mismatch";
+    if(!memoryEquals(base+RVA_ITEM_SYSTEM_CONSTRUCTOR,EXPECTED_ITEM_SYSTEM_CONSTRUCTOR,
+                     sizeof(EXPECTED_ITEM_SYSTEM_CONSTRUCTOR)))
+        return "DSItemSystem constructor signature mismatch";
+    if(!memoryEquals(base+RVA_ITEM_LOOKUP,EXPECTED_ITEM_LOOKUP,sizeof(EXPECTED_ITEM_LOOKUP)))
+        return "DSItemSystem lookup signature mismatch";
+    if(!memoryEquals(base+RVA_ITEM_LOOKUP_CORE,EXPECTED_ITEM_LOOKUP_CORE,
+                     sizeof(EXPECTED_ITEM_LOOKUP_CORE)))
+        return "DSItemSystem lookup loop signature mismatch";
+    if(!validateVtable(image,RVA_ITEM_SYSTEM_VTABLE,ITEM_SYSTEM_VFUNCS,2u))
+        return "DSItemSystem VTable mismatch";
+    if(!validateVtable(image,RVA_ITEM_PARAMETER_VTABLE,ITEM_PARAMETER_VFUNCS,4u))
+        return "DSItemParameter VTable mismatch";
+    if(!memoryEquals(base+ITEM_PARAMETER_VFUNCS[0],EXPECTED_ITEM_PARAMETER_GETTER,
+                     sizeof(EXPECTED_ITEM_PARAMETER_GETTER)))
+        return "DSItemParameter RTTI getter signature mismatch";
+    if(!memoryEquals(base+RVA_ITEM_PARAMETER_TYPE_NAME,(const u8*)EXPECTED_ITEM_PARAMETER_TYPE_NAME,
+                     sizeof(EXPECTED_ITEM_PARAMETER_TYPE_NAME)))
+        return "DSItemParameter type name mismatch";
+    const u8* descriptor=base+RVA_ITEM_PARAMETER_DESCRIPTOR;
     u64 factory=0,destructor=0,typeName=0;
-    if(!readU64(image->base+RVA_ITEM_PARAMETER_DESCRIPTOR+0x18u,&factory)||
-       factory!=(u64)(image->base+RVA_ITEM_PARAMETER_FACTORY)||
-       !readU64(image->base+RVA_ITEM_PARAMETER_DESCRIPTOR+0x20u,&destructor)||
-       destructor!=(u64)(image->base+RVA_ITEM_PARAMETER_DESTRUCTOR_THUNK)||
-       !readU64(image->base+RVA_ITEM_PARAMETER_DESCRIPTOR+0x40u,&typeName)||
-       typeName!=(u64)(image->base+RVA_ITEM_PARAMETER_TYPE_NAME))return false;
-    return true;
+    if(!readU64(descriptor+0x18u,&factory)||factory!=(u64)(base+RVA_ITEM_PARAMETER_FACTORY))
+        return "DSItemParameter factory mismatch";
+    if(!readU64(descriptor+0x20u,&destructor)||
+       destructor!=(u64)(base+RVA_ITEM_PARAMETER_DESTRUCTOR_THUNK))
+        return "DSItemParameter destructor mismatch";
+    if(!readU64(descriptor+0x40u,&typeName)||typeName!=(u64)(base+RVA_ITEM_PARAMETER_TYPE_NAME))
+        return "DSItemParameter type name pointer mismatch";
+    return itemDescriptorError(image,observedFlags);
+}
+
+static void logStartupLine(const char* prefix,const char* detail,const char* suffix){
+    char line[192];
+    const char* parts[]={prefix,detail,suffix};
+    DWORD n=0;
+    for(const char* part:parts){
+        while(*part&&n<sizeof(line))line[n++]=*part++;
+    }
+    logRaw(line,n);
+}
+
+static bool waitForStaticTargets(const GameImage* image,void (WINAPI *delay)(DWORD)){
+    // No writes before a complete pass. Retry a torn startup snapshot for
+    // at most five seconds. Build and configuration errors never get here.
+    const u32 retries=20u;
+    u8 loggedFlags=0u;
+    for(u32 attempt=0;;attempt++){
+        u8 flags=0;
+        const char* issue=staticTargetError(image,&flags);
+        if(flags&&flags!=loggedFlags&&(attempt==0u||!issue||attempt==retries)){
+            const char digits[]="0123456789ABCDEF";
+            const char hex[]={digits[flags>>4],digits[flags&15u],0};
+            logStartupLine("RTTI: DSItemParameter flags 0x",hex,".\r\n");
+            loggedFlags=flags;
+        }
+        if(!issue){
+            if(attempt){
+                const char recovered[]="STATE: startup validation recovered.\r\n";
+                logRaw(recovered,sizeof(recovered)-1u);
+            }
+            return true;
+        }
+        if(attempt==retries){
+            logStartupLine("ERROR: ",issue,". No patch applied.\r\n");
+            return false;
+        }
+        if(!attempt)
+            logStartupLine("WAIT: ",issue,". Retrying validation for up to 5 seconds.\r\n");
+        delay(250u);
+    }
 }
 
 static bool hasExactVtable(const GameImage* image,const u8* object,u64 vtableRva){
@@ -661,10 +751,7 @@ static DWORD WINAPI worker(LPVOID){
         closeLog();
         return 0;
     }
-    if(!validateStaticTargets(&image)){
-        const char message[]=
-            "ERROR: DSItemSystem signatures, RTTI, or VTables do not match; no patch applied.\r\n";
-        logCritical(message,(DWORD)(sizeof(message)-1u));
+    if(!waitForStaticTargets(&image,&Sleep)){
         closeLog();
         return 0;
     }

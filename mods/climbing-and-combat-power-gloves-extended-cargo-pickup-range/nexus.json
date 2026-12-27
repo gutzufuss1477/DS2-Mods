@@ -4,18 +4,20 @@
   "nexusGame": "deathstranding2onthebeach",
   "nexusModId": 76,
   "nexusUrl": "https://www.nexusmods.com/deathstranding2onthebeach/mods/76",
-  "pageVersion": "1.1.3",
+  "pageVersion": "1.1.4",
   "sourceStatus": "release-workspace",
-  "sourceNote": "The source builds the 1.1.3 release. The 8 m / 10 m Combat Gloves fix was tested in game before publication.",
+  "sourceNote": "The source builds the 1.1.4 release. Offline tests passed, including simulated early and late startup. In-game verification is pending.",
   "currentFiles": [
     {
-      "fileId": 429,
-      "name": "DS2 Climbing and Combat Power Gloves Range v1.1.3",
-      "version": "1.1.3",
+      "fileId": 669,
+      "name": "DS2 Climbing and Combat Power Gloves Range v1.1.4",
+      "version": "1.1.4",
       "category": "MAIN",
-      "sha256": "30146a741c0ebebad1fb694e22e4de75897e03a13d34ef0f67586c3502dfda7e",
-      "bytes": 12885,
-      "downloadUrl": "https://www.nexusmods.com/deathstranding2onthebeach/mods/76?tab=files&file_id=429"
+      "sha256": "9cae06f3a1cc530683bf4cf40e858f31b289374ccf4ecea2f105dbcba2c9e749",
+      "bytes": 14025,
+      "downloadUrl": "https://www.nexusmods.com/deathstranding2onthebeach/mods/76?tab=files&file_id=669"
     }
-  ]
+  ],
+  "sourceVersion": "1.1.4",
+  "asiSha256": "9d70ecfe54f22bb422934a60569d1ce108b1f797fe04b678e7f417a5057b5981"
 }

@@ -1,5 +1,39 @@
 # In-Game Test Plan
 
+## Startup validation v1.1.4
+
+**Pending in game.** Replace just the ASI with DS2 closed. Keep the same INI, loader and other mods. Repeat a full restart and load the same save several times. Each time check the two `ACTIVE` messages for Climbing and Combat Gloves (only Climbing if combat pickup is off). Try a familiar cargo pickup within your configured range. Save any failing session's entire log before the next launch.
+
+### Reproduction and evidence
+
+The reported 1.1.3 message comes from a single startup check before the resource loop. That message does not identify which check failed on the player's machine. On Steam PC 1.10.89.0 the engine itself changes the descriptor that 1.1.3 compared with 24 bytes from disk.
+
+- Local Chiral SDK 1.0.0, `SDK/reference/classes.txt` lines 17535, 17550 and 17559 identify DSItemParameter (size 0xA0, descriptor RVA 0x43320A0), Params (+0x68) and DSItemSystem (size 0x58, descriptor RVA 0x4332200).
+- REA offline PE inspection and SHA-256 of the installed EXE and Ghidra input agree on `BF3D1C665545930BC850D8F5DF486F7395885BB729D4FD408FDB03390DE0765B`. All addresses here are RVAs. Ghidra confirmed the constructor at 0xBAC790 and ID lookup at 0xBAD380.
+- The list at 0x3C79590 includes the descriptor at slot 0x3C7D728. The loop at 0x77EA70 calls the registry's second virtual method. The implementation at 0x2204340 calls 0x107680. Together they set bits 0x02 and 0x04 at +5.
+- 0x100370 builds the type table at 0xA1B9A20. The traversal at 0xFFBA0 sets a signed 16-bit index at +0, writes the descriptor into that slot and finishes the descendant count at +2. DSItemParameter has no derived types in this build. The cache passes at 0xFFC20 and 0xFFD40 update +5 again. All other header bytes and the pointer checks remain exact. The RTTI getter must point to this descriptor, and a completed index must resolve back to it.
+
+### Offline results on 2026-12-27
+
+Rebuilding tag `combat-gloves-v1.1.3` (16455b2) with MSVC reproduced the archived ASI hash `377546EBFF1C2C3B47152C4FF11CB486B28D87C6D9F5B5BC6F66B5A8858DC7DE`. The test reads the verified EXE as data, relocates the checked pointers into a private buffer and simulates registration. It never runs the game.
+
+| Simulated descriptor | 1.1.3 | 1.1.4 |
+| --- | --- | --- |
+| Original disk state | Pass | Pass |
+| Unassigned, flags 02 or 06 | Block | Pass |
+| Valid index, flags 06, 16, 1E or 5E | Block | Pass |
+| Wrong registry target, unexpected flags or changed lookup code | Block | Block |
+
+MSVC and LLVM passed the synthetic tests for all 256 flag values in each index state, metadata and signature mutations, final-attempt recovery and persistent failure. The log tests cover recovery and a specific failure reason. Pickup tests passed at 8/10, 30/50, 16.5/27.25 and 100/100 m. No real mod combination has been tested with this build.
+
+Run from the source directory with `$exe` set to the local game executable.
+
+```powershell
+python -B tools/validate_target.py $exe
+.\scripts\package-release.ps1 -Toolchain MSVC
+python -B tests/test_startup.py $exe
+```
+
 ## Shared pickup ranges v1.1.3
 
 On Steam build 1.10.89.0, the targeting query at RVA 0xFFCFEB reads the equipped glove's Params[6] and squares it for distance checks. The search at 0xEDC341 also reads this slot. Combat action 8 at RVA 0xE9E46B reads the same slot for cost. The private pickup array supplies the configured distance, and the existing glove cost hook supplies the original cost for that action.

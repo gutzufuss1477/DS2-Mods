@@ -10,6 +10,8 @@ static void writeVtable(u8* base,u64 tableRva,const u64* functions,u32 count){
 }
 
 static void seedStaticTargets(u8* base){
+    memcpy(base+ITEM_PARAMETER_VFUNCS[0],EXPECTED_ITEM_PARAMETER_GETTER,
+           sizeof(EXPECTED_ITEM_PARAMETER_GETTER));
     memcpy(
         base+RVA_ITEM_SYSTEM_INIT,EXPECTED_ITEM_SYSTEM_INIT,
         sizeof(EXPECTED_ITEM_SYSTEM_INIT)
@@ -50,6 +52,84 @@ static void seedStaticTargets(u8* base){
         base,RVA_ITEM_PARAMETER_DESCRIPTOR+0x40u,
         RVA_ITEM_PARAMETER_TYPE_NAME
     );
+}
+
+// Used by test_startup.py with data read from the supported executable.
+extern "C" __declspec(dllexport) u32 Probe(u8* base){
+    GameImage image;
+    return readBuildMetadata(base,&image)&&image.timestamp==EXPECTED_TIMESTAMP&&
+           image.imageSize==EXPECTED_IMAGE_SIZE&&!staticTargetError(&image);
+}
+
+static u32 waitedMs=0;
+static u8* pendingEntry=0;
+static u8* pendingDescriptor=0;
+static void WINAPI simulateRegistration(DWORD ms){
+    waitedMs+=ms;
+    if(pendingEntry&&waitedMs==5000u)*(u64*)pendingEntry=(u64)pendingDescriptor;
+}
+
+static u32 testStartup(const GameImage* image){
+    u8* base=image->base;
+    u8* descriptor=base+RVA_ITEM_PARAMETER_DESCRIPTOR;
+    if(staticTargetError(image))return 1u;
+    for(u32 flags=0;flags<256u;flags++){
+        descriptor[5]=(u8)flags;
+        bool expected=flags==0||flags==2||flags==6;
+        if((staticTargetError(image)==0)!=expected)return 2u;
+    }
+    RawArray* table=(RawArray*)(base+RVA_RTTI_INDEX);
+    u64 entries[3]={0,0,(u64)descriptor};
+    *table={3u,3u,(u64)entries};
+    *(u32*)descriptor=2u;
+    for(u32 flags=0;flags<256u;flags++){
+        descriptor[5]=(u8)flags;
+        bool expected=flags==6||flags==0x16||flags==0x1E||flags==0x5E;
+        if((staticTargetError(image)==0)!=expected)return 3u;
+    }
+    descriptor[5]=0x5Eu;
+    for(u32 offset=0;offset<sizeof(EXPECTED_ITEM_PARAMETER_DESCRIPTOR);offset++){
+        if(offset==5u)continue;
+        descriptor[offset]^=1u;
+        if(!staticTargetError(image))return 4u;
+        descriptor[offset]^=1u;
+    }
+    const u64 locations[]={
+        RVA_ITEM_SYSTEM_INIT,RVA_ITEM_SYSTEM_CONSTRUCTOR,RVA_ITEM_LOOKUP,RVA_ITEM_LOOKUP_CORE,
+        RVA_ITEM_SYSTEM_VTABLE,RVA_ITEM_SYSTEM_VTABLE+8u,RVA_ITEM_PARAMETER_VTABLE,
+        RVA_ITEM_PARAMETER_VTABLE+8u,RVA_ITEM_PARAMETER_VTABLE+16u,RVA_ITEM_PARAMETER_VTABLE+24u,
+        ITEM_PARAMETER_VFUNCS[0],RVA_ITEM_PARAMETER_TYPE_NAME,RVA_ITEM_PARAMETER_DESCRIPTOR+0x18u,
+        RVA_ITEM_PARAMETER_DESCRIPTOR+0x20u,RVA_ITEM_PARAMETER_DESCRIPTOR+0x40u
+    };
+    for(u64 rva:locations){
+        base[rva]^=1u;
+        if(!staticTargetError(image))return 5u;
+        base[rva]^=1u;
+    }
+    GameImage truncated=*image;
+    truncated.imageSize=(u32)RVA_RTTI_INDEX+8u;
+    if(!staticTargetError(&truncated))return 6u;
+    table->capacity=2u;
+    if(!staticTargetError(image))return 7u;
+    table->capacity=3u;
+    table->entries=0u;
+    if(!staticTargetError(image))return 8u;
+    table->entries=(u64)entries;
+    waitedMs=0;
+    if(!waitForStaticTargets(image,&simulateRegistration)||waitedMs)return 9u;
+    entries[2]=0;
+    pendingEntry=(u8*)&entries[2];
+    pendingDescriptor=descriptor;
+    if(!waitForStaticTargets(image,&simulateRegistration)||waitedMs!=5000u)return 10u;
+    pendingEntry=0;
+    pendingDescriptor=0;
+    entries[2]=(u64)(base+RVA_ITEM_SYSTEM_GLOBAL);
+    waitedMs=0;
+    if(waitForStaticTargets(image,&simulateRegistration)||waitedMs!=5000u||
+       entries[2]!=(u64)(base+RVA_ITEM_SYSTEM_GLOBAL))return 11u;
+    *table={};
+    seedStaticTargets(base);
+    return 0u;
 }
 
 static void seedPeHeader(u8* base){
@@ -250,10 +330,10 @@ extern "C" __declspec(dllexport) u32 RunSyntheticClimbingGlovesTest(
     if(!readBuildMetadata(base,&metadata)||metadata.base!=base||
        metadata.timestamp!=EXPECTED_TIMESTAMP||
        metadata.imageSize!=EXPECTED_IMAGE_SIZE)return 2u;
-    if(!validateStaticTargets(&image))return 3u;
-    base[RVA_ITEM_LOOKUP_CORE]^=1u;
-    if(validateStaticTargets(&image))return 4u;
-    base[RVA_ITEM_LOOKUP_CORE]^=1u;
+    openLog();
+    u32 startup=testStartup(&image);
+    closeLog();
+    if(startup)return 500u+startup;
 
     const u64 systemRva=0x07000000ull;
     const u64 entriesRva=0x07001000ull;

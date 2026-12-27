@@ -103,7 +103,15 @@ try {
             [IO.File]::WriteAllText($testIni, $ini, [Text.Encoding]::ASCII)
             $syntheticResult = $syntheticTest.Invoke($image, $capacity, $level1, $level2)
             if ($syntheticResult -ne 0) { throw "synthetic test failed for $pair at check $syntheticResult" }
-            Write-Host "Synthetic pickup range and combat cost tests passed ($level1 / $level2 m)"
+            $log = Get-Content -LiteralPath (Join-Path $out 'ds2_climbing_gloves_range.log')
+            $expectedWait = 'WAIT: DSItemParameter RTTI registry entry mismatch. Retrying validation for up to 5 seconds.'
+            if (@($log | Where-Object { $_ -eq $expectedWait }).Count -ne 2 -or
+                $log -notcontains 'RTTI: DSItemParameter flags 0x5E.' -or
+                $log -notcontains 'STATE: startup validation recovered.' -or
+                $log[-1] -ne 'ERROR: DSItemParameter RTTI registry entry mismatch. No patch applied.') {
+                throw 'Startup recovery or failure log regression'
+            }
+            Write-Host "Startup, diagnostics, pickup range and combat cost tests passed ($level1 / $level2 m)"
         }
     } finally {
         Copy-Item -LiteralPath (Join-Path $root 'config\ds2_climbing_gloves_range.ini') -Destination $testIni -Force
