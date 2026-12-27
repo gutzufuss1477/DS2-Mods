@@ -4,6 +4,12 @@
 static BYTE testRtti[0x48];
 static void* TestRtti(void*) { return testRtti; }
 
+extern "C" __declspec(dllexport) const char* TestTruckCargo(BYTE* image, LPCWSTR ini) {
+    wcopy(g_cargoIniPath, 512, ini);
+    read_config();
+    return truck_cargo::describe(truck_cargo::install(image, g_protectTruckCargo));
+}
+
 extern "C" __declspec(dllexport) int TestVehiclePhysics() {
     alignas(8) BYTE truck[0xE0] = {};
     alignas(8) BYTE bike[0xE0] = {};

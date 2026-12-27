@@ -1,0 +1,3 @@
+0f926ef6c508573a07e404661520739bfe12c3d5e87c694b813c612ca3d76fcb  source/build/DS2VehicleCore.asi
+32bf88f81ff78e14d6c381898b9aaea00ffa0a3f2edcfe64fff5095409185f3c  dist/Vehicle_Enhancements_2.1.0-test1_Installer.zip
+fc4bd76a81c1e218308310477b2fa8c4f4e2356031419999d1c40dee510dd06f  dist/Vehicle_Enhancements_2.1.0-test1_Truck_Cargo_Update.zip

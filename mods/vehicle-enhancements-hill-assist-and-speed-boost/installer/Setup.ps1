@@ -4,7 +4,7 @@ param(
     [ValidateSet("Install", "Uninstall")]
     [string]$Action = "Install",
 
-    [ValidateSet("Menu", "Speed", "Hill", "Both")]
+    [ValidateSet("Menu", "Speed", "Hill", "Both", "Cargo", "SpeedCargo", "HillCargo", "All")]
     [string]$Selection = "Menu",
 
     [string]$GamePath
@@ -15,7 +15,7 @@ $ProgressPreference = "SilentlyContinue"
 
 $ExpectedGameVersion = "1.10.89.0"
 $ExpectedGameHash = "BF3D1C665545930BC850D8F5DF486F7395885BB729D4FD408FDB03390DE0765B"
-$ExpectedCoreHash = "78F4D90B6473F9163E65A227AE6444D516133ABAC34C9E6575BD2B13C3CB60B6"
+$ExpectedCoreHash = "0F926EF6C508573A07E404661520739BFE12C3D5E87C694B813C612CA3D76FCB"
 
 function Write-Stage {
     param([string]$Text)
@@ -444,24 +444,25 @@ function Resolve-Selection {
         -ForegroundColor Cyan
     Write-Host ""
 
-    if ($RequestedAction -eq "Install") {
-        Write-Host "1 - Install Vehicle Speed Boost only"
-        Write-Host "2 - Install Pickup Truck Hill Assist only"
-        Write-Host "3 - Install both mods"
-    }
-    else {
-        Write-Host "1 - Remove Vehicle Speed Boost only"
-        Write-Host "2 - Remove Pickup Truck Hill Assist only"
-        Write-Host "3 - Remove both mods"
-    }
-
+    Write-Host "$RequestedAction selected modules. Other settings stay in place."
+    Write-Host "1 - Vehicle Speed Boost"
+    Write-Host "2 - Pickup Truck Hill Assist"
+    Write-Host "3 - Speed Boost + Hill Assist"
+    Write-Host "4 - Truck Cargo Protection"
+    Write-Host "5 - Speed Boost + Truck Cargo Protection"
+    Write-Host "6 - Hill Assist + Truck Cargo Protection"
+    Write-Host "7 - All three modules"
     Write-Host ""
-    $choice = Read-Host "Select 1, 2 or 3"
+    $choice = Read-Host "Select 1 to 7"
 
     switch ($choice) {
         "1" { return "Speed" }
         "2" { return "Hill" }
         "3" { return "Both" }
+        "4" { return "Cargo" }
+        "5" { return "SpeedCargo" }
+        "6" { return "HillCargo" }
+        "7" { return "All" }
         default { throw "Invalid selection." }
     }
 }
@@ -569,9 +570,26 @@ try {
 
     $speedIniName = "VehicleSpeedBoost.ini"
     $hillIniName = "PickupTruckHillAssist.ini"
+    $cargoIniName = "TruckCargoProtection.ini"
+    $allInis = @($speedIniName, $hillIniName, $cargoIniName)
+    $selectedInis = @{
+        Speed = @($speedIniName)
+        Hill = @($hillIniName)
+        Both = @($speedIniName, $hillIniName)
+        Cargo = @($cargoIniName)
+        SpeedCargo = @($speedIniName, $cargoIniName)
+        HillCargo = @($hillIniName, $cargoIniName)
+        All = $allInis
+    }[$resolvedSelection]
+    if (!$selectedInis) { throw "No modules selected." }
 
     if ($Action -eq "Install") {
         Test-GameBuild -ResolvedGamePath $resolvedGamePath
+        foreach ($ini in $selectedInis) {
+            if (!(Test-Path -LiteralPath (Join-Path $packagePath $ini) -PathType Leaf)) {
+                throw "Missing module file $ini"
+            }
+        }
 
         Install-UltimateAsiLoader `
             -ResolvedGamePath $resolvedGamePath `
@@ -601,63 +619,29 @@ try {
             -PackagePath $packagePath `
             -BackupFolder $backupFolder
 
-        if (
-            $resolvedSelection -eq "Speed" -or
-            $resolvedSelection -eq "Both"
-        ) {
+        foreach ($ini in $selectedInis) {
             Install-ModuleIni `
                 -ResolvedGamePath $resolvedGamePath `
                 -PackagePath $packagePath `
-                -IniName $speedIniName
-        }
-
-        if (
-            $resolvedSelection -eq "Hill" -or
-            $resolvedSelection -eq "Both"
-        ) {
-            Install-ModuleIni `
-                -ResolvedGamePath $resolvedGamePath `
-                -PackagePath $packagePath `
-                -IniName $hillIniName
+                -IniName $ini
         }
 
         Write-Host ""
         Write-Host "Installation completed." -ForegroundColor Green
 
-        if ($resolvedSelection -eq "Both") {
-            Write-Host (
-                "Vehicle Speed Boost and Pickup Truck Hill Assist are " +
-                "both active through one Shared Core."
-            ) -ForegroundColor Green
+        if ($selectedInis -contains $cargoIniName) {
+            Write-Host "TruckCargoProtection.ini controls cargo protection. Set Enabled=1 for on or 0 for off, then restart DS2."
         }
     }
     else {
-        if (
-            $resolvedSelection -eq "Speed" -or
-            $resolvedSelection -eq "Both"
-        ) {
-            Remove-ModuleIni `
-                -ResolvedGamePath $resolvedGamePath `
-                -IniName $speedIniName
+        foreach ($ini in $selectedInis) {
+            Remove-ModuleIni -ResolvedGamePath $resolvedGamePath -IniName $ini
         }
 
-        if (
-            $resolvedSelection -eq "Hill" -or
-            $resolvedSelection -eq "Both"
-        ) {
-            Remove-ModuleIni `
-                -ResolvedGamePath $resolvedGamePath `
-                -IniName $hillIniName
+        $remaining = $allInis | Where-Object {
+            Test-Path -LiteralPath (Join-Path $resolvedGamePath $_)
         }
-
-        $speedStillInstalled = Test-Path -LiteralPath (
-            Join-Path $resolvedGamePath $speedIniName
-        )
-        $hillStillInstalled = Test-Path -LiteralPath (
-            Join-Path $resolvedGamePath $hillIniName
-        )
-
-        if (-not $speedStillInstalled -and -not $hillStillInstalled) {
+        if (!$remaining) {
             $corePath = Join-Path $resolvedGamePath "DS2VehicleCore.asi"
 
             if (Test-Path -LiteralPath $corePath) {

@@ -29,10 +29,12 @@ Review the source for:
 - streaming window groups 4300–4800;
 - expected 14 Hill Assist entries;
 - expected two pickup profiles and one bike profile.
+- truck carrier enum, carrier lookup, flags and early return in the shared
+  damage routine as documented in TEST_PLAN.md. Recheck both vehicle routes.
 
 ## 4. Build and inspect
 
-- Build with `scripts\build-llvm.cmd`.
+- Follow BUILDING.md for the release build and offline verification.
 - Record compiler and linker versions.
 - Calculate the new ASI SHA-256.
 - Review imports and PE sections.
@@ -40,7 +42,8 @@ Review the source for:
 
 ## 5. Controlled runtime test
 
-- Start with both modules disabled.
+- Start with all three modules disabled.
+- Check Truck Cargo Protection alone and confirm normal damage after unloading.
 - Enable only Hill Assist and verify the log.
 - Enable only Vehicle Speed Boost and verify the log.
 - Enable both modules and verify that only one listener is registered.

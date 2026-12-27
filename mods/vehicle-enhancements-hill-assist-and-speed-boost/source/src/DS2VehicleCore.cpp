@@ -1,8 +1,9 @@
-// DS2 Vehicle Physics Core v1.1.0
+// DS2 Vehicle Physics Core v1.2.0-test1
 // DEATH STRANDING 2: ON THE BEACH - Steam 1.10.89.0
-// Shared modular core for Pickup Truck Hill Assist and Vehicle Speed Boost.
+// Shared core for Hill Assist, Speed Boost and optional Truck Cargo Protection.
 // Uses exact slope-table signatures and a measured late streaming window.
 #include <string.h>
+#include <intrin.h>
 
 extern "C" {
 typedef void* HANDLE;
@@ -52,6 +53,9 @@ __declspec(dllimport) BOOL __stdcall WriteFile(HANDLE, LPCVOID, DWORD, DWORD*, L
 __declspec(dllimport) DWORD __stdcall SetFilePointer(HANDLE, long, long*, DWORD);
 __declspec(dllimport) void __stdcall GetLocalTime(SYSTEMTIME_X*);
 __declspec(dllimport) unsigned int __stdcall GetPrivateProfileIntW(LPCWSTR, LPCWSTR, int, LPCWSTR);
+__declspec(dllimport) DWORD __stdcall GetPrivateProfileStringW(LPCWSTR, LPCWSTR, LPCWSTR, LPWSTR, DWORD, LPCWSTR);
+__declspec(dllimport) HANDLE __stdcall GetCurrentProcess();
+__declspec(dllimport) BOOL __stdcall FlushInstructionCache(HANDLE, LPCVOID, SIZE_T);
 __declspec(dllimport) SIZE_T __stdcall VirtualQuery(LPCVOID, MEMORY_BASIC_INFORMATION_X64*, SIZE_T);
 __declspec(dllimport) BOOL __stdcall VirtualProtect(LPVOID, SIZE_T, DWORD, DWORD*);
 }
@@ -84,6 +88,8 @@ static HMODULE g_module = 0;
 static HANDLE g_mutex = 0;
 static WCHAR g_hillIniPath[512];
 static WCHAR g_speedIniPath[512];
+static WCHAR g_cargoIniPath[512];
+static bool g_protectTruckCargo = false;
 static WCHAR g_logPath[512];
 static WCHAR g_modulePath[512];
 static int g_enabled = 1;
@@ -246,11 +252,16 @@ static void append_filename_to_module_dir(WCHAR* dst, int cap, const WCHAR* file
 static void make_paths() {
     append_filename_to_module_dir(g_hillIniPath, 512, L"PickupTruckHillAssist.ini");
     append_filename_to_module_dir(g_speedIniPath, 512, L"VehicleSpeedBoost.ini");
+    append_filename_to_module_dir(g_cargoIniPath, 512, L"TruckCargoProtection.ini");
     append_filename_to_module_dir(g_logPath, 512, L"DS2VehicleCore.log");
 }
 
 static void read_config() {
     // Each feature defaults to disabled. Installing its own INI enables it.
+    WCHAR cargoSetting[8] = {};
+    g_protectTruckCargo = GetPrivateProfileStringW(
+        L"TruckCargoProtection", L"Enabled", L"0", cargoSetting, 8, g_cargoIniPath
+    ) == 1 && cargoSetting[0] == L'1';
     g_enabled = (int)GetPrivateProfileIntW(L"HillAssist", L"Enabled", 0, g_hillIniPath);
     int grip = (int)GetPrivateProfileIntW(L"HillAssist", L"GripPercent", 400, g_hillIniPath);
     int minF = (int)GetPrivateProfileIntW(L"HillAssist", L"MinimumFrictionPercent", 175, g_hillIniPath);
@@ -365,6 +376,8 @@ static bool writable_range(const void* ptr, SIZE_T bytes) {
     return prot == PAGE_READWRITE || prot == PAGE_WRITECOPY ||
            prot == PAGE_EXECUTE_READWRITE || prot == PAGE_EXECUTE_WRITECOPY;
 }
+
+#include "truck_cargo.inl"
 
 static const char* rtti_type_name_from_vtable(void* obj, void** vt) {
     if (!obj || !vt || !readable_range(vt, 8)) return 0;
@@ -926,8 +939,15 @@ static bool register_listener(void* manager) {
 
 static DWORD __stdcall worker(LPVOID) {
     make_paths(); read_config();
-    log_line("DS2 Vehicle Physics Core v1.1.0 loaded (modular single listener).");
-    if (!g_enabled && !g_speedEnabled) { log_line("No enabled module configuration found. Core remains inactive."); return 0; }
+    log_line("DS2 Vehicle Physics Core v1.2.0-test1 loaded.");
+    HMODULE exe = GetModuleHandleW(0);
+    if (!exe) { log_line("ERROR: DS2.exe module not found."); return 0; }
+    // Cargo protection runs once, independently of the physics streaming window.
+    log_line(truck_cargo::describe(truck_cargo::install((BYTE*)exe, g_protectTruckCargo)));
+    if (!g_enabled && !g_speedEnabled) {
+        log_line("Hill Assist and Speed Boost off. No streaming listener needed.");
+        return 0;
+    }
     LogBuffer cfg; lb_init(&cfg); log_prefix(&cfg);
     lb_text(&cfg, "Config: grip="); lb_float2(&cfg, g_gripMultiplier);
     lb_text(&cfg, " minFriction="); lb_float2(&cfg, g_minFrictionFull);
@@ -946,8 +966,6 @@ static DWORD __stdcall worker(LPVOID) {
     lb_text(&cfg, " stopSpeedProfiles="); lb_uint(&cfg, g_stopAfterSpeedProfiles);
     lb_text(&cfg, "\r\n"); append_log(&cfg);
 
-    HMODULE exe = GetModuleHandleW(0);
-    if (!exe) { log_line("ERROR: DS2.exe module not found."); return 0; }
     UINT64 globalAddr = find_streaming_global(exe);
     if (!globalAddr || !readable_range((void*)globalAddr, 8)) {
         log_line("ERROR: StreamingManager signature not found for this game build.");

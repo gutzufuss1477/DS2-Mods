@@ -1,24 +1,30 @@
 # Building DS2 Vehicle Physics Core
 
-Use a full DS2-Mods checkout on Windows x64 with Visual Studio C++ Build Tools
-and the Windows SDK installed. Run `scripts/build-msvc.cmd` from this directory.
-The shared `tools/native/build-hardened.ps1` discovers the compiler and SDK.
+Run from this directory with Visual Studio 2022 Build Tools for x64,
+Windows SDK, CMake 3.21 or newer and 64-bit Python. The release was built
+with MSVC. ClangCL is optional and requires the VS ClangCL toolset.
 
 The ASI uses standard DLL CRT startup, static CRT, stack cookies (`/GS`), Control
 Flow Guard, ASLR/NX and version resources. No extra runtime installation is needed.
-`scripts/build-llvm.cmd` optionally uses clang-cl installed with Visual Studio
-or located by `LLVM_BIN`; Microsoft's linker and runtime are still required.
 
 Output: `build/DS2VehicleCore.asi`. Historical release/reference binaries stay
 unchanged; a rebuilt binary has a different SHA-256.
 
-From the repository root, build and run the isolated vehicle tests:
+Set `$env:DS2_EXE` to the full path of the supported Steam DS2.exe.
+Unicorn is only required for offline emulation. Run the following in PowerShell.
 
 ```powershell
-./tools/native/build-hardened.ps1 -Mod vehicle -Tests
-python ./mods/hill-assist-and-speed-boost/tests/run_tests.py
+python -m pip install --target build/testpackages --only-binary=:all: unicorn==2.1.4
+.\scripts\build-msvc.cmd "-DDS2_EXE:FILEPATH=$env:DS2_EXE"
+ctest --test-dir build/msvc -C Release --output-on-failure --no-tests=error
+python scripts/package.py
+python tests/test_installer.py "$env:DS2_EXE"
 ```
 
 The tests cover truck/bike speed rules, slope matching and modification, duplicate
 prevention, a guarded indirect RTTI callback, and repeated real DLL load/unload
-cycles in an unsupported host. They do not launch DS2 or modify saves.
+cycles in an unsupported host. Check that both CTest cases ran. Cargo tests
+use a private memory fixture and CPU emulation. The installer test copies the
+EXE into a temporary directory with a loader placeholder. The tests never
+launch DS2 or modify saves. The packaging script pins the ASI hash inside
+the packaged Setup.ps1 and verifies the contents of both archives.
