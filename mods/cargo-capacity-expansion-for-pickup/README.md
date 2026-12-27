@@ -1,5 +1,7 @@
 # Cargo Capacity Expansion for Pickup - V4
 
+See the [Suite-specific 1.1.1 path fix](../ds2-mod-suite-all-in-one-installer-and-manager/suite-native/#pickup-cargo-capacity-111) for the version bundled with Mod Suite 1.19.2.
+
 Expand the Off-road Pickup's size capacity and individual package-count limit,
 with correctly scaled rear lights and cargo-menu percentage/gauges. Default:
 320 units; configurable up to 480 units and 480 packages. Larger containers use

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "suiteVersion": "1.17.0",
+  "suiteVersion": "1.19.2",
   "quarantinedBinaries": {
     "58F7007F9C4727D6173D623A5FB5762BF48DC720D88A265F6D88874DBDB93373": "Gloves 1.1.1 (Nexus 349)",
     "C91E7C097AB8C284F8FF951CBC156AA3809371E709479FAECCED75725C3E6914": "APAS (Nexus 280)",
@@ -52,17 +52,19 @@
         {
           "payload": "payload/mods/hill-assist-and-speed-boost/DS2VehicleCore.asi",
           "target": "DS2VehicleCore.asi",
-          "sha256": "7DE69198CA9E3580F749A8ACCA84F6DB2EC1E2A084EBA99A17909398118D10A1",
+          "sha256": "76B340FBBCD26BB035D510D83A7EB36EAE1B8EC5DE0A9AD5C70AD3982E57AADF",
           "kind": "binary",
           "previousHashes": [
             "78F4D90B6473F9163E65A227AE6444D516133ABAC34C9E6575BD2B13C3CB60B6",
-            "CC0B87EE369D2CCCF5EFD1D672ADD55DB0FC59C50E7A6460072A363377CE3BC1"
-          ]
+            "CC0B87EE369D2CCCF5EFD1D672ADD55DB0FC59C50E7A6460072A363377CE3BC1",
+            "7DE69198CA9E3580F749A8ACCA84F6DB2EC1E2A084EBA99A17909398118D10A1"
+          ],
+          "requireControlFlowGuard": true
         },
         {
           "payload": "payload/mods/hill-assist-and-speed-boost/PickupTruckHillAssist.ini",
           "target": "PickupTruckHillAssist.ini",
-          "sha256": "9F05C6E68800531617E9F076A390F96D041CE24870C81EC1B9498C17607C7D0C",
+          "sha256": "C157365A08B9ACF590B64D7EAF68787017746E5AAE6A01A87D1CE01D6CF31DAF",
           "kind": "config"
         },
         {
@@ -76,7 +78,7 @@
     {
       "id": "pickup-cargo-capacity",
       "name": "Pickup Cargo Capacity",
-      "version": "1.1.0",
+      "version": "1.1.1",
       "category": "Vehicles & Cargo",
       "categoryDe": "Fahrzeuge & Fracht",
       "description": "Configurable Off-road Pickup cargo capacity with a rear load indicator scaled to the expanded capacity.",
@@ -85,20 +87,22 @@
         {
           "payload": "payload/mods/pickup-cargo-capacity/PickupCargoCapacity.asi",
           "target": "PickupCargoCapacity.asi",
-          "sha256": "EDCFA25500715B4C8BB6B077AFFC129989C70FACB8DD4C21BA1FB1C89527F2A0",
+          "sha256": "AE426D1CB3DF4BBEAE7FBA54D9482E7F32B18C060A9B5A22DCA3BD99957FF04E",
           "kind": "binary",
           "previousHashes": [
             "6B3FA29F9B671D93E43DB7001389F59F9C83095BCF612F26B2EE6B4D5E1C4692",
             "1C0053C15F341B9FF6138268B88394154D899911E4B97662F48F1EA9F20E8DD3",
             "B5CF25CC85577FDA89A74080A82369DC2320BE86A1F67B7BAAA858E52ABEBC98",
-            "DF6C0960AF451E44449031127BE4C05BCC48B4A1C71E958030E19451DA6C9AC8"
+            "DF6C0960AF451E44449031127BE4C05BCC48B4A1C71E958030E19451DA6C9AC8",
+            "EDCFA25500715B4C8BB6B077AFFC129989C70FACB8DD4C21BA1FB1C89527F2A0",
+            "FF7A1B93E2141B567C87357663649A251ED93B03E3A12E997DE46415CBB72E3D"
           ],
           "requireControlFlowGuard": true
         },
         {
           "payload": "payload/mods/pickup-cargo-capacity/PickupCargoCapacity.ini",
           "target": "PickupCargoCapacity.ini",
-          "sha256": "2F094271700AF2A0110B73D2965D1AC3369D3954DC7FA5D0BB86E7FD29369C8B",
+          "sha256": "FB6D2CEE6E325C6459E5FB129CC723E77229B040773B4950E9EB670CD4A21B7D",
           "kind": "config"
         }
       ]
@@ -119,7 +123,8 @@
           "kind": "binary",
           "previousHashes": [
             "905CC132AE77427977315080646E9EFE62F074404019D495B785C3B6FC10D42A"
-          ]
+          ],
+          "requireControlFlowGuard": true
         }
       ],
       "obsoleteFiles": [
@@ -161,7 +166,8 @@
           "kind": "binary",
           "previousHashes": [
             "2DB7F24180A43A4595AF594E6C84DE1199A2697899C60B3758C0E2BBB633E512"
-          ]
+          ],
+          "requireControlFlowGuard": true
         }
       ]
     },
@@ -177,16 +183,18 @@
         {
           "payload": "payload/mods/coffin-board-all-terrain-speed/ds2_coffin_board_all_terrain_speed.asi",
           "target": "ds2_coffin_board_all_terrain_speed.asi",
-          "sha256": "FA133C7470CFBCA12A900D1847717D78BF1B58F40D32FED86A6456C0C53D301A",
+          "sha256": "1C8BBEC7D915520E28634C7C9BF4F490D5AEB260E4C6409925B8ACA47E44B771",
           "kind": "binary",
           "previousHashes": [
-            "068AB3173656924C39E498D11DF30FDB32F7FB20CABC11E92706A17A8FD372EA"
-          ]
+            "068AB3173656924C39E498D11DF30FDB32F7FB20CABC11E92706A17A8FD372EA",
+            "FA133C7470CFBCA12A900D1847717D78BF1B58F40D32FED86A6456C0C53D301A"
+          ],
+          "requireControlFlowGuard": true
         },
         {
           "payload": "payload/mods/coffin-board-all-terrain-speed/ds2_coffin_board_all_terrain_speed.ini",
           "target": "ds2_coffin_board_all_terrain_speed.ini",
-          "sha256": "7A81F165E95BCBD5EA5A247A03313450C4A50E4297B5DF8512C510988C54E6F7",
+          "sha256": "FC9D5098469EF3C2DCFCE124222BFFAA5AA5993158968A1B78B92AC08E8F4B63",
           "kind": "config"
         }
       ]
@@ -203,11 +211,13 @@
         {
           "payload": "payload/mods/high-density-backpack-modules/DS2_HighDensityBackpackModules_v1.1.0.asi",
           "target": "DS2_HighDensityBackpackModules_v1.1.0.asi",
-          "sha256": "995683BB2ED64E6AD95DEACF2A93E91AFB15D2E1030EEAABC9984F547D77DA14",
+          "sha256": "2B5A6251FD16BC7E4FF7FA663B09A2E5DFC924E92815EFF7CAF48CEDDAB3B34E",
           "kind": "binary",
           "previousHashes": [
-            "4FAE089E17D86D8DA0DAE61C6F91A383864944C5918C94725A0C758947E35747"
-          ]
+            "4FAE089E17D86D8DA0DAE61C6F91A383864944C5918C94725A0C758947E35747",
+            "995683BB2ED64E6AD95DEACF2A93E91AFB15D2E1030EEAABC9984F547D77DA14"
+          ],
+          "requireControlFlowGuard": true
         }
       ],
       "obsoleteFiles": [
@@ -221,7 +231,7 @@
     {
       "id": "climbing-power-gloves-range",
       "name": "Climbing Power Gloves Range",
-      "version": "1.1.3",
+      "version": "1.1.4",
       "category": "Equipment & Progression",
       "categoryDe": "Ausrüstung & Fortschritt",
       "description": "Climbing and Combat Gloves share the same pickup ranges. Defaults are 30 m at level 1 and 50 m at level 2.",
@@ -230,19 +240,20 @@
         {
           "payload": "payload/mods/climbing-power-gloves-range/ds2_climbing_gloves_range.asi",
           "target": "ds2_climbing_gloves_range.asi",
-          "sha256": "377546EBFF1C2C3B47152C4FF11CB486B28D87C6D9F5B5BC6F66B5A8858DC7DE",
+          "sha256": "F571B650E321B1390A54D7DADC35EA109C9DB852D6146F02E25E15D82BEBA193",
           "kind": "binary",
           "previousHashes": [
             "9CD1CF4BEA085196B3F176842647A7976D431EEA8AB33DFBDC824FC162CEB31F",
             "58F7007F9C4727D6173D623A5FB5762BF48DC720D88A265F6D88874DBDB93373",
             "1DEE9DDF105729622C85345471A882524FEC38D992664DE8201FF500A387EDDE",
-            "F7301BCC5F29660B0D602B71C3B6677A247B0DDE6336AC67733C7C6E0FB3CFC5"
+            "F7301BCC5F29660B0D602B71C3B6677A247B0DDE6336AC67733C7C6E0FB3CFC5",
+            "377546EBFF1C2C3B47152C4FF11CB486B28D87C6D9F5B5BC6F66B5A8858DC7DE"
           ]
         },
         {
           "payload": "payload/mods/climbing-power-gloves-range/ds2_climbing_gloves_range.ini",
           "target": "ds2_climbing_gloves_range.ini",
-          "sha256": "4D411458CFA07636AFDCDE6939330026FF9A3C35598EA609E2EBC1AA813E905B",
+          "sha256": "0FFAF0145BAE678467F3BE95E6DF44B0149FA7EC415B139DA675083E97F67F86",
           "kind": "config"
         }
       ]
@@ -259,16 +270,18 @@
         {
           "payload": "payload/mods/sam-stats-booster/SamStatsBooster.asi",
           "target": "SamStatsBooster.asi",
-          "sha256": "0A4C3B117602D897916EF2C3B0F6E20FF0208E5218DF76759A5C7DF95EF94943",
+          "sha256": "6E5EDDDDB26369A9B1031F8F515688BD87CE018A227BFC63E1CAA19E1F611256",
           "kind": "binary",
           "previousHashes": [
-            "E930E2B6C59A955789A2E5F4D967D9BFC30F57CA2DBA9061039841A1F4E8AB99"
-          ]
+            "E930E2B6C59A955789A2E5F4D967D9BFC30F57CA2DBA9061039841A1F4E8AB99",
+            "0A4C3B117602D897916EF2C3B0F6E20FF0208E5218DF76759A5C7DF95EF94943"
+          ],
+          "requireControlFlowGuard": true
         },
         {
           "payload": "payload/mods/sam-stats-booster/SamStatsBooster.ini",
           "target": "SamStatsBooster.ini",
-          "sha256": "843B792D3F9369AA76E01C52C5498FCBE668206A79EF1E595236032DE084F38E",
+          "sha256": "EF3B6E84F79556627F32384F19053829EFDF8EB6D5F93E0572983C010DD5CA17",
           "kind": "config"
         }
       ]
@@ -289,7 +302,8 @@
           "kind": "binary",
           "previousHashes": [
             "7AD9D021E0F7D1E61CA50C9F40D803954B49083A88C31335A18A34BE8F0E2213"
-          ]
+          ],
+          "requireControlFlowGuard": true
         },
         {
           "payload": "payload/mods/porter-grade-booster/PorterGradeBooster.ini",
@@ -339,11 +353,12 @@
         {
           "payload": "payload/mods/no-magellan-evaluation/ds2_no_magellan_evaluation.asi",
           "target": "ds2_no_magellan_evaluation.asi",
-          "sha256": "E5F529699305FC9DB819F002E78DD8B9C7F3BB536452D6D0845B9EEFD7B90FAA",
+          "sha256": "8A152D23536C6F2F4749F2C57F57A2C70864B83F098065B4596ADA0D0939436A",
           "kind": "binary",
           "previousHashes": [
             "3EC72DA55493471470246C39179D8F56154D149409A95FF15F200FA0D5054FE3",
-            "3D19901786B97B7BDB188582B078FC97E811D2339AB04DBE19822B1E94200DFE"
+            "3D19901786B97B7BDB188582B078FC97E811D2339AB04DBE19822B1E94200DFE",
+            "E5F529699305FC9DB819F002E78DD8B9C7F3BB536452D6D0845B9EEFD7B90FAA"
           ]
         },
         {
@@ -366,11 +381,13 @@
         {
           "payload": "payload/mods/construction-anywhere/ds2_construction_anywhere.asi",
           "target": "ds2_construction_anywhere.asi",
-          "sha256": "B7CE23837F5FD9399A6B6CB58C52790E187FB725A96246A9B313115132C3FD13",
+          "sha256": "54CC9564593CE7BB587FC755295A4585D5EE8D7D69B83FFBD51A5DBAC059A96E",
           "kind": "binary",
           "previousHashes": [
-            "FC5D96527EE85696B7E796F911DB8414BF0834A6D8418318A4133D26392B09F3"
-          ]
+            "FC5D96527EE85696B7E796F911DB8414BF0834A6D8418318A4133D26392B09F3",
+            "B7CE23837F5FD9399A6B6CB58C52790E187FB725A96246A9B313115132C3FD13"
+          ],
+          "requireControlFlowGuard": true
         },
         {
           "payload": "payload/mods/construction-anywhere/ds2_construction_anywhere.ini",
@@ -392,11 +409,13 @@
         {
           "payload": "payload/mods/construction-max-level-on-build/ds2_construction_max_level_on_build.asi",
           "target": "ds2_construction_max_level_on_build.asi",
-          "sha256": "C87FE2B06CAF5A75A85A065B47C3D50B22A0D90159CFC4D1222D203E33EC90E4",
+          "sha256": "3D3BDCA86DA5C6E6BD3D16F0492EA6D12DC8F67D5281FCBDDE7A853DD01193EC",
           "kind": "binary",
           "previousHashes": [
-            "FD73C65DDA920CA60761922DAE1E5A16CF37A649CF26AE1114D717ADF493B6C5"
-          ]
+            "FD73C65DDA920CA60761922DAE1E5A16CF37A649CF26AE1114D717ADF493B6C5",
+            "C87FE2B06CAF5A75A85A065B47C3D50B22A0D90159CFC4D1222D203E33EC90E4"
+          ],
+          "requireControlFlowGuard": true
         },
         {
           "payload": "payload/mods/construction-max-level-on-build/ds2_construction_max_level_on_build.ini",
@@ -418,11 +437,13 @@
         {
           "payload": "payload/mods/weapons-anywhere/ds2_weapons_anywhere.asi",
           "target": "ds2_weapons_anywhere.asi",
-          "sha256": "09AA8203E3663CB79EBA60037925E433AAAE58191F42BF7A1121B0454D4E9976",
+          "sha256": "A3007C41EDEC99C454568FC2274B540F30886872A69B9FF0853BE1A77FB1943C",
           "kind": "binary",
           "previousHashes": [
-            "20B922F78393B44E61CA9BE44C689652554A7BA8398C34FED1CCE35D2EEC10D2"
-          ]
+            "20B922F78393B44E61CA9BE44C689652554A7BA8398C34FED1CCE35D2EEC10D2",
+            "09AA8203E3663CB79EBA60037925E433AAAE58191F42BF7A1121B0454D4E9976"
+          ],
+          "requireControlFlowGuard": true
         },
         {
           "payload": "payload/mods/weapons-anywhere/ds2_weapons_anywhere.ini",
@@ -444,16 +465,18 @@
         {
           "payload": "payload/mods/zipline-range/ds2_zipline_range.asi",
           "target": "ds2_zipline_range.asi",
-          "sha256": "5DD3438554AECF13734E081D49F38797EBCD88007F7A95117DA0F6AAE7D1145F",
+          "sha256": "2AE32DF9808B7E63057EA264BDF48B4EC149926426335DA3D4B38A9369C151B0",
           "kind": "binary",
           "previousHashes": [
-            "DBC9126DA373EF13285499BDA1131C9B6AC36CC6C430F197210810BBD8D4A6BD"
-          ]
+            "DBC9126DA373EF13285499BDA1131C9B6AC36CC6C430F197210810BBD8D4A6BD",
+            "5DD3438554AECF13734E081D49F38797EBCD88007F7A95117DA0F6AAE7D1145F"
+          ],
+          "requireControlFlowGuard": true
         },
         {
           "payload": "payload/mods/zipline-range/ds2_zipline_range.ini",
           "target": "ds2_zipline_range.ini",
-          "sha256": "6151A79670C45A7F4D7D410EB2030906720F31BCD7F5286790CBF7E99EC0EFF3",
+          "sha256": "AABB124AE238CAE051967D650298874E61E95892618AFAD37F0EEE512CC3669D",
           "kind": "config"
         }
       ]
@@ -470,11 +493,12 @@
         {
           "payload": "payload/mods/chiral-bandwidth-costs/ds2_chiral_bandwidth_costs.asi",
           "target": "ds2_chiral_bandwidth_costs.asi",
-          "sha256": "28DCE50C4C489F489224946A1951C22916462F3E1F58B6FA2BA581BCFECEDE2E",
+          "sha256": "F6F7CB37B6B2898E233D69183DF362E9FBFF900DDC807A21853E6638FE9EF4D0",
           "requireControlFlowGuard": true,
           "kind": "binary",
           "previousHashes": [
-            "BA49FAEBC661633945A19AFEDFAE0F3D7A88FA62DCA752735692AA3D436DFC2B"
+            "BA49FAEBC661633945A19AFEDFAE0F3D7A88FA62DCA752735692AA3D436DFC2B",
+            "28DCE50C4C489F489224946A1951C22916462F3E1F58B6FA2BA581BCFECEDE2E"
           ]
         },
         {
@@ -497,12 +521,14 @@
         {
           "payload": "payload/mods/infrastructure-one-unit/ds2_infrastructure_one_unit.asi",
           "target": "ds2_infrastructure_one_unit.asi",
-          "sha256": "D7FB697EE2F73D4C6E308BB75397171EB4B232FF9EA6BCB16B8081DA9B510E9A",
+          "sha256": "44B10C2E581173894CDF234C53637A850BEC186E07C3CFF2A4AA235A5EB8F42F",
           "kind": "binary",
           "previousHashes": [
             "235556A9F4FCF8D45707D16598190FD62CF9DB2C5BEB4BC566050F87B85F64EE",
-            "E8BB57DCE383CD8542041985E9165EF522FD02B40580A9EDAD715D8F5F1D2EEA"
-          ]
+            "E8BB57DCE383CD8542041985E9165EF522FD02B40580A9EDAD715D8F5F1D2EEA",
+            "D7FB697EE2F73D4C6E308BB75397171EB4B232FF9EA6BCB16B8081DA9B510E9A"
+          ],
+          "requireControlFlowGuard": true
         },
         {
           "payload": "payload/mods/infrastructure-one-unit/ds2_infrastructure_one_unit.ini",
@@ -528,8 +554,11 @@
         {
           "payload": "payload/mods/infrastructure-free-mining/ds2_infrastructure_one_unit.asi",
           "target": "ds2_infrastructure_one_unit.asi",
-          "sha256": "E4BF086CBBAA927DEAF310507F53C79CA792ED1BE4092FBB76E4590FD703577B",
-          "kind": "binary"
+          "sha256": "FC90E8A808DE2C1CD63B9B27384A53F4636E7D1318842DA46AEC9F9E52F8E7BB",
+          "kind": "binary",
+          "previousHashes": [
+            "E4BF086CBBAA927DEAF310507F53C79CA792ED1BE4092FBB76E4590FD703577B"
+          ]
         },
         {
           "payload": "payload/mods/infrastructure-free-mining/ds2_infrastructure_one_unit.ini",
@@ -569,7 +598,8 @@
           "kind": "binary",
           "previousHashes": [
             "02C3046773001DC6499B6B670C6DD0903F37F29EF5D19F1DB4A8DB1F2F183821"
-          ]
+          ],
+          "requireControlFlowGuard": true
         },
         {
           "payload": "payload/mods/remote-orders-overlay/DS2_Remote_Orders_Overlay.ini",
@@ -588,18 +618,22 @@
     },
     {
       "id": "remote-orders-scaled",
-      "name": "Remote Orders Overlay (4K)",
-      "version": "4",
+      "name": "Remote Orders Overlay V4 (4K)",
+      "version": "4.0.1",
       "category": "Interface",
       "categoryDe": "Interface",
-      "description": "Resolution-aware overlay with German and English text.",
-      "descriptionDe": "Overlay mit Auflösungsskalierung und deutschen oder englischen Texten.",
+      "description": "Remote orders in 18 languages with automatic display scaling or a custom size up to 250%.",
+      "descriptionDe": "Aufträge in 18 Sprachen mit automatischer Skalierung oder einer Größe bis 250 %.",
       "files": [
         {
           "payload": "payload/mods/remote-orders-scaled/DS2_Remote_Orders_Overlay.asi",
           "target": "DS2_Remote_Orders_Overlay.asi",
-          "sha256": "6D8E1F906ADDFA619DD9A9083BD94D8F026AC06FC8BB85B4309801DD17ACB2C1",
-          "kind": "binary"
+          "sha256": "BECAE6672B7612B16786A521F2614670C6855D0EF8608C9CEB2C79E52E10A880",
+          "kind": "binary",
+          "previousHashes": [
+            "6D8E1F906ADDFA619DD9A9083BD94D8F026AC06FC8BB85B4309801DD17ACB2C1"
+          ],
+          "requireControlFlowGuard": true
         },
         {
           "payload": "payload/mods/remote-orders-scaled/DS2_Remote_Orders_Overlay.ini",
@@ -620,7 +654,7 @@
     {
       "id": "extended-bt-cord-cutting-range",
       "name": "Extended BT Cord Cutting Range",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "category": "Equipment & Progression",
       "categoryDe": "Ausrüstung & Fortschritt",
       "description": "Increases the configurable range for cutting BT umbilical cords.",
@@ -629,16 +663,18 @@
         {
           "payload": "payload/mods/extended-bt-cord-cutting-range/ds2_extended_bt_cord_cutting_range.asi",
           "target": "ds2_extended_bt_cord_cutting_range.asi",
-          "sha256": "31FEE85B8FAEC3D2AAA453995FEF8C8539D025555586FB20EC4520365990F1AD",
+          "sha256": "0087E085C40EDC217C352480065074F0BD3D1DBB7ED6B470E08E51B5EF267207",
           "kind": "binary",
           "previousHashes": [
-            "AF65DEC8FA5704D5C4D4DE52B337FE78D2811BD319A9DA8E640B8199669E490F"
-          ]
+            "AF65DEC8FA5704D5C4D4DE52B337FE78D2811BD319A9DA8E640B8199669E490F",
+            "31FEE85B8FAEC3D2AAA453995FEF8C8539D025555586FB20EC4520365990F1AD"
+          ],
+          "requireControlFlowGuard": true
         },
         {
           "payload": "payload/mods/extended-bt-cord-cutting-range/ds2_extended_bt_cord_cutting_range.ini",
           "target": "ds2_extended_bt_cord_cutting_range.ini",
-          "sha256": "A0D154A4637E917E53792D2208EC56E468CAD9F0E89DA44FB8FEE7396EB6989F",
+          "sha256": "62BBC651B1451872D654AF9055D5563C1E82E88E9117B9653A45B6163E7BBC9E",
           "kind": "config"
         }
       ],
@@ -652,7 +688,7 @@
     {
       "id": "apas-memory-costs",
       "name": "APAS Memory Costs",
-      "version": "4.1.0-preview.1",
+      "version": "4.1.0-preview.3",
       "category": "Equipment & Progression",
       "categoryDe": "Ausrüstung & Fortschritt",
       "description": "Configurable APAS costs, optional Unlock All and Early Access. Progression options are off by default; saved unlocks may persist.",
@@ -661,9 +697,11 @@
         {
           "payload": "payload/mods/apas-memory-costs/ds2_apas_memory_costs.asi",
           "target": "ds2_apas_memory_costs.asi",
-          "sha256": "E97B7F30A2E1EC063D56CAA6A11AEE9CAD76B9964C2BCC08A466C153BF27AFAB",
+          "sha256": "5E036AEEB639B9B5A98EDD9BA1690B8D6DC5284A1F14F9A4AFE5284C572E866A",
           "kind": "binary",
           "previousHashes": [
+            "FAC092E211FB8403C79120FB7BE79580AB629477BABF2B633BAB6194D969ED92",
+            "A969E5CC6F414247A50915E9E2B29B5523E9017B533236E0C3FE2A2A95024A3B",
             "7A3D0E37C5D1D631EA5DF58ED451C4E96DE782A6C04B52A1A14F879CA0CDFA37",
             "5742577EB3DFEBF2DFA83426616677CBA1797165696C2753B5C2E606B4E5BE68",
             "FCBC8C6EE1470896B02DDCA8D82D3C8BF2AC338DD4EB91EE4CC9B3B3D821AACE",
@@ -671,13 +709,15 @@
             "43171C77958D864AC5391F1AEC50F5FB6580DEE75A4C4BEB8DB4D94957922550",
             "96F49E5928545AA7839CAA1417305588BF4A1080E207EAD4B71122380D85D899",
             "5191D9A1A39169D36E5DCA613A83E985143650895ED714489CDB032BF3217A5A",
-            "8B1F9910A46B1E7929084ACEF23340131382BBA2D059B2CD24A9BD86EA16E4B9"
-          ]
+            "8B1F9910A46B1E7929084ACEF23340131382BBA2D059B2CD24A9BD86EA16E4B9",
+            "E97B7F30A2E1EC063D56CAA6A11AEE9CAD76B9964C2BCC08A466C153BF27AFAB"
+          ],
+          "requireControlFlowGuard": true
         },
         {
           "payload": "payload/mods/apas-memory-costs/ds2_apas_memory_costs.ini",
           "target": "ds2_apas_memory_costs.ini",
-          "sha256": "371CDCC85486036C004287740634D14F10EE1467BA4EC4A8208F41B8CE9A9455",
+          "sha256": "FD86E1DE5DFBE022A7DB77DC0DA444EF5F85FAE9ABBA7873457EA42DCB3FEF35",
           "kind": "config"
         }
       ]
@@ -694,16 +734,18 @@
         {
           "payload": "payload/mods/proficiency-bonus-multiplier/DS2_ProficiencyBonusMultiplier.asi",
           "target": "DS2_ProficiencyBonusMultiplier.asi",
-          "sha256": "D5B59F282AA5D45B4A9F895626A2199A885E89AAFC60B8BE57F345F09346D722",
+          "sha256": "4E3B0CA9BAF78271FD7D65717F51E4B7312D91E9B6C33EA029B7A84D8EF6A268",
           "kind": "binary",
           "previousHashes": [
-            "D2CDD6D998163009D60257AF1D8ACF1274B30387A16846B0969DFB538D3013BD"
-          ]
+            "D2CDD6D998163009D60257AF1D8ACF1274B30387A16846B0969DFB538D3013BD",
+            "D5B59F282AA5D45B4A9F895626A2199A885E89AAFC60B8BE57F345F09346D722"
+          ],
+          "requireControlFlowGuard": true
         },
         {
           "payload": "payload/mods/proficiency-bonus-multiplier/DS2_ProficiencyBonusMultiplier.ini",
           "target": "DS2_ProficiencyBonusMultiplier.ini",
-          "sha256": "000837A2585E8F615BFA10F41BF0BE72289974D8D5DE31F3880D467EAF59D499",
+          "sha256": "8184E5118E77447CCEB326C3921F10B646CD3F214F6DE51A03B44796E5FAB5C9",
           "kind": "config"
         }
       ]
@@ -720,11 +762,13 @@
         {
           "payload": "payload/mods/improved-odradek-scan/ds2_odradek_scan.asi",
           "target": "ds2_odradek_scan.asi",
-          "sha256": "21CAAA7C65AE44DB33CB9E05548D2AEEF169322B099F94C829CF57F193E8FB81",
+          "sha256": "89032B2F26B7103C60E6CE2C902E1BA387DC2724ED6D21AC053FF1E0552956DD",
           "kind": "binary",
           "previousHashes": [
-            "B9FCD0469783B6973BBF33D2396DF5884799734A476AC07A851F6B0CF6E4015B"
-          ]
+            "B9FCD0469783B6973BBF33D2396DF5884799734A476AC07A851F6B0CF6E4015B",
+            "21CAAA7C65AE44DB33CB9E05548D2AEEF169322B099F94C829CF57F193E8FB81"
+          ],
+          "requireControlFlowGuard": true
         },
         {
           "payload": "payload/mods/improved-odradek-scan/ds2_odradek_scan.ini",
@@ -747,14 +791,17 @@
         {
           "payload": "payload/mods/high-density-backpack-classic/DS2_HighDensityBackpackModules_v1.1.0_Classic_Overlap.asi",
           "target": "DS2_HighDensityBackpackModules_v1.1.0_Classic_Overlap.asi",
-          "sha256": "94D07600A0DE5BEAEEFE342D20A3811541A9CFF79012FE35ABD480A2952622C3",
+          "sha256": "1B3D787476D970089699B59FE2F72462C2AC2C47823C506699A2123EFD8834EA",
           "kind": "binary",
           "previousHashes": [
-            "EA16EC54D380D1CDB30D52C12197D92650C10877E0F9B6D551E29AB90E77643C"
-          ]
+            "EA16EC54D380D1CDB30D52C12197D92650C10877E0F9B6D551E29AB90E77643C",
+            "94D07600A0DE5BEAEEFE342D20A3811541A9CFF79012FE35ABD480A2952622C3"
+          ],
+          "requireControlFlowGuard": true
         }
       ],
-      "obsoleteFiles": []
+      "obsoleteFiles": [],
+      "provides": "high-density-backpack-modules"
     },
     {
       "id": "crafting-unlocks",
@@ -768,14 +815,15 @@
         {
           "payload": "payload/mods/crafting-unlocks/ds2_crafting_unlocks.asi",
           "target": "ds2_crafting_unlocks.asi",
-          "sha256": "929F02C330A7DBDC267D7A1AB39121C10DE3AF3F5537B49284E2ECA0A78AEB2D",
+          "sha256": "A1ED915BF1E1A143F8B25635E98D64E2EBCD8F408C374373EB0EFA5CF4D2D7FB",
           "kind": "binary",
           "previousHashes": [
             "618AA029BF5202E3E9DFF8864B94B5C25A6FB9247F0F25327000E3336E9E65F2",
             "1885C8861673D262726E9B3207140E11D726F18851DAF363735CC6E597765882",
             "0D89E1270313DD7DFAC9AF38CFA5A7A2DB553EB010C87F5514F626699A0FB439",
             "5108A7A74E720EB21F3FDFC6ACECE00C296F8E46A1458E024E153045C5F9F3F9",
-            "61CE0035BB0D2C92A6A3C88EF7010BBB249DEBD3FD363216B3F37A55D22DD50F"
+            "61CE0035BB0D2C92A6A3C88EF7010BBB249DEBD3FD363216B3F37A55D22DD50F",
+            "929F02C330A7DBDC267D7A1AB39121C10DE3AF3F5537B49284E2ECA0A78AEB2D"
           ]
         },
         {
@@ -802,16 +850,18 @@
         {
           "payload": "payload/mods/jump-ramp-unlimited/ds2_jump_ramp_unlimited.asi",
           "target": "ds2_jump_ramp_unlimited.asi",
-          "sha256": "E7C64ADD96ADB9FECFA5EA609EAF6454122F6262B118AA6BE2CDE125ABB9A2E9",
+          "sha256": "992EE7718F5F0EE9B958110DB8CDDDE93BD61BB9141457276292C712A6E177EE",
           "kind": "binary",
           "previousHashes": [
-            "6F6E2256F58B766822915DBA3801D32678C24A2EF855F1BDA9B0A16859FD3E7F"
-          ]
+            "6F6E2256F58B766822915DBA3801D32678C24A2EF855F1BDA9B0A16859FD3E7F",
+            "E7C64ADD96ADB9FECFA5EA609EAF6454122F6262B118AA6BE2CDE125ABB9A2E9"
+          ],
+          "requireControlFlowGuard": true
         },
         {
           "payload": "payload/mods/jump-ramp-unlimited/ds2_jump_ramp_unlimited.ini",
           "target": "ds2_jump_ramp_unlimited.ini",
-          "sha256": "4B95A9349A606902985A2E7E2C5E19650D5C045900616BD2E839FD83DD12CA1C",
+          "sha256": "4B9E90801522D3A8C003139566BA272C3C2B8EC5A5D77456CF9865A04DA1E211",
           "kind": "config"
         }
       ],
@@ -831,16 +881,18 @@
         {
           "payload": "payload/mods/beach-jump-with-cargo/ds2_beach_jump_with_cargo.asi",
           "target": "ds2_beach_jump_with_cargo.asi",
-          "sha256": "6F387B1A50E2E0A968B491B2F3E2A375C5457E82218AD706483ADE6874BDD50F",
+          "sha256": "C449D85F966874425AD7EBF847703959BACD8FF99191A95E68C546ADFD00181B",
           "kind": "binary",
           "previousHashes": [
-            "23272BF40C571C5CDBEED9148459CFAA1D7F20F0E76F2A08D5E83A5DA11E2567"
-          ]
+            "23272BF40C571C5CDBEED9148459CFAA1D7F20F0E76F2A08D5E83A5DA11E2567",
+            "6F387B1A50E2E0A968B491B2F3E2A375C5457E82218AD706483ADE6874BDD50F"
+          ],
+          "requireControlFlowGuard": true
         },
         {
           "payload": "payload/mods/beach-jump-with-cargo/ds2_beach_jump_with_cargo.ini",
           "target": "ds2_beach_jump_with_cargo.ini",
-          "sha256": "111CCF5E185BFE83EF2A66C5A0B9185A42822440A25DBF0FDF36799FFD8C9286",
+          "sha256": "2D734370FECD63F06DEE1E10AE41ACEBBD61BAFFB5C486ECC5DC692C31BEFB84",
           "kind": "config"
         }
       ]
@@ -857,16 +909,18 @@
         {
           "payload": "payload/mods/sam-overhaul/DS2_Sam_Overhaul_v1.1.0.asi",
           "target": "DS2_Sam_Overhaul_v1.1.0.asi",
-          "sha256": "3461C835DCB46890451B2AD8D3984D268A60F80AF1F4110426084B58825B19B4",
+          "sha256": "7B9CAA24B3C3B85A81D16709F4498D2B256070E8B20BBE70B93CB4F0C9276B4C",
           "kind": "binary",
           "previousHashes": [
-            "DCA56B593B0CF2B81A59CEA764455D7EEFF678371E492E6C6C610D2B5F6D9A3B"
-          ]
+            "DCA56B593B0CF2B81A59CEA764455D7EEFF678371E492E6C6C610D2B5F6D9A3B",
+            "3461C835DCB46890451B2AD8D3984D268A60F80AF1F4110426084B58825B19B4"
+          ],
+          "requireControlFlowGuard": true
         },
         {
           "payload": "payload/mods/sam-overhaul/ds2_sam_overhaul.ini",
           "target": "ds2_sam_overhaul.ini",
-          "sha256": "7096EBB38553AB686A7E6E032408CEE2C6BFE30842591281AEF5D4708EA0D7BB",
+          "sha256": "26DDE60E9AF289AEE00696B0CD4567C4E4BD0B5C3BEA15AA8465A906C196E0BB",
           "kind": "config"
         }
       ],
@@ -903,11 +957,12 @@
         {
           "payload": "payload/mods/atlas-chiral-boots/ds2_atlas_chiral_addon.asi",
           "target": "ds2_atlas_chiral_addon.asi",
-          "sha256": "A85230CAEE06E6A3DCF9C36FCA83718F8B97BC030B7743C42952A94B7C4B158B",
+          "sha256": "EDE6C7EC3C9E42D0BE495EA7C2932EA2C1EEB49498AB6C5A034FF27AF0702D89",
           "kind": "binary",
           "previousHashes": [
             "0E80CD46DB1AE2F0A8A853248E3464045A3D70FEAE513F54BFA7394DE8ECCD16",
-            "F2193E540A04E9B30507EE69A325B91FEACDBED97ECC4DD9FA6D70B5FC5B172B"
+            "F2193E540A04E9B30507EE69A325B91FEACDBED97ECC4DD9FA6D70B5FC5B172B",
+            "A85230CAEE06E6A3DCF9C36FCA83718F8B97BC030B7743C42952A94B7C4B158B"
           ]
         }
       ]
@@ -927,10 +982,11 @@
         {
           "payload": "payload/mods/atlas-n02-exoskeleton/ds2_atlas_exoskeleton_addon.asi",
           "target": "ds2_atlas_exoskeleton_addon.asi",
-          "sha256": "D7A151A64C2DE416B5423742B40840A7A9D4C4DADE11C0F354EB023E6A888AB3",
+          "sha256": "6804D067A299CE3F2FED1E930E757C5114C6B0A68ECE6BC44F8CE571BCC2E99E",
           "kind": "binary",
           "previousHashes": [
-            "42DDE96CA4E423EFA73C90CF5A924799C1F17C1229DA85F7C2AAAA801E2D0587"
+            "42DDE96CA4E423EFA73C90CF5A924799C1F17C1229DA85F7C2AAAA801E2D0587",
+            "D7A151A64C2DE416B5423742B40840A7A9D4C4DADE11C0F354EB023E6A888AB3"
           ]
         }
       ]
@@ -938,7 +994,7 @@
     {
       "id": "all-containers-small",
       "name": "All Containers Small",
-      "version": "1.0.0",
+      "version": "1.0.1+visualfix.1",
       "category": "Vehicles & Cargo",
       "categoryDe": "Fahrzeuge & Fracht",
       "description": "Standard cargo containers use size S. Weight and material quantities stay the same.",
@@ -947,8 +1003,75 @@
         {
           "payload": "payload/mods/all-containers-small/ds2_all_containers_small.asi",
           "target": "ds2_all_containers_small.asi",
-          "sha256": "3F8EA44EF83B3CE0A3564445547169DA7D59CE07BFA9CD9C5BD143853EA5D111",
-          "kind": "binary"
+          "sha256": "29143C9EDC866BB891D6DAD1B80B314C4734E6C1463D66079AC01CE16FD943C4",
+          "kind": "binary",
+          "previousHashes": [
+            "7977F95B37EFE748755247CE898F85219BB3E88935D9B5327A843788B83E2A26",
+            "3F8EA44EF83B3CE0A3564445547169DA7D59CE07BFA9CD9C5BD143853EA5D111"
+          ]
+        },
+        {
+          "payload": "payload/mods/all-containers-small/ds2_all_containers_small.ini",
+          "target": "ds2_all_containers_small.ini",
+          "sha256": "62943DF991897B971B29084DE44A13F105172BF925815EFFAA0DC446413F9C35",
+          "kind": "config"
+        }
+      ]
+    },
+    {
+      "id": "backpack-visibility",
+      "name": "Backpack Visibility Add-on",
+      "version": "1.0.0",
+      "category": "Equipment & Progression",
+      "categoryDe": "Ausrüstung & Fortschritt",
+      "description": "Hides modules, charms and the crystal container. Keeps equipment effects. Requires Clean or Classic.",
+      "descriptionDe": "Blendet Module, Anhänger und Kristallbehälter aus. Die Ausrüstung behält ihre Wirkung. Benötigt Clean oder Classic.",
+      "files": [
+        {
+          "payload": "payload/mods/backpack-visibility/DS2_BackpackVisibility.asi",
+          "target": "DS2_BackpackVisibility.asi",
+          "sha256": "02757BF40741690E838C5CDBB2DEA90CD14CD7370A7A7A640746825B44B0407D",
+          "kind": "binary",
+          "previousHashes": [
+            "3402C4D0D913D105746245D9052346F2970B819C516B3375A274E7D5684CDDD9"
+          ],
+          "requireControlFlowGuard": true
+        },
+        {
+          "payload": "payload/mods/backpack-visibility/DS2_BackpackVisibility.ini",
+          "target": "DS2_BackpackVisibility.ini",
+          "sha256": "DE82069426DA10D5C21C10F88D170336528C784239F96FC79CA4886005B1D98C",
+          "kind": "config"
+        }
+      ],
+      "requires": [
+        "high-density-backpack-modules"
+      ]
+    },
+    {
+      "id": "catapult-pod-range",
+      "name": "Catapult Pod Range",
+      "version": "1.2.0",
+      "category": "Construction & World",
+      "categoryDe": "Bauen & Welt",
+      "description": "Steer the catapult pod and preview its flight. Cargo without Sam is limited to 600 m.",
+      "descriptionDe": "Kapsel im Flug steuern und Flugbahn vor dem Start anzeigen. Ohne Sam ist die Reichweite auf 600 m begrenzt.",
+      "files": [
+        {
+          "payload": "payload/mods/catapult-pod-range/ds2_catapult_pod_range.asi",
+          "target": "ds2_catapult_pod_range.asi",
+          "sha256": "91C43D4682FAF3FB95D4810AFEC73C4D48FC3D245F7AC1C90FD042ADC1CF6D5B",
+          "kind": "binary",
+          "previousHashes": [
+            "AEDCF0D71F0835D81BABB0600002A2CEE1C1ECD8422E4CEC0210BED6EF301FFD"
+          ],
+          "requireControlFlowGuard": true
+        },
+        {
+          "payload": "payload/mods/catapult-pod-range/ds2_catapult_pod_range.ini",
+          "target": "ds2_catapult_pod_range.ini",
+          "sha256": "543561821BD2A74C83328AC2BE855F9B0AAFFFEC84AC297F433A8547E94F8672",
+          "kind": "config"
         }
       ]
     }
@@ -1072,11 +1195,28 @@
       "choices": [
         "auto",
         "en",
-        "de"
+        "de",
+        "fr",
+        "it",
+        "es-ES",
+        "es-419",
+        "pt-PT",
+        "pt-BR",
+        "ar",
+        "cs",
+        "nl",
+        "el",
+        "ja",
+        "ko",
+        "pl",
+        "ru",
+        "zh-CN",
+        "zh-TW"
       ],
       "defaultValue": "auto",
       "label": "Language",
-      "onlyFor": "remote-orders-scaled"
+      "onlyFor": "remote-orders-scaled",
+      "description": "auto uses the Windows display language. Set an explicit value when the game language differs from Windows, for example: fr, it, es-ES, es-419 or ja."
     },
     {
       "id": "pickup-cargo-capacity|PickupCargoCapacity.ini|PickupCargoCapacity|MaxCargoItems",
@@ -1100,6 +1240,127 @@
       "label": "Scale cargo menu and vehicle list to capacity",
       "type": "bool",
       "defaultValue": "1"
+    },
+    {
+      "id": "extended-bt-cord-cutting-range|ds2_extended_bt_cord_cutting_range.ini|Range|DebugLog",
+      "modId": "extended-bt-cord-cutting-range",
+      "target": "ds2_extended_bt_cord_cutting_range.ini",
+      "section": "Range",
+      "key": "DebugLog",
+      "type": "bool",
+      "defaultValue": "0",
+      "label": "Diagnostic log",
+      "description": "Write a diagnostic log after restarting the game."
+    },
+    {
+      "id": "all-containers-small|ds2_all_containers_small.ini|AllContainersSmall|DebugLog",
+      "modId": "all-containers-small",
+      "target": "ds2_all_containers_small.ini",
+      "section": "AllContainersSmall",
+      "key": "DebugLog",
+      "type": "bool",
+      "defaultValue": "0",
+      "label": "Diagnostic log",
+      "description": "Write a diagnostic log after restarting the game."
+    },
+    {
+      "id": "beach-jump-with-cargo|ds2_beach_jump_with_cargo.ini|BeachJumpWithCargo|DebugLog",
+      "modId": "beach-jump-with-cargo",
+      "target": "ds2_beach_jump_with_cargo.ini",
+      "section": "BeachJumpWithCargo",
+      "key": "DebugLog",
+      "type": "bool",
+      "defaultValue": "0",
+      "label": "Diagnostic log",
+      "description": "Write a diagnostic log after restarting the game."
+    },
+    {
+      "id": "coffin-board-all-terrain-speed|ds2_coffin_board_all_terrain_speed.ini|CoffinBoardAllTerrainSpeed|DebugLog",
+      "modId": "coffin-board-all-terrain-speed",
+      "target": "ds2_coffin_board_all_terrain_speed.ini",
+      "section": "CoffinBoardAllTerrainSpeed",
+      "key": "DebugLog",
+      "type": "bool",
+      "defaultValue": "0",
+      "label": "Diagnostic log",
+      "description": "Write a diagnostic log after restarting the game."
+    },
+    {
+      "id": "jump-ramp-unlimited|ds2_jump_ramp_unlimited.ini|JumpRampUnlimited|DebugLog",
+      "modId": "jump-ramp-unlimited",
+      "target": "ds2_jump_ramp_unlimited.ini",
+      "section": "JumpRampUnlimited",
+      "key": "DebugLog",
+      "type": "bool",
+      "defaultValue": "0",
+      "label": "Diagnostic log",
+      "description": "Write a diagnostic log after restarting the game."
+    },
+    {
+      "id": "proficiency-bonus-multiplier|DS2_ProficiencyBonusMultiplier.ini|Diagnostics|DebugLog",
+      "modId": "proficiency-bonus-multiplier",
+      "target": "DS2_ProficiencyBonusMultiplier.ini",
+      "section": "Diagnostics",
+      "key": "DebugLog",
+      "type": "bool",
+      "defaultValue": "0",
+      "label": "Diagnostic log",
+      "description": "Write a diagnostic log after restarting the game."
+    },
+    {
+      "id": "sam-overhaul|ds2_sam_overhaul.ini|Diagnostics|DebugLog",
+      "modId": "sam-overhaul",
+      "target": "ds2_sam_overhaul.ini",
+      "section": "Diagnostics",
+      "key": "DebugLog",
+      "type": "bool",
+      "defaultValue": "0",
+      "label": "Diagnostic log",
+      "description": "Write a diagnostic log after restarting the game."
+    },
+    {
+      "id": "sam-stats-booster|SamStatsBooster.ini|SamStatsBooster|DebugLog",
+      "modId": "sam-stats-booster",
+      "target": "SamStatsBooster.ini",
+      "section": "SamStatsBooster",
+      "key": "DebugLog",
+      "type": "bool",
+      "defaultValue": "0",
+      "label": "Diagnostic log",
+      "description": "Write a diagnostic log after restarting the game."
+    },
+    {
+      "id": "hill-assist-and-speed-boost|PickupTruckHillAssist.ini|HillAssist|DebugLog",
+      "modId": "hill-assist-and-speed-boost",
+      "target": "PickupTruckHillAssist.ini",
+      "section": "HillAssist",
+      "key": "DebugLog",
+      "type": "bool",
+      "defaultValue": "0",
+      "label": "Diagnostic log",
+      "description": "Write a diagnostic log after restarting the game."
+    },
+    {
+      "id": "pickup-cargo-capacity|PickupCargoCapacity.ini|PickupCargoCapacity|DebugLog",
+      "modId": "pickup-cargo-capacity",
+      "target": "PickupCargoCapacity.ini",
+      "section": "PickupCargoCapacity",
+      "key": "DebugLog",
+      "type": "bool",
+      "defaultValue": "0",
+      "label": "Diagnostic log",
+      "description": "Write a diagnostic log after restarting the game."
+    },
+    {
+      "id": "apas-memory-costs|ds2_apas_memory_costs.ini|Diagnostics|DebugLog",
+      "modId": "apas-memory-costs",
+      "target": "ds2_apas_memory_costs.ini",
+      "section": "Diagnostics",
+      "key": "DebugLog",
+      "type": "bool",
+      "defaultValue": "0",
+      "label": "Diagnostic log",
+      "description": "Write a diagnostic log after restarting the game."
     }
   ],
   "fieldVariants": {

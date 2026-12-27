@@ -1,4 +1,4 @@
-"""Stage the offline Suite from the previous release and verified standalone files."""
+"""Historical staging helper for 1.17.0. For 1.19.2 see README.md."""
 import argparse
 import hashlib
 import json

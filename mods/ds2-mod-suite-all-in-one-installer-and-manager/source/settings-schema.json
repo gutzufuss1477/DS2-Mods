@@ -4118,6 +4118,50 @@
           ]
         }
       ]
+    },
+    {
+      "modId": "backpack-visibility",
+      "files": [
+        {
+          "target": "DS2_BackpackVisibility.ini",
+          "sections": [
+            {
+              "name": "BackpackVisibility",
+              "fields": [
+                {
+                  "key": "HideAttachmentsAndCrystalContainer",
+                  "type": "bool",
+                  "label": "Hide attachments and crystal container",
+                  "description": "Restart DS2 after changing this setting."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "modId": "catapult-pod-range",
+      "files": [
+        {
+          "target": "ds2_catapult_pod_range.ini",
+          "sections": [
+            {
+              "name": "CatapultPodRange",
+              "fields": [
+                {
+                  "key": "RangeMeters",
+                  "type": "int",
+                  "min": 350,
+                  "max": 1500,
+                  "label": "Range (m)",
+                  "description": "350 disables the mod. Choose 351 to 1500 m and restart DS2."
+                }
+              ]
+            }
+          ]
+        }
+      ]
     }
   ]
 }

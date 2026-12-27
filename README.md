@@ -19,7 +19,7 @@ Current Nexus-published mods by gutzufuss1477. Names and file versions follow Ne
 | [Construction Anywhere](mods/construction-anywhere/) | 1 |
 | [Faster and longer Ziplines](mods/faster-and-longer-ziplines/) | 1 |
 | [Custom Chiral Bandwidth Costs per Construction](mods/custom-chiral-bandwidth-costs-per-construction/) | 1 |
-| [DS2 Mod Suite - All-in-One Installer and Manager](mods/ds2-mod-suite-all-in-one-installer-and-manager/) | Source 1.17.0 (quarantined on Nexus). Available download 1.14.0. |
+| [DS2 Mod Suite - All-in-One Installer and Manager](mods/ds2-mod-suite-all-in-one-installer-and-manager/) | [1.19.2 on Nexus](https://www.nexusmods.com/deathstranding2onthebeach/mods/72?tab=files&file_id=668) · 34 components · [Release checks](mods/ds2-mod-suite-all-in-one-installer-and-manager/desktop-rust/publication/release-1.19.2.json) |
 | [Construction Max Level On Build](mods/construction-max-level-on-build/) | 2 |
 | [Coffin Board Reworked](mods/coffin-board-reworked/) | 4 |
 | [Climbing and Combat Power Gloves - Extended Cargo Pickup Range](mods/climbing-and-combat-power-gloves-extended-cargo-pickup-range/) | 1.1.3 |

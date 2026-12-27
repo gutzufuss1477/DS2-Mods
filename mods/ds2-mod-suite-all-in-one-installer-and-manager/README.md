@@ -1,30 +1,45 @@
-# DS2 Mod Suite 1.17.0
+# DS2 Mod Suite 1.19.2
 
-Install and configure 32 DS2 mod components, with 404 editable INI settings,
-ten interface languages and automatic backups. Windows x64, Microsoft Edge
-WebView2 and Steam DS2 1.10.89.0 are required.
+[Download on Nexus Mods](https://www.nexusmods.com/deathstranding2onthebeach/mods/72?tab=files&file_id=668) · [What changed](desktop-rust/publication/changelog-1.19.2.txt) · [Package checks and hashes](desktop-rust/publication/release-1.19.2.json)
 
-[Available downloads on Nexus](https://www.nexusmods.com/deathstranding2onthebeach/mods/72?tab=files)
-· [Usage and build instructions](desktop-rust/README.md)
-· [Release and scan records](desktop-rust/publication/release-1.17.0.json)
+The offline manager includes 34 selectable components, 417 editable settings
+across 27 INI files and ten interface languages. It requires Windows 10 or
+11 x64, WebView2 and the Steam release of DS2.exe 1.10.89.0.
 
-Nexus offers **1.14.0** as the primary download. On 8 December 2026 it
-quarantined the **1.17.0** offline suite (file 582). VirusTotal reported
-13/66 detections for the archive and 0/69 for its manager executable.
-Several bundled ASI files have individual detections. The specific Nexus
-decision rule is unknown. [Nexus files](https://www.nexusmods.com/deathstranding2onthebeach/mods/72?tab=files)
-· [Archive report](https://www.virustotal.com/gui/file/45918df07cf4d43fbd07d504fdbdbb7e430bb1c8c24fb5fe01833ecfbc127685/relations)
-· [Manager report](https://www.virustotal.com/gui/file/0568407e659c109b5b73c344915922b40955b147ac11b3491471a7b2fe17bfcb)
+## Install or update
 
-Version 1.17.0 includes Pickup Cargo Capacity V4 (1.1.0) with the configurable
-package limit and cargo menu scaling.
+1. Close DS2 and back up your saves. Download file 668 manually.
+2. Extract the whole ZIP into a new folder. Keep `payload` beside `DS2ModManager.exe`.
+3. Open the manager, check the game folder and review the detected mods and settings.
+4. Choose compatible variants and select **Apply changes**. Review the file operations before confirming.
 
-Includes Lost Cargo Likes Booster 1.1.2, fixing hook activation in the later
-Suite build. The current standalone Nexus V4 binary is not affected by that
-specific alignment error. Isolated runtime and upgrade/restore tests passed;
-a complete delivery with the fixed build still needs in-game verification.
+For removal, deselect the mod and apply the changes. Personal INIs stay in place.
+**Restore backup** undoes the latest file operation. Back up game saves separately.
+See [installation and compatibility](desktop-rust/README.md) before removing backpack,
+cargo or crafting mods or changing progression.
 
-Extract the complete ZIP into a new folder and run DS2ModManager.exe. Choose your
-existing game folder, review the detected selection and settings, and apply.
-Select a single build for each of Crafting, Remote Orders, Backpack and
-Infrastructure. APAS and the optional Free Mining beta are included.
+## Changes
+
+- Remote Orders Overlay V4 (4K) 4.0.1 supports 18 languages, automatic sizing and manual scaling. Choose the classic or scaled variant.
+- Pickup Cargo Capacity 1.1.1 validates paths before opening its configuration or optional diagnostics. Unload excess cargo before reducing limits.
+- The update recognizes the preceding builds and retains supported settings. File logging is off by default.
+- Since the previous public download, the Suite also gained Catapult Pod Range, Backpack Visibility and a separate check for extra DLLs such as `dxgi.dll`.
+
+## Release verification
+
+Nexus marked file 668 as cleared on 27 December 2026.
+The [VirusTotal report](https://www.virustotal.com/gui/file/73ec7ee52b8804eba0e9ff12adb723e85642858ea075ef922bd8b90c65cf745c/detection)
+recorded five detections for this ZIP on 26 December 2026 UTC. Their cause remains unresolved.
+Keep security protections enabled. Installation, migration, variant switching and restoration
+passed offline checks. Full gameplay validation of the combined release remains open.
+
+**ZIP SHA-256** `73ec7ee52b8804eba0e9ff12adb723e85642858ea075ef922bd8b90c65cf745c`
+
+## Source
+
+- [Desktop manager and build instructions](desktop-rust/README.md#build-the-desktop-manager)
+- [Suite-specific Remote Orders and Pickup sources](suite-native/)
+- [Component catalog](desktop-rust/catalog.json) and [Nexus file history](nexus.json)
+
+The manager uses the shared settings schema and language files under `source/`.
+The older C# implementation is retained for historical reference.

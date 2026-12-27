@@ -1,0 +1,1 @@
+Install, update and configure 34 DS2 mod components offline. Version 1.19.2 includes a multilingual 4K Remote Orders overlay, safer Pickup path handling, Catapult Pod Range and Backpack Visibility. Includes 417 editable settings, profiles, backups and a ten-language interface. Manual download for Steam 1.10.89.0 on Windows x64.

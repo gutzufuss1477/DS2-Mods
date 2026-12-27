@@ -26,6 +26,7 @@ pub struct View {
     pub running: bool,
     pub values: Values,
     pub installed: Vec<String>,
+    pub mod_status: BTreeMap<String, String>,
     pub warnings: Vec<String>,
     pub payload_ready: bool,
     pub backup_available: bool,
@@ -58,14 +59,14 @@ pub struct ChangeView {
     pub name: String,
     pub reason: String,
 }
-#[derive(Clone, Serialize, Deserialize)]
+#[derive(Clone, Serialize, Deserialize, PartialEq, Eq)]
 struct Journal {
     version: u32,
     id: String,
     status: String,
     changes: Vec<JournalChange>,
 }
-#[derive(Clone, Serialize, Deserialize)]
+#[derive(Clone, Serialize, Deserialize, PartialEq, Eq)]
 struct JournalChange {
     name: String,
     before_hash: Option<String>,
@@ -86,7 +87,7 @@ struct ProxyRoles {
     auxiliary: Vec<String>,
     unknown: Vec<String>,
 }
-const BEACH_JUMP_WARNING: &str = "Beach Jump could not confirm activation at the last game start. Restart the game before using Beach Jump.";
+const BEACH_JUMP_WARNING: &str = "The last Beach Jump log reported an activation problem. If you have not restarted the game since then, restart before using Beach Jump.";
 
 fn beach_jump_activation_uncertain(game: &Path) -> bool {
     let path = game.join("ds2_beach_jump_with_cargo.log");
@@ -168,7 +169,22 @@ impl Engine {
         )
     }
     pub fn inspect(&mut self, path: Option<PathBuf>) -> Result<View, String> {
+        // A failed or interrupted scan must never leave an earlier write plan usable.
+        let previous_game = self.game.clone();
         self.plan = None;
+        self.snapshot = None;
+        self.supported = false;
+        match self.inspect_inner(path) {
+            Ok(view) => Ok(view),
+            Err(error) => {
+                self.game = previous_game;
+                self.snapshot = None;
+                self.supported = false;
+                Err(error)
+            }
+        }
+    }
+    fn inspect_inner(&mut self, path: Option<PathBuf>) -> Result<View, String> {
         let candidates = discover(&self.data.catalog.game.steam_folder);
         if let Some(p) = path {
             if !p.is_absolute() {
@@ -182,7 +198,7 @@ impl Engine {
         let mut values = self.data.defaults();
         let mut warnings = Vec::new();
         for folder in [legacy_dir(), self.settings_dir.clone()] {
-            let profile = match read(&folder.join("mod-settings.json")) {
+            let profile = match read_limited(&folder.join("mod-settings.json"), PROFILE_LIMIT) {
                 Ok(profile) => profile,
                 Err(e) => {
                     warnings.push(format!(
@@ -212,6 +228,7 @@ impl Engine {
             }
         }
         let mut installed = Vec::new();
+        let mut mod_status = BTreeMap::new();
         self.supported = false;
         let mut backup_available = false;
         let mut auxiliary_proxies = Vec::new();
@@ -349,6 +366,61 @@ impl Engine {
                 }
             }
             backup_available = self.latest_journal(game)?.is_some();
+            for m in &self.data.catalog.mods {
+                let binaries: Vec<_> = m.files.iter().filter(|f| f.kind != "config").collect();
+                let exact = !binaries.is_empty()
+                    && binaries.iter().all(|f| {
+                        snapshot
+                            .hashes
+                            .get(&f.target)
+                            .and_then(Option::as_ref)
+                            .is_some_and(|h| f.sha256.eq_ignore_ascii_case(h))
+                    });
+                let missing_config = m
+                    .files
+                    .iter()
+                    .filter(|f| f.kind == "config")
+                    .any(|f| !snapshot.files.contains_key(&f.target));
+                let unknown = binaries.iter().any(|f| {
+                    snapshot
+                        .hashes
+                        .get(&f.target)
+                        .and_then(Option::as_ref)
+                        .is_some_and(|h| !self.data.known_binary(&f.target, h))
+                });
+                let known_part = binaries.iter().any(|f| {
+                    snapshot
+                        .hashes
+                        .get(&f.target)
+                        .and_then(Option::as_ref)
+                        .is_some_and(|h| {
+                            std::iter::once(&f.sha256)
+                                .chain(&f.previous_hashes)
+                                .any(|known| known.eq_ignore_ascii_case(h))
+                        })
+                });
+                let other_variant = m.exclusive_group.as_ref().is_some_and(|group| {
+                    self.data.catalog.mods.iter().any(|other| {
+                        other.id != m.id
+                            && other.exclusive_group.as_ref() == Some(group)
+                            && installed.contains(&other.id)
+                    })
+                });
+                let state = if unknown {
+                    "unknown"
+                } else if installed.contains(&m.id) && !exact {
+                    "outdated"
+                } else if installed.contains(&m.id) && missing_config {
+                    "incomplete"
+                } else if installed.contains(&m.id) {
+                    "current"
+                } else if known_part && !other_variant {
+                    "incomplete"
+                } else {
+                    "absent"
+                };
+                mod_status.insert(m.id.clone(), state.to_string());
+            }
             self.snapshot = Some(snapshot);
         } else {
             self.snapshot = None;
@@ -375,6 +447,7 @@ impl Engine {
             running: game_running()?,
             values,
             installed,
+            mod_status,
             warnings,
             payload_ready,
             backup_available,
@@ -395,6 +468,7 @@ impl Engine {
         Ok(out)
     }
     fn payload(&self, path: &str, expected: &str) -> Result<Vec<u8>, String> {
+        self.data.catalog.check_file_hash(path, expected)?;
         let relative = Path::new(path);
         if relative.is_absolute()
             || relative
@@ -664,8 +738,9 @@ impl Engine {
         if game_running()? {
             return Err("Close Death Stranding 2 first".into());
         }
-        let result = self.commit(&game, &plan.changes, &plan.expected, None)?;
+        let result = self.commit(&game, &plan.changes, &plan.expected, None);
         self.snapshot = None;
+        let result = result?;
         let profile = Profile {
             schema_version: 1,
             values: plan
@@ -700,6 +775,28 @@ impl Engine {
         expected: &BTreeMap<String, Option<String>>,
         fail_after: Option<usize>,
     ) -> Result<String, String> {
+        self.commit_inner(game, changes, expected, fail_after, None)
+    }
+    fn commit_inner(
+        &self,
+        game: &Path,
+        changes: &[Change],
+        expected: &BTreeMap<String, Option<String>>,
+        fail_after: Option<usize>,
+        restoring: Option<(&Path, &Journal)>,
+    ) -> Result<String, String> {
+        self.commit_with_game_state(game, changes, expected, fail_after, restoring, game_running)
+    }
+
+    fn commit_with_game_state(
+        &self,
+        game: &Path,
+        changes: &[Change],
+        expected: &BTreeMap<String, Option<String>>,
+        fail_after: Option<usize>,
+        restoring: Option<(&Path, &Journal)>,
+        mut game_state: impl FnMut() -> Result<bool, String>,
+    ) -> Result<String, String> {
         check_path(game)?;
         let allowed = self.data.allowed();
         if changes.iter().any(|c| !allowed.contains(&c.name)) {
@@ -730,7 +827,70 @@ impl Engine {
             .map_err(backup_error)?;
         lock.try_lock_exclusive()
             .map_err(|_| "Another manager is applying changes".to_string())?;
+        if game_state()? {
+            return Err("Close Death Stranding 2 first".into());
+        }
+        let latest = self.latest_journal(game)?;
+        match restoring {
+            Some((path, journal)) => {
+                if !latest
+                    .as_ref()
+                    .is_some_and(|(p, j)| p == path && j == journal)
+                {
+                    return Err("Backup changed before restore. Scan again.".into());
+                }
+            }
+            None if latest.as_ref().is_some_and(|(_, j)| j.status != "complete") => {
+                return Err("A previous operation was interrupted. Use Restore backup before applying further changes.".into());
+            }
+            None => {}
+        }
         self.assert_snapshot(game, expected)?;
+        if let Some((path, journal)) = restoring {
+            if journal.status != "complete" {
+                let mut recovery = journal.clone();
+                // The existing backup remains the authoritative recovery target.
+                // All changes have already been validated by restore_latest.
+                recovery.status = "recovery-required".into();
+                let save_recovery = |j: &Journal| {
+                    atomic_write(
+                        &path.join("transaction.json"),
+                        &serde_json::to_vec_pretty(j).map_err(err)?,
+                    )
+                };
+                save_recovery(&recovery)?;
+                for (index, c) in changes.iter().enumerate() {
+                    if fail_after == Some(index) {
+                        return Err("Injected test failure; recovery-required".into());
+                    }
+                    if game_state()? {
+                        return Err("Close Death Stranding 2 before continuing recovery".into());
+                    }
+                    let target = game.join(&c.name);
+                    let current = read(&target)?.as_ref().map(|v| hash(v));
+                    if current != c.before_hash {
+                        return Err(format!("Concurrent change during recovery: {}", c.name));
+                    }
+                    set_file(&target, c.after.as_deref())?;
+                    if read(&target)?.as_ref().map(|v| hash(v)) != c.after_hash {
+                        return Err(format!("Recovery verification failed: {}", c.name));
+                    }
+                }
+                // Verify the entire original transaction, including files that
+                // did not require a write in this recovery attempt.
+                for c in &journal.changes {
+                    if read(&game.join(&c.name))?.as_ref().map(|v| hash(v)) != c.before_hash {
+                        return Err(format!("Recovery incomplete: {}", c.name));
+                    }
+                }
+                recovery.status = "rolled-back".into();
+                save_recovery(&recovery)?;
+                return Ok(format!(
+                    "Interrupted operation recovered. {} files restored.",
+                    changes.len()
+                ));
+            }
+        }
         if changes.is_empty() {
             return Ok("No changes needed".into());
         }
@@ -768,11 +928,17 @@ impl Engine {
         self.assert_snapshot(game, expected)?;
         let mut touched = Vec::new();
         let result = (|| {
+            if game_state()? {
+                return Err("Close Death Stranding 2 first".into());
+            }
             journal.status = "applying".into();
             save(&journal)?;
             for (index, c) in changes.iter().enumerate() {
                 if fail_after == Some(index) {
                     return Err("Injected test failure".into());
+                }
+                if game_state()? {
+                    return Err("Death Stranding 2 started during the operation".into());
                 }
                 if read(&game.join(&c.name))?.as_ref().map(|v| hash(v)) != c.before_hash {
                     return Err(format!("Concurrent file change: {}", c.name));
@@ -796,6 +962,12 @@ impl Engine {
                     }
                     if current != c.after_hash {
                         return Err("Concurrent change during rollback".into());
+                    }
+                    // Never modify game files after detecting a running game or
+                    // an inability to enumerate processes. Keep the journal
+                    // recoverable and let the user finish recovery after exit.
+                    if game_state()? {
+                        return Err("Game started; defer rollback until closed".into());
                     }
                     set_file(&game.join(&c.name), c.before.as_deref())?;
                     if read(&game.join(&c.name))?.as_ref().map(|v| hash(v)) != c.before_hash {
@@ -840,13 +1012,17 @@ impl Engine {
             let name = entry.file_name().to_string_lossy().into_owned();
             if name.chars().all(|c| c.is_ascii_digit() || c == '-') && name.contains('-') {
                 let path = entry.path();
-                if let Some(raw) = read(&path.join("transaction.json"))? {
+                if let Some(raw) = read_limited(&path.join("transaction.json"), PROFILE_LIMIT)? {
                     let j: Journal = serde_json::from_slice(&raw).map_err(err)?;
                     if j.version != 1 || j.id != name || j.changes.len() > 200 {
                         return Err("Invalid backup journal".into());
                     }
-                    if ["complete", "applying", "recovery-required"].contains(&j.status.as_str()) {
-                        journals.push((path, j));
+                    match j.status.as_str() {
+                        "complete" | "prepared" | "applying" | "recovery-required" => {
+                            journals.push((path, j))
+                        }
+                        "rolled-back" => {}
+                        _ => return Err("Invalid backup journal status".into()),
                     }
                 }
             }
@@ -864,7 +1040,7 @@ impl Engine {
         let allowed = self.data.allowed();
         let mut changes = Vec::new();
         let mut expected = BTreeMap::new();
-        for c in j.changes {
+        for c in j.changes.iter().cloned() {
             if !allowed.contains(&c.name) || expected.contains_key(&c.name) {
                 return Err("Invalid backup target".into());
             }
@@ -897,9 +1073,9 @@ impl Engine {
                 reason: "Restore".into(),
             });
         }
-        let result = self.commit(&game, &changes, &expected, None)?;
+        let result = self.commit_inner(&game, &changes, &expected, None, Some((&backup, &j)));
         self.snapshot = None;
-        Ok(result)
+        result
     }
 }
 fn decode(raw: &[u8]) -> Result<String, String> {

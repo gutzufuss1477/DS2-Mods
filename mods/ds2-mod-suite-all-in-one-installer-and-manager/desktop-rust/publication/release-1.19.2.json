@@ -1,0 +1,106 @@
+{
+  "suiteVersion": "1.19.2",
+  "sourceTag": "ds2-mod-suite-v1.19.2",
+  "checkedOn": "2026-12-27",
+  "nexus": {
+    "modId": 72,
+    "fileId": 668,
+    "uploadedAt": "2026-12-27T13:41:53Z",
+    "securityScanStatus": "cleared",
+    "primaryDownloadFileId": 668,
+    "previousDownloadFileId": 405,
+    "downloadUrl": "https://www.nexusmods.com/deathstranding2onthebeach/mods/72?tab=files&file_id=668"
+  },
+  "package": {
+    "name": "DS2_Mod_Suite_v1.19.2.zip",
+    "sha256": "73ec7ee52b8804eba0e9ff12adb723e85642858ea075ef922bd8b90c65cf745c",
+    "md5": "a211cdab5d00111b5317b527f1bee718",
+    "bytes": 37362407,
+    "entries": 512,
+    "catalogPayloadFiles": 64,
+    "components": 34,
+    "editableSettings": 417,
+    "variantManagedSettings": 1,
+    "iniTemplates": 27,
+    "interfaceLanguages": 10,
+    "windowsExecutables": 1,
+    "loaderDlls": 1,
+    "asiFiles": 34,
+    "allMemberHashesVerified": true,
+    "allCatalogPayloadHashesVerified": true
+  },
+  "virusTotal": {
+    "archive": {
+      "detections": 5,
+      "suspicious": 0,
+      "undetected": 61,
+      "scanDateUTC": "2026-12-26",
+      "url": "https://www.virustotal.com/gui/file/73ec7ee52b8804eba0e9ff12adb723e85642858ea075ef922bd8b90c65cf745c/detection"
+    },
+    "assessment": "The cause of the five detections is unresolved."
+  },
+  "changedFrom1191": [
+    {
+      "id": "remote-orders-scaled",
+      "version": "4.0.1",
+      "priorSha256": "6d8e1f906addfa619dd9a9083bd94d8f026ac06fc8bb85b4309801dd17acb2c1",
+      "sha256": "becae6672b7612b16786a521f2614670c6855d0ef8608c9ceb2c79e52e10a880"
+    },
+    {
+      "id": "pickup-cargo-capacity",
+      "version": "1.1.1",
+      "priorSha256": "ff7a1b93e2141b567c87357663649a251ed93b03e3a12e997de46415cbb72e3d",
+      "sha256": "ae426d1cb3df4bbeae7fba54d9482e7f32b18c060a9b5a22dca3bd99957ff04e"
+    }
+  ],
+  "verification": {
+    "rustUnitTests": 41,
+    "offlineIntegrationTests": 5,
+    "upgradeAndRestoreFrom1191": true,
+    "layoutCases": 727740,
+    "windowsFontSets": 1891,
+    "pickupChecks": 3647816,
+    "overlayRebuild": "byte-identical",
+    "pickupRebuild": "Only COFF and debug timestamps differed.",
+    "fullGameplayTest": "pending"
+  },
+  "provenance": "The scalable overlay was rebuilt from the multilingual source. The standalone V4 file was a feature reference. Pickup includes the path validation fix. Some of the 32 unchanged ASIs have incomplete original build provenance.",
+  "nativeSha256": {
+    "DS2ModManager.exe": "1b4f7a50b788ef8807760d2638f594ee464a428b087de6ac165042c4b5050a48",
+    "payload/loader/winmm.dll": "22fda9c71eaae02460f311bf3441638340ab591586d78f1de213c4819dcb883c",
+    "payload/mods/all-containers-small/ds2_all_containers_small.asi": "29143c9edc866bb891d6dad1b80b314c4734e6c1463d66079ac01ce16fd943c4",
+    "payload/mods/apas-memory-costs/ds2_apas_memory_costs.asi": "5e036aeeb639b9b5a98edd9ba1690b8d6dc5284a1f14f9a4afe5284c572e866a",
+    "payload/mods/atlas-chiral-boots/ds2_atlas_chiral_addon.asi": "ede6c7ec3c9e42d0be495ea7c2932ea2c1eeb49498ab6c5a034ff27af0702d89",
+    "payload/mods/atlas-n02-exoskeleton/ds2_atlas_exoskeleton_addon.asi": "6804d067a299ce3f2fed1e930e757c5114c6b0a68ece6bc44f8ce571bcc2e99e",
+    "payload/mods/backpack-visibility/DS2_BackpackVisibility.asi": "02757bf40741690e838c5cdbb2dea90cd14cd7370a7a7a640746825b44b0407d",
+    "payload/mods/beach-jump-with-cargo/ds2_beach_jump_with_cargo.asi": "c449d85f966874425ad7ebf847703959bacd8ff99191a95e68c546adfd00181b",
+    "payload/mods/catapult-pod-range/ds2_catapult_pod_range.asi": "91c43d4682faf3fb95d4810afec73c4d48fc3d245f7ac1c90fd042adc1cf6d5b",
+    "payload/mods/chiral-bandwidth-costs/ds2_chiral_bandwidth_costs.asi": "f6f7cb37b6b2898e233d69183df362e9fbff900ddc807a21853e6638fe9ef4d0",
+    "payload/mods/climbing-power-gloves-range/ds2_climbing_gloves_range.asi": "f571b650e321b1390a54d7dadc35ea109c9db852d6146f02e25e15d82beba193",
+    "payload/mods/coffin-board-all-terrain-speed/ds2_coffin_board_all_terrain_speed.asi": "1c8bbec7d915520e28634c7c9bf4f490d5aeb260e4c6409925b8aca47e44b771",
+    "payload/mods/construction-anywhere/ds2_construction_anywhere.asi": "54cc9564593ce7bb587fc755295a4585d5ee8d7d69b83ffbd51a5dbac059a96e",
+    "payload/mods/construction-max-level-on-build/ds2_construction_max_level_on_build.asi": "3d3bdca86da5c6e6bd3d16f0492ea6d12dc8f67d5281fcbdde7a853dd01193ec",
+    "payload/mods/crafting-unlocks/ds2_crafting_unlocks.asi": "a1ed915bf1e1a143f8b25635e98d64e2ebcd8f408c374373eb0efa5cf4d2d7fb",
+    "payload/mods/extended-bt-cord-cutting-range/ds2_extended_bt_cord_cutting_range.asi": "0087e085c40edc217c352480065074f0bd3d1dbb7ed6b470e08e51b5ef267207",
+    "payload/mods/floating-carrier-cargo-capacity/DS2_FloatingCarrier_CargoCapacity_v1.0.0.asi": "12f82bb9e084cfbc611710168d7b0025c8405ce683af84acd11acf50794d8496",
+    "payload/mods/high-density-backpack-classic/DS2_HighDensityBackpackModules_v1.1.0_Classic_Overlap.asi": "1b3d787476d970089699b59fe2f72462c2ac2c47823c506699a2123efd8834ea",
+    "payload/mods/high-density-backpack-modules/DS2_HighDensityBackpackModules_v1.1.0.asi": "2b5a6251fd16bc7e4ff7fa663b09a2e5dfc924e92815eff7caf48ceddab3b34e",
+    "payload/mods/hill-assist-and-speed-boost/DS2VehicleCore.asi": "76b340fbbcd26bb035d510d83a7eb36eae1b8ec5de0a9ad5c70ad3982e57aadf",
+    "payload/mods/improved-odradek-scan/ds2_odradek_scan.asi": "89032b2f26b7103c60e6ce2c902e1ba387dc2724ed6d21ac053ff1e0552956dd",
+    "payload/mods/infrastructure-free-mining/ds2_infrastructure_one_unit.asi": "fc90e8a808de2c1cd63b9b27384a53f4636e7d1318842da46aec9f9e52f8e7bb",
+    "payload/mods/infrastructure-one-unit/ds2_infrastructure_one_unit.asi": "44b10c2e581173894cdf234c53637a850bec186e07c3cff2a4aa235a5eb8f42f",
+    "payload/mods/jump-ramp-unlimited/ds2_jump_ramp_unlimited.asi": "992ee7718f5f0ee9b958110db8cddde93bd61bb9141457276292c712a6e177ee",
+    "payload/mods/lost-cargo-likes-booster/ds2_lost_cargo_likes_booster.asi": "c0d1c51e1ce8fd482e8bdc5181206793b8777c51fdd388c8476f78c627398326",
+    "payload/mods/no-magellan-evaluation/ds2_no_magellan_evaluation.asi": "8a152d23536c6f2f4749f2c57f57a2c70864b83f098065b4596ada0d0939436a",
+    "payload/mods/pickup-cargo-capacity/PickupCargoCapacity.asi": "ae426d1cb3df4bbeae7fba54d9482e7f32b18c060a9b5a22dca3bd99957ff04e",
+    "payload/mods/porter-grade-booster/PorterGradeBooster.asi": "fa5ea1cb4d31f248a8ba94a3de0a5a093e1d02a525883cb59a94408e7d1376b3",
+    "payload/mods/proficiency-bonus-multiplier/DS2_ProficiencyBonusMultiplier.asi": "4e3b0ca9baf78271fd7d65717f51e4b7312d91e9b6c33ea029b7a84d8ef6a268",
+    "payload/mods/remote-orders-overlay/DS2_Remote_Orders_Overlay.asi": "0546539a5e45dc1bb89d006d9779912661f0a9dac2d50e42054bf3e64048ba9c",
+    "payload/mods/remote-orders-scaled/DS2_Remote_Orders_Overlay.asi": "becae6672b7612b16786a521f2614670c6855d0ef8608c9ceb2c79e52e10a880",
+    "payload/mods/sam-overhaul/DS2_Sam_Overhaul_v1.1.0.asi": "7b9caa24b3c3b85a81d16709f4498d2b256070e8b20bbe70b93cb4f0c9276b4c",
+    "payload/mods/sam-stats-booster/SamStatsBooster.asi": "6e5eddddb26369a9b1031f8f515688bd87ce018a227bfc63e1caa19e1f611256",
+    "payload/mods/tri-cruiser-cargo-capacity/DS2_TriCruiser_CargoCapacity_v1.1.0.asi": "e3c917bf5d558f8eb478135b70d432feac95041ceffd31c25f7dcf30e22482f7",
+    "payload/mods/weapons-anywhere/ds2_weapons_anywhere.asi": "a3007c41edec99c454568fc2274b540f30886872a69b9ff0853be1a77fb1943c",
+    "payload/mods/zipline-range/ds2_zipline_range.asi": "2ae32df9808b7e63057ea264bdf48b4ec149926426335da3d4b38a9369c151b0"
+  }
+}

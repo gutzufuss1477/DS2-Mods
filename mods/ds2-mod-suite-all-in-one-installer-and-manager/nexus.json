@@ -4,24 +4,37 @@
   "nexusGame": "deathstranding2onthebeach",
   "nexusModId": 72,
   "nexusUrl": "https://www.nexusmods.com/deathstranding2onthebeach/mods/72",
-  "pageVersion": "1.14.0",
-  "sourceStatus": "source-published-nexus-quarantined",
-  "sourceNote": "Nexus quarantined Suite 1.17.0 file 582 on 2026-12-08. VirusTotal reported 13/66 for its ZIP and 0/69 for its manager EXE. Nexus offers 1.14.0 file 405 as the primary download.",
+  "pageVersion": "1.19.2",
+  "sourceStatus": "source-published",
+  "sourceNote": "The release tag includes the manager and the two native components updated in 1.19.2. The remaining 32 ASIs are carried forward from 1.19.1. Nexus cleared file 668. Five VirusTotal detections for the ZIP on 2026-12-26 UTC remain unresolved.",
   "currentFiles": [
+    {
+      "fileId": 668,
+      "name": "DS2 Mod Suite 1.19.2",
+      "version": "1.19.2",
+      "category": "MAIN",
+      "primary": true,
+      "sha256": "73ec7ee52b8804eba0e9ff12adb723e85642858ea075ef922bd8b90c65cf745c",
+      "bytes": 37362407,
+      "downloadUrl": "https://www.nexusmods.com/deathstranding2onthebeach/mods/72?tab=files&file_id=668",
+      "status": "manual_download_enabled",
+      "securityScanStatus": "cleared"
+    }
+  ],
+  "sourceVersion": "1.19.2",
+  "previousFiles": [
     {
       "fileId": 405,
       "name": "DS2 Mod Suite 1.14.0",
       "version": "1.14.0",
-      "category": "MAIN",
-      "primary": true,
+      "category": "OLD_VERSION",
+      "primary": false,
       "sha256": "6f533ff26aa9a3c9c5c21e45067a94b0d2c64f77a6e531ef8ec2e738c88e0d51",
       "bytes": 37033375,
       "downloadUrl": "https://www.nexusmods.com/deathstranding2onthebeach/mods/72?tab=files&file_id=405",
-      "status": "manual_download_enabled"
-    }
-  ],
-  "sourceVersion": "1.17.0",
-  "previousFiles": [
+      "status": "manual_download_enabled",
+      "securityScanStatus": "cleared"
+    },
     {
       "fileId": 424,
       "name": "DS2 Mod Suite 1.15.0",
@@ -100,5 +113,6 @@
       "downloadUrl": "https://www.nexusmods.com/deathstranding2onthebeach/mods/72?tab=files&file_id=582",
       "status": "quarantined"
     }
-  ]
+  ],
+  "sourceTag": "ds2-mod-suite-v1.19.2"
 }

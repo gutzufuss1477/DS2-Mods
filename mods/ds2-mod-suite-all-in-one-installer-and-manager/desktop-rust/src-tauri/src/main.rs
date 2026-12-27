@@ -54,10 +54,8 @@ async fn import_profile(
     else {
         return Ok(None);
     };
-    let raw = platform::read(file.path())?.ok_or("Profile file not found")?;
-    if raw.len() > 1024 * 1024 {
-        return Err("Profile is too large".into());
-    }
+    let raw = platform::read_limited(file.path(), platform::PROFILE_LIMIT)?
+        .ok_or("Profile file not found")?;
     let p: model::Profile = serde_json::from_slice(&raw).map_err(platform::err)?;
     let engine = state.lock().map_err(|_| "Manager busy")?;
     Ok(Some(engine.data.import_profile(p)?))

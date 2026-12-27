@@ -1,0 +1,17 @@
+[
+  {
+    "id": "remote-orders-scaled",
+    "directory": "remote-orders-scaled",
+    "version": "4.0.1",
+    "description": "Remote Orders Overlay V4 (4K) - Suite",
+    "file": "DS2_Remote_Orders_Overlay.asi",
+    "compiler": "LLVM",
+    "sources": [
+      "src/ds2_remote_orders_overlay.cpp"
+    ],
+    "libraries": [
+      "kernel32.lib",
+      "ntdll.lib"
+    ]
+  }
+]

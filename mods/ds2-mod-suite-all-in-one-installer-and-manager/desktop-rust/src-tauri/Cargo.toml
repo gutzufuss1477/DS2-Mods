@@ -1,6 +1,6 @@
 [package]
-name = "ds2-mod-suite"
-version = "1.17.0"
+name = "ds2-mod-suite-standalone"
+version = "1.19.2"
 edition = "2021"
 description = "Offline DS2 mod installation and configuration manager"
 authors = ["gutzufuss1477"]
@@ -11,7 +11,7 @@ tauri-build = { version = "2", features = [] }
 [dependencies]
 tauri = { version = "2", features = [] }
 serde = { version = "1", features = ["derive"] }
-serde_json = "1"
+serde_json = "1.0.157"
 sha2 = "0.10"
 rfd = { version = "0.15", default-features = false }
 fs2 = "0.4"

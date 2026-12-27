@@ -1,0 +1,8 @@
+Rebuilt the scalable Remote Orders V4 overlay from the multilingual source. It supports 18 languages, automatic scaling, 1080p, 1440p and 4K presets and custom sizes from 75% to 250%. Fixed heading clipping and kept the final row visible.
+Updated Pickup Cargo Capacity to 1.1.1. Invalid or truncated paths stop initialization before the mod accesses its INI or optional diagnostics.
+The manager recognizes both previous builds and preserves existing settings on upgrade.
+Since the previous public download (1.14.0), the Suite has also added Catapult Pod Range 1.2.0 and the optional Backpack Visibility add-on. The complete package contains 34 selectable components and 417 editable settings.
+Added a separate review of extra loader DLLs. The manager checks package files and blocks installation and restoration while DS2 is running.
+Updated Lost Cargo Likes Booster, Climbing and Combat Gloves, Crafting and Equipment Overhaul, ATLAS, APAS and All Containers Small. Pickup supports a configurable item limit and scaled cargo indicators.
+File logging is off by default. Existing opt-ins are preserved.
+Updated the manager's Rust dependencies. Tested clean installation, variant switching, migration, settings preservation and backup restoration offline. Live gameplay validation of the complete combination remains open.

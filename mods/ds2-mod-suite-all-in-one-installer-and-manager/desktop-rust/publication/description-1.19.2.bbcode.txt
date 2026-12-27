@@ -1,0 +1,37 @@
+[b]DS2 Mod Suite 1.19.2[/b]
+Choose the mods you want, adjust their settings and apply them together. The complete ZIP includes the manager, the ASI loader and all 34 components. Once extracted, the Suite works offline.
+
+[b]New in this release[/b]
+[list]
+[*][b]Remote Orders Overlay V4 (4K)[/b] now supports 18 languages. Auto follows the height of your game window. You can also choose 1080p, 1440p, 2160p, 4K or a custom scale from 75% to 250%. This Suite build uses the multilingual source. The classic overlay remains available as an alternative.[/*]
+[*][b]Pickup Cargo Capacity 1.1.1[/b] checks the complete path before opening its configuration or optional diagnostic files. Set the item limit separately or let it follow the capacity setting. Unload excess cargo before reducing limits or removing the mod.[/*]
+[*][b]Catapult Pod Range[/b] adds steering and a flight preview. [b]Backpack Visibility[/b] can hide attachments and charms while retaining their effects. The manager selects a compatible backpack variant.[/*]
+[/list]
+[b]Install or update[/b]
+Windows 10 or 11 x64, Microsoft Edge WebView2 Runtime and [b]Steam DS2.exe 1.10.89.0[/b] are required.
+[list=1]
+[*]Close DS2. Use [b]Manual download[/b] and extract the entire ZIP into a new folder. Keep [b]payload[/b] beside [b]DS2ModManager.exe[/b]. Do not install the Suite through Vortex.[/*]
+[*]Start DS2ModManager.exe and check the game folder. The manager detects existing mods and reads personal settings. You do not need to uninstall the previous manager first.[/*]
+[*]Review the selection, dependencies and settings. Choose one variant per group. Click [b]Apply changes[/b] and review the proposed file operations before confirming.[/*]
+[*]To remove a mod, deselect it and apply the changes. Personal INIs are retained. [b]Restore backup[/b] reverses the latest file operation made by this manager. Back up your saves separately.[/*]
+[/list]
+[b]Settings and compatibility[/b]
+417 editable settings across 27 INI files, JSON profiles and ten interface languages. The manager supports English, German, French, Spanish, Italian, Brazilian Portuguese, Russian, Simplified Chinese, Japanese and Korean. File logging is off by default. Existing opt-ins are preserved.
+
+[b]"Unknown loader retained: dxgi.dll"[/b] means the manager found a DLL it cannot identify. The file stays in place. Check its Properties, Details and Digital Signatures. Only confirm the extra DLL if you recognize it and know it is not a second ASI loader. If unsure, leave the box unchecked.
+
+[b]Before changing equipment or progression[/b]
+Back up saves and ds2_story_coffin_variants.bin. Keep Crafting installed while using custom equipment. The first launch may build large caches. See the [url=https://www.nexusmods.com/deathstranding2onthebeach/mods/86]Crafting instructions[/url]. Unequip extra charms, restore a standard backpack layout and save before removing the backpack mod. Unlocks saved by the game may persist.
+
+APAS 4.1.0 preview 3 includes costs, Unlock All and Early Access. Free Mining is a beta alternative to Infrastructure One Unit. Mining with zero crystals remains unconfirmed. Installation, upgrades, variant switching and restoration passed offline tests. Full gameplay testing of the combined release is still pending.
+
+[b]Release information[/b]
+Nexus cleared file 668 on 27 December 2026. The [url=https://www.virustotal.com/gui/file/73ec7ee52b8804eba0e9ff12adb723e85642858ea075ef922bd8b90c65cf745c/detection]VirusTotal report for this exact ZIP[/url] showed five detections on 26 December 2026 (UTC). Their cause is unresolved. Keep your security protections enabled. See the [url=https://github.com/gutzufuss1477/DS2-Mods/tree/ds2-mod-suite-v1.19.2/mods/ds2-mod-suite-all-in-one-installer-and-manager]source, build instructions and verification records[/url] and the Changelogs tab for details.
+
+ZIP SHA-256
+[code]73ec7ee52b8804eba0e9ff12adb723e85642858ea075ef922bd8b90c65cf745c[/code]
+
+[center][size=4][b][url=https://ko-fi.com/gutzufuss]☕ Support my mods on Ko-fi[/url][/b][/size]
+Optional support helps me maintain the mods. Thank you![/center]
+
+Thanks to [url=https://github.com/ThirteenAG/Ultimate-ASI-Loader]ThirteenAG / Ultimate ASI Loader[/url], ShadelessFox and everyone who tested the Suite. Unofficial community project.

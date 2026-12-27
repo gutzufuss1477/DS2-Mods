@@ -6,7 +6,7 @@ use std::{
     path::{Path, PathBuf},
 };
 use windows_sys::Win32::{
-    Foundation::{CloseHandle, INVALID_HANDLE_VALUE},
+    Foundation::{CloseHandle, GetLastError, ERROR_NO_MORE_FILES, INVALID_HANDLE_VALUE},
     Storage::FileSystem::{MoveFileExW, MOVEFILE_REPLACE_EXISTING, MOVEFILE_WRITE_THROUGH},
     System::Diagnostics::ToolHelp::{
         CreateToolhelp32Snapshot, Process32FirstW, Process32NextW, PROCESSENTRY32W,
@@ -83,29 +83,42 @@ pub fn check_path(path: &Path) -> Result<(), String> {
     }
     Ok(())
 }
-pub fn read(path: &Path) -> Result<Option<Vec<u8>>, String> {
+pub const PROFILE_LIMIT: u64 = 1024 * 1024;
+pub fn read_limited(path: &Path, limit: u64) -> Result<Option<Vec<u8>>, String> {
     check_path(path)?;
-    match fs::metadata(path) {
+    let file = match File::open(path) {
+        Ok(file) => file,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
         Err(e) => return Err(err(e)),
-        Ok(m) => {
-            if !m.is_file() || m.len() > 128 * 1024 * 1024 {
-                return Err(format!("Unexpected mod file: {}", path.display()));
-            }
-        }
+    };
+    let metadata = file.metadata().map_err(err)?;
+    if !metadata.is_file() || metadata.len() > limit || metadata.file_attributes() & 0x400 != 0 {
+        return Err(format!("Unexpected or oversized file: {}", path.display()));
     }
-    fs::read(path).map(Some).map_err(err)
+    let mut bytes = Vec::new();
+    file.take(limit.saturating_add(1))
+        .read_to_end(&mut bytes)
+        .map_err(err)?;
+    if bytes.len() as u64 > limit {
+        return Err(format!("File exceeds size limit: {}", path.display()));
+    }
+    Ok(Some(bytes))
+}
+pub fn read(path: &Path) -> Result<Option<Vec<u8>>, String> {
+    read_limited(path, 128 * 1024 * 1024)
 }
 pub fn atomic_write(path: &Path, data: &[u8]) -> Result<(), String> {
     check_path(path)?;
     let parent = path.parent().ok_or("Missing parent")?;
     let temp = parent.join(format!("DS2Suite-pending-{}.tmp", id()));
+    let mut created = false;
     let result = (|| {
         let mut f = OpenOptions::new()
             .write(true)
             .create_new(true)
             .open(&temp)
             .map_err(err)?;
+        created = true;
         f.write_all(data).map_err(err)?;
         f.sync_all().map_err(err)?;
         drop(f);
@@ -125,7 +138,7 @@ pub fn atomic_write(path: &Path, data: &[u8]) -> Result<(), String> {
         }
         Ok(())
     })();
-    if result.is_err() {
+    if result.is_err() && created {
         let _ = fs::remove_file(&temp);
     }
     result
@@ -160,7 +173,18 @@ pub fn game_running() -> Result<bool, String> {
             }
             ok = Process32NextW(snapshot, &mut entry);
         }
+        let enumeration_error = if !found && ok == 0 {
+            let code = GetLastError();
+            (code != ERROR_NO_MORE_FILES).then_some(code)
+        } else {
+            None
+        };
         CloseHandle(snapshot);
+        if let Some(code) = enumeration_error {
+            return Err(format!(
+                "Could not verify that DS2 is closed (Windows error {code})"
+            ));
+        }
         Ok(found)
     }
 }
@@ -177,7 +201,7 @@ pub fn legacy_dir() -> PathBuf {
 pub fn discover(steam_folder: &str) -> Vec<PathBuf> {
     let mut candidates = Vec::new();
     for folder in [user_dir(), legacy_dir()] {
-        if let Ok(Some(raw)) = read(&folder.join("settings.json")) {
+        if let Ok(Some(raw)) = read_limited(&folder.join("settings.json"), PROFILE_LIMIT) {
             if let Ok(v) = serde_json::from_slice::<serde_json::Value>(&raw) {
                 for key in ["gamePath", "GamePath", "lastGamePath"] {
                     if let Some(s) = v.get(key).and_then(|v| v.as_str()) {

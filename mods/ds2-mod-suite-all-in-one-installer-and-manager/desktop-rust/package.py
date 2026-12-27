@@ -4,7 +4,9 @@ import os
 import re
 import shutil
 import subprocess
-from pathlib import Path
+import uuid
+from pathlib import Path, PurePosixPath
+from prepare import verify_debug_log_default
 
 def digest(p): return hashlib.sha256(p.read_bytes()).hexdigest()
 
@@ -45,7 +47,69 @@ def verify_control_flow_guard(path):
         raise ValueError(f'Missing Control Flow Guard instrumentation or target table: {path.name}')
 
 
+def validate_members(files, expected):
+    # Windows extraction is case-insensitive and has reserved device names.
+    seen = {"manifest.json"}
+    for name in files:
+        if not isinstance(name, str) or not name or "\\" in name:
+            raise ValueError(f"Unsafe archive member: {name!r}")
+        path = PurePosixPath(name)
+        parts = name.split("/")
+        if path.is_absolute() or any(
+            not part or part in {".", ".."} or part.endswith((" ", ".")) or
+            any(ord(ch) < 32 or ch in '<>:"|?*' for ch in part) or
+            re.fullmatch(r"(?:CON|PRN|AUX|NUL|COM[1-9¹²³]|LPT[1-9¹²³]|CONIN\$|CONOUT\$)", part.split(".")[0], re.I)
+            for part in parts
+        ):
+            raise ValueError(f"Unsafe archive member: {name!r}")
+        key = name.casefold()
+        if key in seen:
+            raise ValueError(f"Duplicate archive member: {name}")
+        seen.add(key)
+    if not set(expected).issubset(files):
+        raise ValueError("Expected catalog member missing")
+    for key in seen:
+        parts = key.split("/")
+        if any("/".join(parts[:i]) in seen for i in range(1, len(parts))):
+            raise ValueError(f"File/directory collision: {key}")
+
+
+def publish_verified(out, stage, flavor, filename, manifest):
+    # TemporaryDirectory is deliberately private. On NTFS, renaming a child
+    # out of that directory may retain its private ACL. Copy into a newly
+    # created directory inheriting the caller-selected output permissions.
+    # Do not grant broader permissions or alter the private scratch ACL.
+    publish = out / (".publish-" + uuid.uuid4().hex)
+    publish.mkdir()
+    try:
+        copied = publish / flavor
+        shutil.copytree(stage / flavor, copied, copy_function=shutil.copyfile)
+        shutil.copyfile(stage / filename, publish / filename)
+        if digest(stage / filename) != digest(publish / filename):
+            raise ValueError("Published archive copy mismatch")
+        root = copied / "DS2-Mod-Suite"
+        for name, record in manifest.items():
+            if digest(root / name) != record["sha256"]:
+                raise ValueError(f"Published member copy mismatch: {name}")
+        if digest(root / "manifest.json") != digest(stage / flavor / "DS2-Mod-Suite" / "manifest.json"):
+            raise ValueError("Published manifest copy mismatch")
+        if (out / flavor).exists() or (out / filename).exists():
+            raise FileExistsError("Release destination already exists")
+        copied.rename(out / flavor)
+        try:
+            (publish / filename).rename(out / filename)
+        except OSError:
+            (out / flavor).rename(copied)
+            raise
+    finally:
+        shutil.rmtree(publish)
+
+
 def write_variant(out, flavor, version, files, expected, guarded_files=()):
+    validate_members(files, expected)
+    if flavor not in {"complete", "manager-only"} or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9.-]*", version):
+        raise ValueError("Unsafe release name")
+
     filename = (f'DS2_Mod_Suite_v{version}.zip' if flavor == 'complete'
                 else f'DS2_Manager_Only_v{version}_diagnostic.zip')
     archive = out / filename
@@ -86,12 +150,7 @@ def write_variant(out, flavor, version, files, expected, guarded_files=()):
                     raise ValueError(f'Archived file hash mismatch: {name}')
                 if validate_native_member(name, raw, expected):
                     native_hashes[name] = record['sha256']
-        (stage / flavor).rename(out / flavor)
-        try:
-            (stage / filename).rename(archive)
-        except OSError:
-            (out / flavor).rename(stage / flavor)
-            raise
+        publish_verified(out, stage, flavor, filename, manifest)
     return {'archive': str(archive), 'sha256': digest(archive), 'bytes': archive.stat().st_size,
             'exe_sha256': manifest['DS2ModManager.exe']['sha256'], 'file_count': len(manifest) + 1,
             'native_files': native_hashes}
@@ -127,6 +186,11 @@ def main():
         expected = {}
         guarded_files = set()
         if flavor=='complete':
+            example = base.parents[2] / 'validation/mod-logging/DS2ModDiagnostics.ini'
+            verify_debug_log_default(example.read_text(encoding='utf-8-sig'), example.name)
+            example_member = 'examples/' + example.name
+            files[example_member] = example
+            expected[example_member] = digest(example)
             specs=[data['catalog']['loader']]+[f for m in data['catalog']['mods'] for f in m['files']]
             for f in specs:
                 name = f['payload']

@@ -2,6 +2,21 @@
 import argparse, hashlib, json, re
 from pathlib import Path
 
+def verify_debug_log_default(template, name):
+    for line in template.splitlines():
+        key, separator, value = line.partition('=')
+        if separator and key.strip().casefold() == 'debuglog':
+            default = re.split(r'[;#]', value, maxsplit=1)[0].strip().casefold()
+            if default not in {'0', 'false', 'off', 'no'}:
+                raise ValueError(f'Packaged DebugLog must default to off: {name}')
+
+def verify_debug_log_fields(fields):
+    for field in fields:
+        if field['key'].casefold() == 'debuglog' and (
+            field['type'] != 'bool' or str(field['defaultValue']).lower() not in {'false', '0'}
+        ):
+            raise ValueError(f"Manager DebugLog must default to off: {field['id']}")
+
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument('--payload-root',type=Path,required=True)
@@ -21,6 +36,7 @@ def main():
                 raise ValueError(f"Configuration hash mismatch: {f['target']}")
             # Shared variant INIs use one canonical template and common fields.
             template = raw.decode('utf-8-sig')
+            verify_debug_log_default(template, f['payload'])
             if templates.setdefault(f['target'], template) != template:
                 variant_templates[f['payload']] = template
     fields=[]
@@ -55,6 +71,7 @@ def main():
                            (extra['modId'], extra['target'], extra['section'])]
         fields.insert(same_section[-1] + 1 if same_section else len(fields), extra)
     fields.extend(catalog.get('managedSettings',[]))
+    verify_debug_log_fields(fields)
     data={'catalog':catalog,'fields':fields,'templates':templates,'variantTemplates':variant_templates,'locales':{p.stem:json.loads(p.read_text(encoding='utf-8-sig')) for p in (source/'locales').glob('*.json')}}
     assert len({f['id'] for f in fields})==len(fields)
     expected=json.loads((base/'package.json').read_text())['version']
