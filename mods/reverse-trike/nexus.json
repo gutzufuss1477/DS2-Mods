@@ -1,0 +1,24 @@
+{
+  "name": "Reverse Trike - DS1 Motorcycle Add-on",
+  "game": "DEATH STRANDING 2: ON THE BEACH",
+  "nexusGame": "deathstranding2onthebeach",
+  "nexusModId": 136,
+  "nexusUrl": "https://www.nexusmods.com/deathstranding2onthebeach/mods/136",
+  "pageVersion": "0.9.0-beta",
+  "sourceStatus": "runtime-source-snapshot",
+  "sourceVersion": "0.9.0-beta",
+  "sourceTag": "reverse-trike-v0.9.0-beta",
+  "githubRelease": "https://github.com/gutzufuss1477/DS2-Mods/releases/tag/reverse-trike-v0.9.0-beta",
+  "asiSha256": "0ce31bdfe4b4bb9a30322a8fe1b54e5da3b6a04986f2f1640d0c57efd6b459e5",
+  "currentFiles": [
+    {
+      "fileId": 674,
+      "name": "Reverse Trike 0.9.0 Beta",
+      "version": "0.9.0-beta",
+      "category": "MAIN",
+      "sha256": "74c6379ce92324405dd700a67e672b8d073be96e025d13adfff462f6a898b129",
+      "bytes": 29558741,
+      "downloadUrl": "https://www.nexusmods.com/deathstranding2onthebeach/mods/136?tab=files&file_id=674"
+    }
+  ]
+}
