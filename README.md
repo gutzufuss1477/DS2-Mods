@@ -33,9 +33,13 @@ Current Nexus-published mods by gutzufuss1477. Names and file versions follow Ne
 | [Beach Jump with Cargo](mods/beach-jump-with-cargo/) | 1 |
 | [Catapult Pod Range - Smooth Steering and Flight Preview](mods/catapult-pod-range/) | [1.2.0](https://www.nexusmods.com/deathstranding2onthebeach/mods/131) |
 
+## GitHub releases
+
+[Open Roads - Level 2 Roads Without Roofs](mods/open-roads/) · [1.0.0](https://github.com/gutzufuss1477/DS2-Mods/releases/tag/open-roads-v1.0.0)
+
 ## Downloads and source
 
-This repository contains source and declarative modifications. Downloads are on the linked Nexus pages; All Containers Small also has a versioned GitHub release.
+This repository contains source and declarative modifications. Use the linked Nexus pages for downloads. Open Roads and All Containers Small also have versioned GitHub releases.
 Prepared updates are labelled separately from published Nexus downloads. Private experiments and old release archives are not included.
 
 See [distribution notes](DISTRIBUTION.md), [security reporting](SECURITY.md) and [license scope](LICENSES.md).
