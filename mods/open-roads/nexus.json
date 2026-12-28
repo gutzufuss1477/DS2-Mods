@@ -2,19 +2,23 @@
   "name": "Open Roads - Level 2 Roads Without Roofs",
   "game": "DEATH STRANDING 2: ON THE BEACH",
   "nexusGame": "deathstranding2onthebeach",
-  "nexusModId": null,
-  "nexusUrl": null,
-  "pageVersion": null,
+  "nexusModId": 135,
+  "nexusUrl": "https://www.nexusmods.com/deathstranding2onthebeach/mods/135",
+  "pageVersion": "1.0.0",
   "sourceStatus": "source-published",
   "sourceVersion": "1.0.0",
+  "sourceCommit": "499e45fb449ff184d9d79284e2b14db1a000337d",
   "githubRelease": "https://github.com/gutzufuss1477/DS2-Mods/releases/tag/open-roads-v1.0.0",
   "asiSha256": "4ba50563e8362218afbd2a768eaf00f496ac0fd4b6cc5fd84ed13f7aefa6d1f9",
-  "preparedFile": {
-    "name": "DS2_Open_Roads_v1.0.0.zip",
-    "version": "1.0.0",
-    "category": "MAIN",
-    "sha256": "ee7f74e4129caba789bda2b48ac1953d3699bd5e4c1a9bae28d92d69297f6563",
-    "bytes": 80300
-  },
-  "currentFiles": []
+  "currentFiles": [
+    {
+      "fileId": 672,
+      "name": "Open Roads 1.0.0",
+      "version": "1.0.0",
+      "category": "MAIN",
+      "sha256": "ee7f74e4129caba789bda2b48ac1953d3699bd5e4c1a9bae28d92d69297f6563",
+      "bytes": 80300,
+      "downloadUrl": "https://www.nexusmods.com/deathstranding2onthebeach/mods/135?tab=files&file_id=672"
+    }
+  ]
 }

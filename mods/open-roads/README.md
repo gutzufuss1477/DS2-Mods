@@ -4,14 +4,14 @@
 
 Keep the open view of a level 1 road after upgrading it to level 2. Open Roads hides the overhead structure and switches the associated material effects to their level 1 appearance. It works on roads you have already upgraded. No rebuilding is required.
 
-[Download 1.0.0](https://github.com/gutzufuss1477/DS2-Mods/releases/tag/open-roads-v1.0.0) · [English guide](README_EN.txt) · [Deutsche Anleitung](README_DE.txt) · [Changelog](CHANGELOG.md) · [Test results](VALIDATION.md)
+[Download on Nexus Mods](https://www.nexusmods.com/deathstranding2onthebeach/mods/135) · [GitHub release](https://github.com/gutzufuss1477/DS2-Mods/releases/tag/open-roads-v1.0.0) · [English guide](README_EN.txt) · [Deutsche Anleitung](README_DE.txt) · [Changelog](CHANGELOG.md) · [Test results](VALIDATION.md)
 
 ![Daylight view of the open carriageway with the road terminal showing St. 2](media/01-open-roads-day.png)
 
 ## Install
 
 1. Close the game. Use a working [x64 ASI loader](https://github.com/ThirteenAG/Ultimate-ASI-Loader). If your other ASI mods already load, keep that loader.
-2. Download **DS2_Open_Roads_v1.0.0.zip** from the [release page](https://github.com/gutzufuss1477/DS2-Mods/releases/tag/open-roads-v1.0.0). Copy `ds2_open_roads.asi` and `ds2_open_roads.ini` into the folder containing `DS2.exe`.
+2. Download **DS2_Open_Roads_v1.0.0.zip** from [Nexus Mods](https://www.nexusmods.com/deathstranding2onthebeach/mods/135?tab=files&file_id=672) or the [GitHub release](https://github.com/gutzufuss1477/DS2-Mods/releases/tag/open-roads-v1.0.0). Copy `ds2_open_roads.asi` and `ds2_open_roads.ini` into the folder containing `DS2.exe`.
 3. Start DS2 normally. Check `ds2_open_roads.log` beside the ASI for **ACTIVE  5/5**.
 
 The mod ships enabled. For the original appearance, change `Enabled=1` to `Enabled=0` in the INI and restart. To uninstall, close DS2 and remove those two files and the optional log. Leave any shared ASI loader in place.
