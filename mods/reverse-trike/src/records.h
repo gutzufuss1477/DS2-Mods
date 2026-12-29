@@ -70,22 +70,66 @@ bool contains(const Digest& h){
     ReleaseSRWLockShared(&fileLock);
     return hit;
 }
-bool set(const Digest& h,bool addon){
+// The original v1 file stays readable. For a transporter only the
+// domain-separated key is stored. v0.9 maps such an entry to the stock bike.
+enum class Kind:Byte{Stock,Standard,Transporter,Roadster,Conflict};
+Digest roadKey(const Digest& h){
+    if(h==Digest{})return {};
+    Byte data[40]={'C','A','S','P',1,0,0,0};
+    memcpy(data+8,h.data(),32);
+    return digest(data,sizeof(data));
+}
+Digest transporterKey(const Digest& h){
+    if(h==Digest{})return {};
+    Byte data[40]={'H','I','T','C',1,0,0,0};
+    memcpy(data+8,h.data(),32);
+    return digest(data,sizeof(data));
+}
+Kind variant(const Digest& h){
+    if(h==Digest{}||!usable.load())return Kind::Stock;
+    auto alt=transporterKey(h);
+    const auto road=roadKey(h);
+    if(alt==Digest{}||alt==h||road==Digest{}||road==h||road==alt)return Kind::Conflict;
+    AcquireSRWLockShared(&fileLock);
+    const auto end=book.hashes+book.header.count;
+    const bool normal=std::find(book.hashes,end,h)!=end;
+    const bool carrier=std::find(book.hashes,end,alt)!=end;
+    const bool car=std::find(book.hashes,end,road)!=end;
+    ReleaseSRWLockShared(&fileLock);
+    if(int(normal)+int(carrier)+int(car)>1)return Kind::Conflict;
+    if(car)return Kind::Roadster;
+    return normal?Kind::Standard:carrier?Kind::Transporter:Kind::Stock;
+}
+bool setVariant(const Digest& h,Kind kind){
     if(h==Digest{}||!usable.load())return false;
+    const auto alt=transporterKey(h);
+    const auto road=roadKey(h);
+    if(alt==Digest{}||alt==h||road==Digest{}||road==h||road==alt||kind==Kind::Conflict)return false;
     AcquireSRWLockExclusive(&fileLock);
+    if(!usable.load()){ReleaseSRWLockExclusive(&fileLock);return false;}
     auto& n=book.header.count;
     auto end=book.hashes+n;
-    auto found=std::find(book.hashes,end,h);
+    auto plain=std::find(book.hashes,end,h);
+    auto trailer=std::find(book.hashes,end,alt);
+    auto car=std::find(book.hashes,end,road);
+    if(int(plain!=end)+int(trailer!=end)+int(car!=end)>1){ReleaseSRWLockExclusive(&fileLock);return false;}
+    auto found=plain!=end?plain:trailer!=end?trailer:car;
+    const auto& desired=kind==Kind::Roadster?road:kind==Kind::Transporter?alt:h;
     bool ok=true;
-    if(addon && found==end){
+    if(kind==Kind::Stock){
+        if(found!=end){*found=book.hashes[--n];ok=store();}
+    }else if(found==end){
         if(n==limit)ok=false;
-        else {book.hashes[n++]=h;ok=store();}
-    }else if(!addon && found!=end){
-        *found=book.hashes[--n];ok=store();
+        else {book.hashes[n++]=desired;ok=store();}
+    }else if(*found!=desired){
+        *found=desired;ok=store();
     }
     if(!ok){usable.store(false);report("metadata_unavailable",n);}
     ReleaseSRWLockExclusive(&fileLock);
     return ok;
+}
+bool set(const Digest& h,bool addon){
+    return setVariant(h,addon?Kind::Standard:Kind::Stock);
 }
 bool canBuild(){
     if(!usable.load())return false;
@@ -103,10 +147,11 @@ Digest garage(const void* row,addr manager,const void* snapshot=nullptr) noexcep
         // terminal and time identify a snapshot, not a permanent vehicle.
         // Renew the key around the native garage transitions in vehicles.inl.
         if(snapshot)row=snapshot; // Pool offset is always derived from the real row.
-        if((field<Byte>(row,8)&0x3f)!=0x12 || field<Byte>(row,0x28)==4)return {};
+        const auto cfg=field<Byte>(row,8)&0x3f;
+        if((cfg!=0x12&&cfg!=0x11) || field<Byte>(row,0x28)==4)return {};
         const auto terminal=field<addr>(row,0),stamp=field<addr>(row,0x30);
         if(!terminal||terminal==~addr(0)||!stamp)return {};
-        const addr key[]={0x5254474152414745ull,terminal,stamp,offset/0x50};
+        const addr key[]={cfg==0x11?0x4341535047415247ull:0x5254474152414745ull,terminal,stamp,offset/0x50};
         return digest(key,sizeof(key));
     }__except(EXCEPTION_EXECUTE_HANDLER){return {};}
 }
@@ -114,7 +159,8 @@ Digest world(const void* row) noexcept {
     if(!row)return {};
     __try{
         // This is a completed native world record, never a save file.
-        if((field<addr>(row,0x50)>>56)!=13 ||field<Byte>(row,0x62)!=1)return {};
+        const auto type=field<addr>(row,0x50)>>56;
+        if((type!=13&&type!=14)||field<Byte>(row,0x62)!=1)return {};
         Byte key[0xb1];key[0]=0x57;memcpy(key+1,row,0xb0);
         return digest(key,sizeof(key));
     }__except(EXCEPTION_EXECUTE_HANDLER){return {};}

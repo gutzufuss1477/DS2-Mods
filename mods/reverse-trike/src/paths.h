@@ -22,7 +22,7 @@ bool locations(const wchar_t* exe,const wchar_t* local) {
     if(FAILED(StringCchPrintfW(home,MAX_PATH,L"%s\\ReverseTrike",local))||!directory(home))return false;
     if(FAILED(StringCchPrintfW(logName,MAX_PATH,L"%s\\ReverseTrike.log",home))||
        FAILED(StringCchPrintfW(registryName,MAX_PATH,L"%s\\ReverseTrike.instances",home))||
-       FAILED(StringCchPrintfW(cacheDir,MAX_PATH,L"%s\\Cache-1.10.89.0-09",home))||
+       FAILED(StringCchPrintfW(cacheDir,MAX_PATH,L"%s\\Cache-1.10.89.0-10",home))||
        !directory(cacheDir))return false;
     return SUCCEEDED(StringCchCatW(cacheDir,MAX_PATH,L"\\"));
 }

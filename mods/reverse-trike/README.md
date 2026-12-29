@@ -1,70 +1,80 @@
-# Reverse Trike · 0.9.0 beta
+# Extended Garage 1.0.0
+
+![Both trikes, the DS2 bike and the Roadster outside the garage](media/00-extended-garage.jpg)
 
 **DEATH STRANDING 2: ON THE BEACH** · Steam PC 1.10.89.0 · Windows x64
 
-[Download on Nexus Mods](https://www.nexusmods.com/deathstranding2onthebeach/mods/136) · [GitHub release](https://github.com/gutzufuss1477/DS2-Mods/releases/tag/reverse-trike-v0.9.0-beta) · [Deutsch](#deutsch)
+[Download on Nexus Mods](https://www.nexusmods.com/deathstranding2onthebeach/mods/136) · [Download the playable ZIP on GitHub](https://github.com/gutzufuss1477/DS2-Mods/releases/download/extended-garage-v1.0.0/ExtendedGarage-1.0.0.zip) · [Deutsch](#deutsch)
 
-Park the original Reverse Trike next to your Tri-Cruiser. Pick **Reverse Trike** in the garage to build a second kind of motorcycle. Sam rides with his backpack on, and you can load the racks on either side of the rear wheel.
+**Upgrading from Reverse Trike 0.9?** This is the same mod. Replace the existing `ReverseTrike.asi` with the new one. Keep the vehicle records and run only one copy of the ASI.
 
-![The Reverse Trike on the left and the original Tri-Cruiser on the right](media/01-two-bikes.png)
+## Choose a vehicle
 
-## Installation
+All three vehicles have separate fabrication entries. Your Tri-Cruiser and pickup stay available.
 
-1. Make a separate save and close DS2. Disable earlier Trike test modules, including `DS2Trike14.asi` if present.
-2. Use one compatible **x64 ASI loader**. If your ASI mods already load, keep your current loader. Otherwise follow the [Ultimate ASI Loader instructions](https://github.com/ThirteenAG/Ultimate-ASI-Loader) for the [x64 release](https://github.com/ThirteenAG/Ultimate-ASI-Loader/releases). The loader is separate.
-3. Extract **only `ReverseTrike.asi`** next to `DS2.exe`. No DS1 installation, INI file, additional vehicle mod or script runtime is required.
-4. Allow about **600 MB** of free space on your Windows profile drive. The first start builds a private cache from your supported DS2 installation and the data in the ASI. Later starts verify the cache.
-5. Once you unlock the Tri-Cruiser, open the garage's vehicle fabrication menu and choose **Reverse Trike**. The game charges the usual motorcycle materials. Existing Tri-Cruisers stay as they are.
+| Vehicle | What it carries | Unlock and material cost |
+| --- | --- | --- |
+| Reverse Trike | Two side racks. Sam keeps his backpack on. | Tri-Cruiser |
+| Reverse Trike: Transporter | Two side racks plus a fixed rear carrier with two cargo rows. | Tri-Cruiser |
+| Roadster | Open cockpit and six rear rack positions. The primary color covers the body, the second covers the front fenders and rims. | Pickup Off-Roader |
+
+The models and adapted movements come from DEATH STRANDING DIRECTOR'S CUT. DS2 controls driving and suspension. The Roadster does not support pickup equipment. Available rack space depends on parcel sizes and blocked slots.
+
+## Install or update
+
+1. Unload the added vehicles, make a separate save, then close DS2. Back up the vehicle records below if you already use the mod.
+2. Keep your working x64 ASI loader. If you need one, follow the [Ultimate ASI Loader instructions](https://github.com/ThirteenAG/Ultimate-ASI-Loader) for the [x64 release](https://github.com/ThirteenAG/Ultimate-ASI-Loader/releases). The loader is separate.
+3. Copy **only `ReverseTrike.asi`** from the ZIP to the folder containing `DS2.exe`. Replace the previous copy. Disable any older Trike test modules. No DS1 installation or configuration file is required.
+4. Leave **1 GB free on your Windows profile drive** for the cache build. The mod creates its own cache on first launch and checks it on later starts. Open the garage and choose vehicle fabrication after unlocking the corresponding DS2 vehicle.
+5. New descriptions and fabrication messages follow DS2's written language at startup. German uses German text. All other settings use English. Some native prompts may still show a base vehicle name.
 
 ## Saves and removal
 
-DS2 saves a regular motorcycle. The mod keeps track of which ones are Reverse Trikes in **`%LOCALAPPDATA%\ReverseTrike\ReverseTrike.instances`**. Back up this file alongside the matching saves with the game closed, especially before changing PCs. The mod does not sync it to the cloud or write to your saves or original archives.
+Back up **`%LOCALAPPDATA%\ReverseTrike\ReverseTrike.instances`** with the corresponding saves while DS2 is closed. Take this file with you when changing PCs. It is local and does not sync through the mod. The ASI does not edit your saves or replace game archives.
 
-To disable the mod, close DS2 and remove `ReverseTrike.asi`. Your trikes should appear as ordinary Tri-Cruisers. Keep the instances file if you might reinstall. You can delete the `Cache-1.10.89.0-09` subfolder to reclaim space. Keep the loader if other mods use it. **Unload valuable cargo and make a separate save first.** Removal with a fully loaded trike still needs testing.
+**Empty the added vehicles before removing or downgrading the mod.** Extra cargo may be lost if you skip this step. Make a separate save, close DS2 and remove only `ReverseTrike.asi`. The trikes should appear as Tri-Cruisers and the Roadster as a pickup. Keep the records for a future reinstall. The `Cache-1.10.89.0-10` subfolder can be rebuilt. The old 0.9 cache ends in `-09`.
 
-## Beta notes
+## Compatibility and support
 
-The model, decals and adapted riding animations come from DEATH STRANDING DIRECTOR'S CUT. DS2 still controls handling, cargo limits and automatic arrangement. Added menu text is currently in German. Some screens may show the stock vehicle name. Rider motion can look stiff and gear can clip in some poses.
+Use the Steam build above. Disable the mod after a game update until compatibility is confirmed. Other mods redirecting the same game files can conflict. Some equipment can clip, especially during entry and exit. The right-side Roadster exit uses a reversed right-side entry. Camera timing and handling can differ from DS1.
 
-Fabrication, both motorcycles in the same world, riding with cargo, garage storage and retrieval, saving and reloading have been tested in game. Other game builds and mods changing the same archives are unsupported. Disable the ASI after game updates until compatibility is confirmed.
-
-If the entry is missing, check the loader and `%LOCALAPPDATA%\ReverseTrike\ReverseTrike.log`. Look for `cache_built` or `cache_verified` followed by `ready 9`. The entry `archives 15` indicates that all four redirected files opened. For bug reports include the game build, loader, other vehicle mods and steps to reproduce. Remove personal information from any log excerpt.
-
-## Gallery
-
-| Side racks and front suspension | Carrying a full backpack |
-| --- | --- |
-| ![Front view and side cases](media/02-front-and-racks.png) | ![Sam carrying stacked cargo on the trike](media/03-loaded.png) |
-
-![Taking a turn with the Reverse Trike](media/04-riding.png)
+If the entries are missing, check the loader and `%LOCALAPPDATA%\ReverseTrike\ReverseTrike.log` for `ExtendedGarage_1.0.0`, `menu_de` or `menu_en`, and `ready 10`. When reporting an issue, include the game version, loader, related mods, vehicle and steps to reproduce. Remove personal details from log excerpts.
 
 ## Deutsch
 
-Das Reverse Trike steht als eigenes Motorrad neben dem Tri-Cruiser zur Verfügung. Sam behält seinen Rucksack. Zusätzliche Fracht passt links und rechts ans Heck.
+**Extended Garage** ist das Update für Reverse Trike 0.9. In der Garage bleiben Tri-Cruiser und Pick-up erhalten. Die neuen Fahrzeuge haben eigene Einträge unter **Fahrzeuge herstellen**.
 
-1. Separat speichern, DS2 schließen und alte Trike-Testmodule deaktivieren. Einen vorhandenen x64-ASI-Loader weiterverwenden oder [Ultimate ASI Loader](https://github.com/ThirteenAG/Ultimate-ASI-Loader) in der x64-Version installieren.
-2. Nur **`ReverseTrike.asi`** neben `DS2.exe` kopieren. DS1 und eine INI sind nicht erforderlich. Für den automatisch erstellten Cache rund 600 MB im Windows-Benutzerprofil freihalten.
-3. Nach Freischaltung des Tri-Cruisers in der **Garage → Fahrzeuge herstellen → Reverse Trike** wählen. Es gelten die normalen Materialkosten. Fahrphysik, Frachtlimits und automatische Sortierung stammen aus DS2.
+- **Reverse Trike** hat zwei seitliche Gepäckträger. Sam behält seinen Rucksack.
+- **Reverse Trike: Transporter** hat zusätzlich einen fest montierten Lastenschweber mit zwei Frachtreihen.
+- **Roadster** ist ein offener Sportwagen mit sechs Gepäckträgern am Heck. Die Hauptfarbe gilt für die Karosserie, die Zweitfarbe für die vorderen Kotflügel und Felgen. Pick-up-Komponenten sind gesperrt.
 
-Die Mod verändert weder Spielarchive noch Spielstände. Bei geschlossenem Spiel die lokale Zuordnung **`%LOCALAPPDATA%\ReverseTrike\ReverseTrike.instances`** zusammen mit den Spielständen sichern und beim PC-Wechsel mitnehmen. Die Mod synchronisiert diese Datei nicht über die Cloud.
+Die Trikes nutzen Freischaltung und Materialkosten des Tri-Cruisers, der Roadster die des Pick-ups. DS2 steuert Fahrverhalten und Federung. Ausrüstung kann bei einzelnen Bewegungen durch das Fahrzeug ragen. Manche Originalmenüs zeigen noch den Namen des Basisfahrzeugs.
 
-Zum Entfernen wertvolle Fracht abladen, separat speichern, DS2 schließen und nur `ReverseTrike.asi` entfernen. Die Motorräder sollten dann als Tri-Cruiser erscheinen. Der Unterordner `Cache-1.10.89.0-09` kann gelöscht werden. Die Zuordnungsdatei für eine spätere Installation behalten. Der Rückbau mit voller Beladung ist noch nicht abschließend getestet. Animationen können steif wirken und Ausrüstung kann sich überschneiden. Nach Spielupdates die Kompatibilität abwarten.
+1. Vor einem Wechsel die Zusatzfahrzeuge entladen, separat speichern und DS2 schließen.
+2. Einen vorhandenen x64-ASI-Loader weiterverwenden oder [Ultimate ASI Loader für x64](https://github.com/ThirteenAG/Ultimate-ASI-Loader/releases) installieren. Nur **`ReverseTrike.asi`** neben `DS2.exe` kopieren und die alte Version ersetzen. Nur eine Kopie laden. DS1 und eine INI sind nicht erforderlich.
+3. Für den automatischen Cache 1 GB im Windows-Benutzerprofil freihalten. Bei deutscher Textsprache erscheinen die Zusatztexte auf Deutsch, sonst auf Englisch. Nach einem Sprachwechsel das Spiel neu starten.
+4. Die Datei **`%LOCALAPPDATA%\ReverseTrike\ReverseTrike.instances`** bei geschlossenem Spiel zusammen mit den Spielständen sichern und beim PC-Wechsel mitnehmen. Die Mod ändert weder Originalarchive noch Spielstände.
+5. Vor dem Entfernen oder Zurückwechseln die Fahrzeuge vollständig entladen, sonst kann zusätzliche Fracht verloren gehen. Separat speichern, DS2 schließen und nur `ReverseTrike.asi` entfernen. Die Trikes sollten dann als Tri-Cruiser erscheinen, der Roadster als Pick-up. Die Zuordnungsdatei aufbewahren.
+
+Getestet mit Steam PC 1.10.89.0 unter Windows x64. Nach einem Spielupdate die Mod deaktivieren, bis die Kompatibilität bestätigt ist.
 
 ## Credits
 
-gutzufuss1477 directed development, tested the mod in game and captured the screenshots. OpenAI Codex generated the code, tests, documentation and listing text. Thanks to the porter who asked for the old trike back.
+gutzufuss1477 directed development, tested the vehicles in game and captured the screenshots. OpenAI Codex generated the code, tests, documentation and listing text. Thanks to the porters who asked for the original trike and the Transporter and shared driving feedback.
 
-Unofficial fan project. The original game assets remain the property of their respective rights holders. This release grants no permission to redistribute those assets. MinHook is statically linked. See [its license](MinHook-LICENSE.txt).
+Unofficial fan project. All original game assets belong to their respective rights holders. This release grants no permission to redistribute those assets. MinHook is statically linked. See [its license](MinHook-LICENSE.txt).
+
+## Gallery
+
+The original Reverse Trike in action, from the 0.9 release.
+
+![Reverse Trike next to the stock Tri-Cruiser](media/01-two-bikes.png)
+![Front view and cargo racks](media/02-front-and-racks.png)
+![Carrying cargo](media/03-loaded.png)
+![Riding the Reverse Trike](media/04-riding.png)
 
 ## Source and verification
 
-[Release hashes and test coverage](VALIDATION.md) · [Mod metadata](nexus.json)
+[Release checks and digests](VALIDATION.md) · [Nexus metadata](nexus.json) · [Previous 0.9 beta](https://github.com/gutzufuss1477/DS2-Mods/releases/tag/reverse-trike-v0.9.0-beta)
 
-This folder contains the C++ runtime and offline test sources for 0.9.0 beta. The playable download is **[ReverseTrike-0.9.0-beta.zip](https://github.com/gutzufuss1477/DS2-Mods/releases/download/reverse-trike-v0.9.0-beta/ReverseTrike-0.9.0-beta.zip)**. GitHub's automatic source archives do not contain the ASI.
-
-- `src/garage.cpp` and `src/view.h` handle the extra garage entry, vehicle preview and purchase dialogs.
-- `src/records.h`, `src/vehicles.inl` and `src/ride.inl` handle bike identity and rider selection.
-- `src/cache.inl`, `src/guard.h` and `src/paths.h` check inputs, build the cache and select the private files.
-- `src/check.cpp` and `src/test_flow.inl` contain offline checks.
-
-This source snapshot alone cannot rebuild the ASI. The original project uses MSVC x64, CMake 3.21+, a local MinHook source tree (`MH`), and generated inputs in `build/`. These include `resources.rc`, `change0.dat` through `change3.dat`, `identity.h`, `expected.h`, `clips.h` and `ds-offline.h`. The local generation pipeline, game-derived build inputs, game archives and user data are excluded from the source tree. Players only need the published ASI and a loader.
+Use the release ZIP to play. GitHub's automatic source archives contain the C++ runtime and offline test sources. They cannot build a playable ASI on their own. The private MSVC x64 build uses CMake, MinHook and generated inputs, including cache deltas, resource definitions, animation data and test fixtures. These inputs, game archives and player data are excluded from the source snapshot.

@@ -1,28 +1,26 @@
-# Reverse Trike 0.9.0 beta | Validation
+# Extended Garage 1.0.0
 
-Test target: DEATH STRANDING 2: ON THE BEACH, Steam PC 1.10.89.0 on Windows x64.
+Tested on Windows x64 against the Steam PC release of DEATH STRANDING 2: ON THE BEACH, build 1.10.89.0.
 
-## Release files
-
-| File | Bytes | SHA-256 |
+| File | Size in bytes | SHA-256 |
 | --- | ---: | --- |
-| `ReverseTrike-0.9.0-beta.zip` | 29558741 | `74c6379ce92324405dd700a67e672b8d073be96e025d13adfff462f6a898b129` |
-| `ReverseTrike.asi` | 36764160 | `0ce31bdfe4b4bb9a30322a8fe1b54e5da3b6a04986f2f1640d0c57efd6b459e5` |
+| `ExtendedGarage-1.0.0.zip` | 52,670,632 | `4d479cdfca845f6900317f63963786abc8706979a7e2de2b80a096ed9bf7db4a` |
+| `ReverseTrike.asi` | 65,427,968 | `8e22f27666c9b5980a05d0727fac88537deb44eb99c75107962aa53205ca5fde` |
 
-The release ASI matches the installed playtest binary and the original portable build byte for byte. The public ZIP also contains a bilingual README and the MinHook license under `Docs/ReverseTrike/`. Archive integrity and all three extracted files were checked. Only the ASI goes next to DS2.exe.
+## In-game observations
 
-## In-game checks
+The author tested the development builds with the stock vehicles and the added vehicles. The original Reverse Trike was stored, retrieved, saved and reloaded. The author drove the Transporter with cargo and the Roadster, and confirmed the corrected preview, seated rest pose and steering in Test 10. The final 1.0.0 build reuses the verified Test 10 vehicle cache and adds localized menu strings. The final binary has been checked offline. It has not had a separate playthrough.
 
-- The garage offered a separate Reverse Trike. The playtester confirmed fabrication and the final notification. Both motorcycles appeared side by side.
-- The rider carried his pack. The side racks accepted cargo. The pickup retained its own driving pose during testing.
-- The playtester stored and retrieved the add-on in the garage, saved and loaded. The session log also showed the cache check and vehicle association events.
+## Release checks
 
-## Offline checks on the same binary
-
-- Four concurrent first readers built the four cache files. The warm run reused all four. A deliberately altered cache file triggered a single-file repair. All four outputs matched the reference files. A mismatched input was rejected.
-- The offline host checked eight DirectStorage and four Win32 reads. It also checked both vehicle orders and 210 animation decisions covering the trike, stock bike and truck.
-- Garage checks covered locks, material states, adjacent vehicle selections, the confirmation and completion dialogs, reloads, slot reuse, and ambiguous or broken identity data.
+- Rebuilt the private cache starting with a copy of the 0.9 vehicle records. Confirmed the ten existing identifiers had no variant conflicts. Checked a warm cache, a deliberately truncated file, an incompatible base and concurrent first reads.
+- Reused the Test 10 cache without rebuilding any of its four files. Compared all four hashes. Checked eight DirectStorage and four Win32 reads in the offline host.
+- Simulated the three added garage entries, material checks, preview assets, purchase, garage retrieval, reload, stock vehicle isolation, ambiguous records and slot reuse.
+- Exercised German and English receipts and details for all three vehicles. Checked English fallback with missing, unreadable and unsupported language values.
+- Exercised the cargo layouts with small parcels, mixed loads and XL parcels. Both the Transporter and Roadster accepted eight XL cases and rejected a ninth in the empty-rack simulation. Parcel combinations and locked slots affect available space.
+- Replayed 147 parked poses across 49 steering angles and 291 steering updates on reused poses. Checked separate wheel and fender geometry across five levels of detail.
+- Checked ZIP integrity and compared every packaged file with its input. Only the ASI, bilingual instructions and MinHook license ship in the ZIP.
 
 ## Limits
 
-These are observations on the target build. Coverage does not extend to every mission, loadout, game language or mod combination. Removal with a fully loaded trike, moving to a different PC, and future game updates need separate testing. Keep a separate save and a copy of the matching local instances file.
+Removal with loaded vehicles, every language in game, other builds and combinations with other vehicle or archive mods have not been verified. Empty the added vehicles and save separately before uninstalling. The mod does not reproduce every DS1 handling, animation or cargo behavior. Some prompts can retain the DS2 base vehicle name.

@@ -81,7 +81,35 @@ bool testGarage(){
     void* state=s;memcpy(ui+0xd8,&state,8);
     Row before[2];memcpy(before,test,sizeof(before));
     confirmGame=countConfirm;payGame=countPay;
-    if(append(a)!=2||memcmp(before,test,sizeof(before))||a.count!=3||append(a)!=-1)return false;
+    if(append(a)!=2||memcmp(before,test,sizeof(before))||a.count!=4||append(a)!=-1)return false;
+    if(!appendRoadster(a,2)||a.count!=5||appendRoadster(a,2)||findRow(a,carMarker)!=4||
+       findRow(a)!=2||findRow(a,transporterMarker)!=3||memcmp(before,test,sizeof(before)))return false;
+    a.selected=4;updateSelection(s);
+    Byte carType=1,storedCar=17;
+    displayed=0;
+    if(!selected(s,carMarker)||wantReverse()||!refreshForVariant(0xc20bf8,&carType,&carType)||
+       refreshForVariant(0xc20b7d,&storedCar,&storedCar))return false;
+    displayed=3;
+    if(refreshForVariant(0xc20bf8,&carType,&carType))return false;
+    for(int stateValue=0;stateValue<5;stateValue++){
+        s[0x124]=Byte(stateValue);s[0xd3]=1;confirm(ui);
+        if(s[0xd3]||confirmed)return false;
+        s[0xd3]=1;payment(ui);
+        if(s[0xd3]||paid||s[0x124]!=stateValue)return false;
+    }
+    a.selected=1;updateSelection(s);
+    if(!refreshForVariant(0xdf4619,&carType,&carType)||blockRoadster(s))return false;
+    displayed=0;a.count=4;test[4]={};
+    test[1].kind=2;if(appendRoadster(a,2))return false;test[1].kind=1;
+    if(findRow(a)!=2 || findRow(a,transporterMarker)!=3 ||
+       test[3].status!=test[0].status || test[3].recipe!=test[0].recipe)return false;
+    for(int status=0;status<5;++status){
+        a.selected=3;s[0x124]=Byte(status);s[0xd3]=1;
+        updateSelection(s);confirm(ui);
+        if(s[0xd3]||wantReverse()||selected(s)||!selected(s,transporterMarker))return false;
+        s[0xd3]=1;payment(ui);
+        if(s[0xd3]||s[0x124]!=status||paid||confirmed)return false;
+    }
     if(test[2].status!=test[0].status||test[2].recipe!=test[0].recipe)return false;
     view::seen=1;view::failed=false;
     for(int i:{0,1,2,0,2,1}){
@@ -98,15 +126,25 @@ bool testGarage(){
     if(wantReverse()||!gate(ui))return false;
     view::failed=false;view::seen=0;
     if(wantReverse())return false;
-    a.count=5;a.capacity=5;test[2]={};
+    a.count=5;a.capacity=5;test[2]={};test[3]={};
     if(append(a)!=-1)return false;
     if(growIfFull(a,[](Row*,size_t)->Row*{return nullptr;})||a.data!=test||a.capacity!=5)return false;
-    static Row moved[6];
+    static Row moved[7];
     for(int j=2;j<5;j++){test[j].preset=j-2;test[j].items=&test[j];test[j].parts=1;}
     if(!growIfFull(a,[](Row* old,size_t n)->Row*{
-        if(n!=288)return nullptr;
+        if(n!=336)return nullptr;
         memcpy(moved,old,240);return moved;
-    })||append(a)!=5||a.count!=6||memcmp(moved,test,240))return false;
+    })||append(a)!=5||a.count!=7||memcmp(moved,test,240)||
+       findRow(a)!=5||findRow(a,transporterMarker)!=6)return false;
+    a={4,5,test,0};
+    if(growIfFull(a,[](Row*,size_t)->Row*{return nullptr;})||append(a)!=4||
+        findRow(a)!=4||findRow(a,transporterMarker)!=-1||a.count!=5)return false;
+    test[4]={};a={4,5,test,0};
+    if(!growIfFull(a,[](Row* old,size_t n)->Row*{
+        if(n!=288)return nullptr;
+        memcpy(moved,old,192);return moved;
+    })||append(a)!=4||a.count!=6||findRow(a)!=4||findRow(a,transporterMarker)!=5)return false;
+    puts("OK 3 distinct motorcycles, locked purchase, 5 material states, 4/5 stock rows, presets and allocation fallback");
     a.data=test;
     a.count=1;test[0].preset=1;
     if(append(a)!=-1)return false;
@@ -123,7 +161,7 @@ bool testGarage(){
     if(!mem)return false;
     Byte* h=static_cast<Byte*>(mem);
     auto table=reinterpret_cast<void**>(h+0x100);
-    unsigned size=5745,gid=24083;
+    unsigned size=5751,gid=24083;
     memcpy(h+0x40,&size,4);memcpy(h+0x44,&size,4);
     memcpy(h+0x48,&table,8);memcpy(h+0x64,&gid,4);
     auto stock=h+0x10000,addon=stock+0x400;
@@ -131,13 +169,33 @@ bool testGarage(){
     memcpy(stock+16,view::bikeKey,16);memcpy(addon+16,view::trikeKey,16);
     if(sibling(stock)!=addon || sibling(addon))return false;
     auto icon=stock+0x800;
-    table[5744]=icon;
+    table[5747]=icon;
     addr vtable=0x10000;
     unsigned w=256,hgt=160;
     memcpy(icon,&vtable,sizeof(vtable));
     memcpy(icon+16,view::iconKey,16);
     memcpy(icon+0x24,&w,4);memcpy(icon+0x28,&hgt,4);
     if(sibling(stock,true)!=icon||sibling(stock)!=addon)return false;
+    table[5744]=stock+0xc00;memcpy(stock+0xc10,view::hitcKey,16);
+    table[5748]=stock+0xd00;memcpy(stock+0xd00,icon,0x38);
+    memcpy(stock+0xd10,view::hitcIcon,16);
+    const unsigned oldSeen=view::seen.exchange(1);
+    const bool oldFailed=view::failed.exchange(false);
+    auto truck0=stock+0x1000,car=stock+0x1400,art=stock+0x1800;
+    table[3]=truck0;table[5749]=car;table[5750]=art;
+    memcpy(truck0,&vtable,8);memcpy(car,&vtable,8);memcpy(art,icon,0x38);
+    memcpy(truck0+16,view::truckKey,16);memcpy(car+16,view::roadKey,16);memcpy(art+16,view::roadIcon,16);
+    if(carAsset(truck0,false)!=car||carAsset(truck0,true)!=art||carAsset(stock,false))return false;
+    art[16]^=1;
+    if(carAsset(truck0,true)||carAsset(truck0,false)!=car)return false;
+    car[16]^=1;
+    if(carAsset(truck0,false))return false;
+    view::seen=oldSeen;view::failed=oldFailed;
+    puts("OK Roadster, 5th row, normal truck return, vehicle and icon isolation, confirmation and payment blocked when unavailable");
+    if(sibling(stock,true,true)!=table[5748]||sibling(stock,false,true)!=table[5744]||
+       !changePreview(0xdf4619,&kind,2,1)||changePreview(0xdf4619,&kind,2,2))return false;
+    stock[0xd10]^=1;
+    if(sibling(stock,true,true)||sibling(stock,true)!=icon)return false;
     icon[19]^=1;
     if(sibling(stock,true)||sibling(stock)!=addon)return false;
     icon[19]^=1;icon[0x28]^=4;
@@ -151,6 +209,10 @@ bool testGarage(){
     return true;
 }
 #include "test_flow.inl"
+#include "test_cargo.inl"
+#include "test_front.inl"
+#include "test_seat8.inl"
+#include "test_hands9.inl"
 int wmain(int argc,wchar_t** argv){
     setvbuf(stdout,nullptr,_IONBF,0);
     CHECK(argc==5);
@@ -160,6 +222,15 @@ int wmain(int argc,wchar_t** argv){
     CHECK(portable::module);
     CHECK(view::paths(argv[1],false));
     const unsigned expectedMask=unsigned(_wtoi(argv[4]));
+    if(expectedMask==98){
+        CHECK(GetFileAttributesW(registryName)!=INVALID_FILE_ATTRIBUTES);
+        CHECK(records::load(registryName));records::usable=true;
+        CHECK(records::canBuild());
+        for(unsigned k=0;k<records::book.header.count;++k)
+            CHECK(records::variant(records::book.hashes[k])==records::Kind::Standard);
+        printf("OK existing 0.9 file: %u original keys, no variant conflicts\n",records::book.header.count);
+        CloseHandle(records::lease);return 0;
+    }
     if(expectedMask==99){
         // Mismatch only the final source to ensure nothing is published.
         CHECK(wcscpy_s(view::originals[3],argv[1])==0);
@@ -179,7 +250,11 @@ int wmain(int argc,wchar_t** argv){
     FreeLibrary(portable::module);portable::module=nullptr;
     CHECK(testGarage());
     CHECK(flowTest()==0);
-    puts("OK garage gates, real material states, private UITexture, locked and full lists, adjacent bike selections, stock and truck, 5745-object group identity");
+    CHECK(cargoTest::run()==0);
+    CHECK(frontTest()==0);
+    CHECK(testSeat::run()==0);
+    CHECK(testHands::run()==0);
+    puts("OK garage gates, real material states, private UITexture, locked and full lists, adjacent bike selections, stock and truck, 5751-object group identity");
     HANDLE f=CreateFileW(argv[1],GENERIC_READ,FILE_SHARE_READ,nullptr,OPEN_EXISTING,FILE_ATTRIBUTE_NORMAL,nullptr);
     CHECK(f!=INVALID_HANDLE_VALUE);
     HANDLE map=CreateFileMappingW(f,nullptr,PAGE_READONLY|SEC_IMAGE_NO_EXECUTE,0,0,nullptr);

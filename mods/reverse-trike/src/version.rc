@@ -1,7 +1,7 @@
 #include <winver.h>
 1 VERSIONINFO
- FILEVERSION 0,9,0,0
- PRODUCTVERSION 0,9,0,0
+ FILEVERSION 1,0,0,0
+ PRODUCTVERSION 1,0,0,0
  FILEFLAGSMASK 0x3fL
  FILEFLAGS 0x2L
  FILEOS 0x40004L
@@ -11,12 +11,12 @@ BEGIN
  BEGIN
   BLOCK "040904B0"
   BEGIN
-   VALUE "FileDescription", "Reverse Trike - DS2 Steam 1.10.89.0\0"
-   VALUE "FileVersion", "0.9.0-beta\0"
+   VALUE "FileDescription", "Extended Garage - DS2 Steam 1.10.89.0\0"
+   VALUE "FileVersion", "1.0.0\0"
    VALUE "InternalName", "ReverseTrike\0"
    VALUE "OriginalFilename", "ReverseTrike.asi\0"
-   VALUE "ProductName", "Reverse Trike\0"
-   VALUE "ProductVersion", "0.9.0-beta\0"
+   VALUE "ProductName", "Extended Garage\0"
+   VALUE "ProductVersion", "1.0.0\0"
    VALUE "Comments", "Uses MinHook. License included as resource 205.\0"
   END
  END
