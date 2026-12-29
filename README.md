@@ -33,7 +33,7 @@ Current Nexus-published mods by gutzufuss1477. Names and file versions follow Ne
 | [Beach Jump with Cargo](mods/beach-jump-with-cargo/) | 1 |
 | [Catapult Pod Range - Smooth Steering and Flight Preview](mods/catapult-pod-range/) | [1.2.0](https://www.nexusmods.com/deathstranding2onthebeach/mods/131) |
 | [Open Roads - Level 2 Roads Without Roofs](mods/open-roads/) | [1.0.0](https://www.nexusmods.com/deathstranding2onthebeach/mods/135) · [GitHub release](https://github.com/gutzufuss1477/DS2-Mods/releases/tag/open-roads-v1.0.0) |
-| [Extended Garage - DS1 Reverse Trike, Transporter and Roadster](mods/reverse-trike/) | [1.0.0](https://www.nexusmods.com/deathstranding2onthebeach/mods/136) · [GitHub release](https://github.com/gutzufuss1477/DS2-Mods/releases/tag/extended-garage-v1.0.0) |
+| [Extended Garage - DS1 Reverse Trike - Transporter - Roadster](mods/reverse-trike/) | [1.0.0](https://www.nexusmods.com/deathstranding2onthebeach/mods/136) · [GitHub release](https://github.com/gutzufuss1477/DS2-Mods/releases/tag/extended-garage-v1.0.0) |
 
 ## Downloads and source
 
