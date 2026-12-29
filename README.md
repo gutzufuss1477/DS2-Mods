@@ -5,7 +5,7 @@ Current Nexus-published mods by gutzufuss1477. Names and file versions follow Ne
 | Mod | Current files |
 |---|---|
 | [All Containers Small](mods/all-containers-small/) | 1.0.0 |
-| [Vehicle Enhancements - Hill Assist and Speed Boost](mods/vehicle-enhancements-hill-assist-and-speed-boost/) | [2.1.0-test1](https://www.nexusmods.com/deathstranding2onthebeach/mods/53?tab=files&file_id=670) · optional Truck Cargo Protection |
+| [Vehicle Enhancements - Hill Assist and Speed Boost](mods/vehicle-enhancements-hill-assist-and-speed-boost/) | [2.1.0](https://www.nexusmods.com/deathstranding2onthebeach/mods/53?tab=files&file_id=677) · Hill Assist, Speed Boost and Truck Cargo Protection |
 | [Remote Orders Overlay](mods/remote-orders-overlay/) | 4 |
 | [Lost Cargo Like Boost](mods/lost-cargo-like-boost/) | 4 |
 | [Cargo Capacity Expansion for Pickup](mods/cargo-capacity-expansion-for-pickup/) | 4 (ASI 1.1.0); package-count expansion and corrected menu gauges |

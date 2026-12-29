@@ -1,43 +1,35 @@
-"""Build both local archives from the tested ASI and check their contents."""
+"""Create the manual main download from the Release ASI and the three module INIs."""
 from hashlib import sha256
 from pathlib import Path
-import re
-from zipfile import ZipFile, ZIP_DEFLATED
+from subprocess import check_output
+from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 
 root = Path(__file__).resolve().parents[2]
 src = root / "source"
 out = root / "dist"
 out.mkdir(exist_ok=True)
-core = "DS2VehicleCore.asi"
-cargo = "TruckCargoProtection.ini"
-binary = (src / "build" / core).read_bytes()
-digest = sha256(binary).hexdigest().upper()
-full = {core: binary}
-for name in [cargo, "PickupTruckHillAssist.ini", "VehicleSpeedBoost.ini",
-             "INSTALL.cmd", "UNINSTALL.cmd", "Setup.ps1"]:
-    data = (root / "installer" / name).read_bytes()
-    if name.endswith(".ini") and data != (src / "config" / name).read_bytes():
-        raise ValueError(f"Installer configuration differs from source in {name}")
-    if name == "Setup.ps1":
-        data, found = re.subn(rb'(?m)^\$ExpectedCoreHash = "[A-F0-9]{64}"',
-                              f'$ExpectedCoreHash = "{digest}"'.encode("ascii"), data)
-        if found != 1:
-            raise ValueError("Missing unique installer integrity check")
-    full[name] = data
-full["README.txt"] = (root / "README.txt").read_bytes()
+core = src / "build/DS2VehicleCore.asi"
+version = check_output([
+    "powershell.exe", "-NoProfile", "-NonInteractive", "-Command",
+    "$v = (Get-Item -LiteralPath './DS2VehicleCore.asi').VersionInfo; "
+    "if ($v.IsPreRelease -or $v.ProductVersion -notmatch '^\\d+\\.\\d+\\.\\d+$') { exit 1 }; "
+    "$v.ProductVersion"
+], cwd=core.parent, text=True).strip()
+inputs = [core, src / "config/PickupTruckHillAssist.ini", src / "config/VehicleSpeedBoost.ini",
+          src / "config/TruckCargoProtection.ini"]
+files = {f.name: f.read_bytes() for f in inputs}
 
+path = out / f"Vehicle_Enhancements_{version}.zip"
+# Stable timestamps make repeated packaging of identical files reproducible.
+with ZipFile(path, "w") as archive:
+    for name, data in files.items():
+        info = ZipInfo(name, (2026, 12, 29, 0, 0, 0))
+        archive.writestr(info, data, compress_type=ZIP_DEFLATED, compresslevel=9)
+with ZipFile(path) as archive:
+    if archive.namelist() != list(files) or any(archive.read(n) != b for n, b in files.items()):
+        raise ValueError("Unexpected main archive contents")
 
-def package(variant, files):
-    path = out / f"Vehicle_Enhancements_2.1.0-test1_{variant}.zip"
-    with ZipFile(path, "w", compression=ZIP_DEFLATED) as archive:
-        for name, data in files.items():
-            archive.writestr(name, data)
-    with ZipFile(path) as archive:
-        assert archive.namelist() == list(files)
-        assert all(archive.read(name) == data for name, data in files.items())
-    print(sha256(path.read_bytes()).hexdigest(), path.name)
-
-
-print(digest.lower(), core)
-package("Truck_Cargo_Update", {core: binary, cargo: full[cargo]})
-package("Installer", full)
+sums = "".join(f"{sha256(f.read_bytes()).hexdigest()}  {f.relative_to(root).as_posix()}\n"
+               for f in [path, *inputs])
+(root / "SHA256SUMS.txt").write_text(sums, encoding="ascii")
+print(sums, end="")

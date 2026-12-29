@@ -1,0 +1,4 @@
+# Preserve the exact INI bytes shipped on Nexus when checking out on Windows.
+source/config/PickupTruckHillAssist.ini text eol=crlf
+source/config/VehicleSpeedBoost.ini text eol=crlf
+source/config/TruckCargoProtection.ini text eol=lf

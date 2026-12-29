@@ -1,37 +1,33 @@
 # Vehicle Enhancements - Hill Assist and Speed Boost
 
-[Download the 2.1.0-test1 installer](https://www.nexusmods.com/deathstranding2onthebeach/mods/53?tab=files&file_id=670) · [Nexus mod page](https://www.nexusmods.com/deathstranding2onthebeach/mods/53)
+[Download 2.1.0 on Nexus](https://www.nexusmods.com/deathstranding2onthebeach/mods/53?tab=files&file_id=677) · [Nexus Mods](https://www.nexusmods.com/deathstranding2onthebeach/mods/53) · [Deutsch / English](README.txt)
 
-For DEATH STRANDING 2 on Windows, Steam build 1.10.89.0. Hill Assist improves pickup grip on slopes. Speed Boost lets you tune pickup and Tri-Cruiser speeds separately. The new **Truck Cargo Protection** module works independently of both.
+For DEATH STRANDING 2 on Windows, Steam **1.10.89.0**. Version 2.1.0 adds Truck Cargo Protection to the main download. One shared ASI loads up to three modules. Each supplied INI enables one feature.
 
-## Installing the test update
+## Install or update
 
-Close the game, extract the full ZIP, then run `INSTALL.cmd`. Setup keeps your existing INIs and can download Ultimate ASI Loader if needed.
+Close the game. Use an existing x64 ASI loader or install [Ultimate ASI Loader by ThirteenAG](https://github.com/ThirteenAG/Ultimate-ASI-Loader) separately. The ZIP is for manual installation. Put the files beside `DS2.exe`.
 
-| Option | Modules to install |
+| Your setup | Files to copy |
 | --- | --- |
-| 1 | Speed Boost |
-| 2 | Hill Assist |
-| 3 | Speed Boost and Hill Assist |
-| 4 | Truck Cargo Protection. Choose this to add protection to an existing setup. |
-| 5 | Speed Boost and Truck Cargo Protection |
-| 6 | Hill Assist and Truck Cargo Protection |
-| 7 | All three modules |
+| New installation | Copy `DS2VehicleCore.asi` and the INIs for the features you want. Copy all four files to enable everything. |
+| Already using Hill Assist or Speed Boost | Replace `DS2VehicleCore.asi` and add `TruckCargoProtection.ini` for protection. Keep your existing INIs to preserve your settings. |
+| Already using 2.1.0-test1 | Replace just the ASI. Keep your INIs. Add the cargo INI if you previously skipped it and want protection. |
 
-To update manually with an existing loader, back up and replace `DS2VehicleCore.asi` beside `DS2.exe` and copy `TruckCargoProtection.ini`. Keep your other INIs and only one copy of the core. Use option 4 in `UNINSTALL.cmd` to remove protection while keeping the other installed modules.
+Back up old files outside the game folder. Keep only one copy of the core active. Remove any legacy standalone `PickupTruckHillAssist.asi` from the loader's search path.
 
-## What to test
+## Settings
 
-The new option is designed to prevent fresh damage to cargo contents and cases while they are loaded in the truck. It targets the damage routine used by collisions and landings. Existing damage remains. Once unloaded, cargo follows the usual damage rules. The option leaves the truck, Sam's backpack and the Tri-Cruiser unchanged. Cargo can still fall out and scripted mission events may still apply.
+| File | Effect with the supplied defaults |
+| --- | --- |
+| [PickupTruckHillAssist.ini](source/config/PickupTruckHillAssist.ini) | Increases pickup grip on slopes. Assistance starts at 6° and reaches full strength at 22°. `GripPercent=400`. |
+| [VehicleSpeedBoost.ini](source/config/VehicleSpeedBoost.ini) | Sets normal and boost top speeds to 150% for the pickup and Tri-Cruiser. Tune each separately. Use 100 for stock speed. |
+| [TruckCargoProtection.ini](source/config/TruckCargoProtection.ini) | Protects the contents and cases of cargo stowed in the pickup from new impact and landing damage. |
 
-Set `Enabled=1` in [TruckCargoProtection.ini](source/config/TruckCargoProtection.ini) to turn protection on or `Enabled=0` to turn it off. The supplied INI enables protection. If you omit the file, protection stays off. Restart after editing. Check for `Truck Cargo Protection: ACTIVE` in the latest startup entries of `DS2VehicleCore.log`.
+Existing damage stays unchanged. Normal damage rules resume when you unload a package. The truck itself, cargo on Sam and cargo on the Tri-Cruiser remain unprotected. Cargo can still fall out, and scripted mission events may still apply.
 
-[Offline tests](source/TEST_PLAN.md) passed. In-game testing is still needed. Try a stretch of road or terminal ramp where you previously saw damage. Please report the speed settings and before/after percentages for contents and case.
+Set `Enabled=0` or remove the corresponding INI to turn a module off. Set `Enabled=1` to turn it on. Leave scan and stop settings unchanged. Restart DS2 after edits. With cargo protection on, look for `Truck Cargo Protection: ACTIVE` in the latest startup entries of `DS2VehicleCore.log`.
 
-## Speed and hill settings
+To uninstall, close the game and remove the core and its three INIs. Keep the loader if other mods use it.
 
-Edit [VehicleSpeedBoost.ini](source/config/VehicleSpeedBoost.ini) for normal and boost speeds. The defaults are 150% for both vehicles. Set 100% for stock speed. [PickupTruckHillAssist.ini](source/config/PickupTruckHillAssist.ini) controls grip and the slope range. Leave the scan and stop settings at their supplied values.
-
-## Source
-
-[Build and test instructions](source/BUILDING.md) · [File hashes](SHA256SUMS.txt) · [Nexus file record](nexus.json) · [Runtime changes](source/SECURITY_NOTES.md)
+[Changelog](CHANGELOG.md) · [Build instructions](source/BUILDING.md) · [Verification](source/RELEASE_VERIFICATION.md) · [Cargo tests](source/TEST_PLAN.md) · [SHA-256](SHA256SUMS.txt) · [Runtime changes](source/SECURITY_NOTES.md)

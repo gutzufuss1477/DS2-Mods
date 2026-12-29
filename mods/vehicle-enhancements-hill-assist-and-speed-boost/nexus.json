@@ -4,20 +4,21 @@
   "nexusGame": "deathstranding2onthebeach",
   "nexusModId": 53,
   "nexusUrl": "https://www.nexusmods.com/deathstranding2onthebeach/mods/53",
-  "pageVersion": "2.1.0-test1",
-  "sourceStatus": "release-workspace",
-  "sourceNote": "Test build with optional Truck Cargo Protection. Offline checks passed. In-game driving feedback is pending.",
+  "pageVersion": "2.1.0",
+  "sourceStatus": "source-published",
+  "sourceNote": "Manual main file with a shared ASI and three independently configurable modules. Replaces Nexus test installer 670.",
   "currentFiles": [
     {
-      "fileId": 670,
-      "name": "Vehicle Enhancements 2.1.0-test1 Installer",
-      "version": "2.1.0-test1",
+      "fileId": 677,
+      "name": "Vehicle Enhancements 2.1.0",
+      "version": "2.1.0",
       "category": "MAIN",
-      "sha256": "32bf88f81ff78e14d6c381898b9aaea00ffa0a3f2edcfe64fff5095409185f3c",
-      "bytes": 73028,
-      "downloadUrl": "https://www.nexusmods.com/deathstranding2onthebeach/mods/53?tab=files&file_id=670"
+      "sha256": "fc853f46936434ec0c9751f5cd64f6d594d4a02db0aa1d47d10d54cbbcc5b4b3",
+      "bytes": 64860,
+      "downloadUrl": "https://www.nexusmods.com/deathstranding2onthebeach/mods/53?tab=files&file_id=677"
     }
   ],
-  "sourceVersion": "2.1.0-test1",
-  "asiSha256": "0f926ef6c508573a07e404661520739bfe12c3d5e87c694b813c612ca3d76fcb"
+  "sourceVersion": "2.1.0",
+  "asiSha256": "28a185f23ebee68389b480c80e6ff6fdeb2293e9cb59f7440ca0fde9f0ca4790",
+  "sourceTag": "vehicle-enhancements-v2.1.0"
 }

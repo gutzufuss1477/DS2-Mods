@@ -4,6 +4,19 @@
 static BYTE testRtti[0x48];
 static void* TestRtti(void*) { return testRtti; }
 
+// Locate the INIs beside a temporary copy of the test DLL just as the ASI does.
+extern "C" __declspec(dllexport) int TestModuleConfig(HMODULE module, float* settings) {
+    g_module = module;
+    make_paths();
+    read_config();
+    settings[0] = g_gripMultiplier;
+    settings[1] = g_truckNormalSpeedMultiplier;
+    settings[2] = g_bikeNormalSpeedMultiplier;
+    settings[3] = g_truckBoostTopSpeedMultiplier;
+    settings[4] = g_bikeBoostTopSpeedMultiplier;
+    return (g_enabled ? 1 : 0) | (g_speedEnabled ? 2 : 0) | (g_protectTruckCargo ? 4 : 0);
+}
+
 extern "C" __declspec(dllexport) const char* TestTruckCargo(BYTE* image, LPCWSTR ini) {
     wcopy(g_cargoIniPath, 512, ini);
     read_config();

@@ -1,4 +1,4 @@
-"""Run the packaged installer only in an isolated temporary game folder."""
+"""Regression check for the archived test1 installer, separate from the manual release."""
 import hashlib
 import os
 from pathlib import Path
@@ -22,6 +22,8 @@ with TemporaryDirectory(prefix="ds2-vehicle-test-") as folder:
     game = Path(folder) / "fixture"
     game.mkdir()
     with ZipFile(root / "dist/Vehicle_Enhancements_2.1.0-test1_Installer.zip") as archive:
+        original = archive.read(core)
+        assert hashlib.sha256(original).hexdigest() == "0f926ef6c508573a07e404661520739bfe12c3d5e87c694b813c612ca3d76fcb"
         archive.extractall(setup)
     shutil.copyfile(exe, game / "DS2.exe")
     # Loader placeholder keeps the real download branch out of the test.
@@ -38,7 +40,7 @@ with TemporaryDirectory(prefix="ds2-vehicle-test-") as folder:
 
     for key, files in variants.items():
         run("Install", key)
-        assert (game / core).read_bytes() == (root / "source/build" / core).read_bytes()
+        assert (game / core).read_bytes() == original
         assert {p.name for p in game.glob("*.ini")} == files
         run("Uninstall", key)
         assert not (game / core).exists() and not list(game.glob("*.ini"))

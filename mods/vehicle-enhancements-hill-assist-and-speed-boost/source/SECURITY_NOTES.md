@@ -21,5 +21,6 @@ It contains no networking, downloading, telemetry, registry persistence,
 service installation or modification of unrelated processes.
 
 The game executable on disk stays unchanged. Restart the game after switching
-modules. The external ASI loader is separate. The optional Windows installer
-can download Ultimate ASI Loader if it does not detect an existing loader.
+modules. The manual 2.1.0 ZIP contains the ASI and three INIs. It requires a
+separate x64 ASI loader. Scripts in the legacy installer directory belong to
+the archived test release.

@@ -1,4 +1,4 @@
-// DS2 Vehicle Physics Core v1.2.0-test1
+// DS2 Vehicle Physics Core v1.2.0
 // DEATH STRANDING 2: ON THE BEACH - Steam 1.10.89.0
 // Shared core for Hill Assist, Speed Boost and optional Truck Cargo Protection.
 // Uses exact slope-table signatures and a measured late streaming window.
@@ -939,7 +939,7 @@ static bool register_listener(void* manager) {
 
 static DWORD __stdcall worker(LPVOID) {
     make_paths(); read_config();
-    log_line("DS2 Vehicle Physics Core v1.2.0-test1 loaded.");
+    log_line("DS2 Vehicle Physics Core v1.2.0 (x64) loaded.");
     HMODULE exe = GetModuleHandleW(0);
     if (!exe) { log_line("ERROR: DS2.exe module not found."); return 0; }
     // Cargo protection runs once, independently of the physics streaming window.

@@ -1,4 +1,4 @@
-# Truck Cargo Protection in Vehicle Enhancements 2.1.0-test1
+# Truck Cargo Protection in Vehicle Enhancements 2.1.0
 
 Target is Steam PC 1.10.89.0. REA identified the installed x64 PE and its
 SHA-256 matched the DS2.exe used by the Ghidra project.
@@ -40,11 +40,17 @@ and items ejected before damage are outside this verification.
   expected exits in 2,088 paired cases. These cover all byte values, eight
   flag combinations and a sequence of transfers, including a missing slot.
   The test skips unrelated game-state checks and does not simulate driving.
-- All seven installer selections, upgrade backup, custom settings and partial
-  removal passed in a temporary directory with a loader placeholder.
-  Loader download and interactive elevation were not exercised.
+- The main ZIP contains just the ASI and three INIs. Its files match the
+  release build and configuration. All eight module combinations passed,
+  including no INIs, cargo alone and all modules together. Custom grip,
+  normal speed and boost settings survived switching protection off.
+- The executable code section and all three default INIs are byte-identical
+  to the published 2.1.0-test1 installer. See [release verification](RELEASE_VERIFICATION.md).
 
-## One in-game check still needed
+## In-game regression check
+
+The author reported positive feedback on the test release. No separate
+driving session was performed for this repackaging.
 
 Use a truck and the same terminal ramp that previously caused damage.
 Check for `Truck Cargo Protection: ACTIVE` in the current startup log.
