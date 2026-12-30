@@ -33,6 +33,8 @@ bool paths(const wchar_t* exe,bool verify) {
     return true;
 }
 #include "cache.inl"
+HANDLE WINAPI openW(LPCWSTR,DWORD,DWORD,LPSECURITY_ATTRIBUTES,DWORD,DWORD,HANDLE);
+#include "compose.inl"
 inline bool readAccess(DWORD access,DWORD disp,DWORD flags) {
     constexpr DWORD reads=GENERIC_READ|READ_CONTROL|SYNCHRONIZE|FILE_READ_DATA|FILE_READ_ATTRIBUTES|FILE_READ_EA;
     return disp==OPEN_EXISTING && !(access&~reads) && !(flags&FILE_FLAG_DELETE_ON_CLOSE);
@@ -41,6 +43,7 @@ int lookup(const wchar_t* path) {
     if(!path || !*path)return -1;
     if(!wcsncmp(path,L"\\\\?\\",4))path+=4;
     const auto length=wcslen(path);
+    if(length>=6 && !_wcsicmp(path+length-6,L".cache"))return composition::alias(path);
     if(length>=1024 || length<18)return -1;
     for(unsigned i=0;i<count;++i) {
         const auto tail=wcslen(names[i]);
@@ -81,32 +84,33 @@ unsigned __fastcall archive(void* manager,const wchar_t* name){
         }
         return gameOpen(manager,name);
     }
-    if(!builder::ready())return gameOpen(manager,name);
+    const auto path=composition::resolve(unsigned(i));
+    if(!path)return gameOpen(manager,name);
     ++hits;
-    const unsigned token=gameOpen(manager,cache[i]);
+    const unsigned token=gameOpen(manager,path);
     if(token)seen.fetch_or(1u<<i);
     else failed.store(true);
     return token;
 }
-HANDLE redirected(int idx,DWORD access,DWORD share,LPSECURITY_ATTRIBUTES sec,DWORD disp,DWORD flags,HANDLE tpl){
-    const auto h=wide(cache[idx],access,share,sec,disp,flags,tpl);
+HANDLE redirected(int idx,const wchar_t* path,DWORD access,DWORD share,LPSECURITY_ATTRIBUTES sec,DWORD disp,DWORD flags,HANDLE tpl){
+    const auto h=wide(path,access,share,sec,disp,flags,tpl);
     if(h==INVALID_HANDLE_VALUE)failed.store(true);
     else seen.fetch_or(1u<<idx);
     return h;
 }
 HANDLE WINAPI openW(LPCWSTR path,DWORD a,DWORD s,LPSECURITY_ATTRIBUTES sec,DWORD d,DWORD f,HANDLE tpl){
-    if(readAccess(a,d,f)){
+    if(!composition::probing&&readAccess(a,d,f)){
         const int i=lookup(path);
-        if(i>=0 && builder::ready())return redirected(i,a,s,sec,d,f,tpl);
+        if(i>=0)if(const auto target=composition::resolve(unsigned(i)))return redirected(i,target,a,s,sec,d,f,tpl);
     }
     return wide(path,a,s,sec,d,f,tpl);
 }
 HANDLE WINAPI openA(LPCSTR path,DWORD a,DWORD s,LPSECURITY_ATTRIBUTES sec,DWORD d,DWORD f,HANDLE tpl){
-    if(path && readAccess(a,d,f)){
+    if(!composition::probing&&path && readAccess(a,d,f)){
         wchar_t buf[1024];
         if(MultiByteToWideChar(CP_ACP,0,path,-1,buf,1024)){
             const int i=lookup(buf);
-            if(i>=0 && builder::ready())return redirected(i,a,s,sec,d,f,tpl);
+            if(i>=0)if(const auto target=composition::resolve(unsigned(i)))return redirected(i,target,a,s,sec,d,f,tpl);
         }
     }
     return narrow(path,a,s,sec,d,f,tpl);

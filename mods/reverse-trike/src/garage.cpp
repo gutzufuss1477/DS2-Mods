@@ -593,7 +593,7 @@ DWORD WINAPI run(void*){
     const auto n=GetModuleFileNameW(nullptr,path,MAX_PATH);
     if(!n || n>=MAX_PATH || !portable::localPaths(path))return 0;
     beginLog();
-    report("ExtendedGarage_1.0.0",10);
+    report("ExtendedGarage_1.0.1",10);
     menuText::init();
     report(menuText::german?"menu_de":"menu_en",1);
     if(portable::oldModule(path)){report("old_test_module_detected",0);return 0;}
@@ -601,6 +601,8 @@ DWORD WINAPI run(void*){
         report("unsupported_DS2",0);return 0;
     }
     if(!view::paths(path,false)){report("paths_unavailable",0);return 0;}
+    view::composition::aliases(path);
+    view::composition::liveSlot=reinterpret_cast<view::Wide*>(image+0x2c16f40);
     resolveRide=reinterpret_cast<ResolveRide>(image+0x1783c0);
     const bool ok=records::load(registryName);
     records::usable.store(ok);

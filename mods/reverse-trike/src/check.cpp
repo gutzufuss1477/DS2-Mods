@@ -15,11 +15,13 @@ bool referenceBytes(const wchar_t* path,unsigned long long at,Byte* dest){
     fclose(fp);return valid;
 }
 bool readPayload(IDStorageFactory* factory,IDStorageFile* file,unsigned i){
-    const auto pos=positions[i];
-    if(!referenceBytes(view::cache[i],pos,want))return false;
+    const auto profile=view::composition::selected;
+    const auto pos=i==1&&profile?profile->links.bytes-4096ull:positions[i];
+    if(!referenceBytes(view::composition::resolve(i),pos,want))return false;
     if(!i){
         if(!referenceBytes(view::originals[i],pos,stockBlock)||!memcmp(stockBlock,want,sizeof(block)))return false;
-    }else if(pos+sizeof(block)<=view::sizes[0][i]||pos+sizeof(block)>view::sizes[1][i])return false;
+    }else if(pos+sizeof(block)<=view::sizes[0][i]||
+             pos+sizeof(block)>(i==1&&profile?profile->resultLinks.bytes:view::sizes[1][i]))return false;
     IDStorageQueue* q=nullptr;
     IDStorageStatusArray* status=nullptr;
     DSTORAGE_QUEUE_DESC cfg{};
@@ -61,7 +63,7 @@ __declspec(noinline) unsigned __fastcall dsFile(void* object,const wchar_t* path
     HRESULT hr=factory->OpenFile(path,IID_PPV_ARGS(&resource));
     if(FAILED(hr) || !resource){fprintf(stderr,"Storage open error %lx\n",static_cast<unsigned long>(hr));return 0;}
     hr=resource->GetFileInformation(&returned);
-    for(unsigned i=0;i<4;++i)if(!_wcsicmp(path,view::cache[i]) && !readPayload(factory,resource,i))hr=E_FAIL;
+    for(unsigned i=0;i<4;++i)if(!_wcsicmp(path,view::composition::resolve(i)) && !readPayload(factory,resource,i))hr=E_FAIL;
     resource->Release();
     return SUCCEEDED(hr)?719u:0u;
 }
@@ -213,9 +215,10 @@ bool testGarage(){
 #include "test_front.inl"
 #include "test_seat8.inl"
 #include "test_hands9.inl"
+#include "test_compose.inl"
 int wmain(int argc,wchar_t** argv){
     setvbuf(stdout,nullptr,_IONBF,0);
-    CHECK(argc==5);
+    CHECK(argc==5||argc==9);
     CHECK(portable::locations(argv[1],argv[3]));
     CHECK(view::builder::verifyGame());
     portable::module=LoadLibraryExW(argv[2],nullptr,LOAD_LIBRARY_AS_IMAGE_RESOURCE|LOAD_LIBRARY_AS_DATAFILE);
@@ -276,6 +279,12 @@ int wmain(int argc,wchar_t** argv){
     }
     UnmapViewOfFile(base);CloseHandle(map);CloseHandle(f);
     CHECK(view::paths(argv[1],true));
+    // Animation fixtures simulate fully loaded archives. Start the I/O test fresh.
+    view::seen=0;view::failed=false;enabled=false;
+    if(argc==9){
+        CHECK(companionTest::start(argv[5],argv[6],_wtoi(argv[7]),unsigned(_wtoi(argv[8])))==0);
+        if(view::failed)return 0;
+    }
     std::wstring exe=argv[1],dir=exe.substr(0,exe.rfind(L'\\')+1);
     puts("DirectStorage 1.2");
     CHECK(SetDefaultDllDirectories(LOAD_LIBRARY_SEARCH_APPLICATION_DIR|LOAD_LIBRARY_SEARCH_SYSTEM32));
@@ -307,7 +316,7 @@ int wmain(int argc,wchar_t** argv){
         CHECK(view::lookup(other.c_str())==-1);
         CHECK(view::lookup(view::cache[i])==-1 && view::lookup(view::originals[i])==int(i));
         CHECK(view::lookup((std::wstring(view::originals[i])+L".bkst14.previous").c_str())==-1);
-        CHECK(reference(view::cache[i]));
+        CHECK(reference(view::composition::resolve(i)));
         const auto native=view::openW(view::originals[i],GENERIC_READ,FILE_SHARE_READ,nullptr,OPEN_EXISTING,FILE_ATTRIBUTE_NORMAL,nullptr);
         CHECK(native!=INVALID_HANDLE_VALUE && GetFileInformationByHandle(native,&returned) && sameFile(returned,fileInfo));
         CloseHandle(native);
@@ -316,7 +325,7 @@ int wmain(int argc,wchar_t** argv){
         CHECK(request(factory,view::originals[i])==719u && sameFile(returned,fileInfo));
         CHECK(reference(view::originals[i]) && !sameFile(returned,fileInfo));
         std::wstring variant=std::wstring(L"\\\\?\\")+view::originals[i];
-        CHECK(reference(view::cache[i]) && request(factory,variant.c_str())==719u && sameFile(returned,fileInfo));
+        CHECK(reference(view::composition::resolve(i)) && request(factory,variant.c_str())==719u && sameFile(returned,fileInfo));
         if(GetFileAttributesW(other.c_str())!=INVALID_FILE_ATTRIBUTES){
             CHECK(reference(other.c_str()) && request(factory,other.c_str())==719u && sameFile(returned,fileInfo));
         }

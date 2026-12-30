@@ -4,21 +4,21 @@
   "nexusGame": "deathstranding2onthebeach",
   "nexusModId": 136,
   "nexusUrl": "https://www.nexusmods.com/deathstranding2onthebeach/mods/136",
-  "pageVersion": "1.0.0",
+  "pageVersion": "1.0.1",
   "sourceStatus": "runtime-source-snapshot",
-  "sourceVersion": "1.0.0",
-  "sourceTag": "extended-garage-v1.0.0",
-  "githubRelease": "https://github.com/gutzufuss1477/DS2-Mods/releases/tag/extended-garage-v1.0.0",
-  "asiSha256": "8e22f27666c9b5980a05d0727fac88537deb44eb99c75107962aa53205ca5fde",
+  "sourceVersion": "1.0.1",
+  "sourceTag": "extended-garage-v1.0.1",
+  "githubRelease": "https://github.com/gutzufuss1477/DS2-Mods/releases/tag/extended-garage-v1.0.1",
+  "asiSha256": "bbfb362a557e3bc4b7607894352bc68d0033773e544170d045b9e813f1d2dfc8",
   "currentFiles": [
     {
-      "fileId": 676,
-      "name": "Extended Garage 1.0.0",
-      "version": "1.0.0",
+      "fileId": 682,
+      "name": "Extended Garage 1.0.1",
+      "version": "1.0.1",
       "category": "MAIN",
-      "sha256": "4d479cdfca845f6900317f63963786abc8706979a7e2de2b80a096ed9bf7db4a",
-      "bytes": 52670632,
-      "downloadUrl": "https://www.nexusmods.com/deathstranding2onthebeach/mods/136?tab=files&file_id=676"
+      "sha256": "c8ff8e0f1c84a5542464cd5ca5140c63cf199a71bc2ee6d4787e43f26b448fe3",
+      "bytes": 54049933,
+      "downloadUrl": "https://www.nexusmods.com/deathstranding2onthebeach/mods/136?tab=files&file_id=682"
     }
   ]
 }
