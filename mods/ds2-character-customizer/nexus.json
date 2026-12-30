@@ -1,0 +1,24 @@
+{
+  "name": "DS2 Character Customizer - Masked Porter - Bandit and Fragile",
+  "game": "DEATH STRANDING 2: ON THE BEACH",
+  "nexusGame": "deathstranding2onthebeach",
+  "nexusModId": 138,
+  "nexusUrl": "https://www.nexusmods.com/deathstranding2onthebeach/mods/138",
+  "pageVersion": "1.0.0",
+  "sourceStatus": "source-published",
+  "sourceNote": "Manual installation with a separate x64 ASI loader. Nexus availability depends on author publication. The selector supplied in the ZIP is a local build input.",
+  "preparedFiles": [
+    {
+      "fileId": 681,
+      "name": "DS2 Character Customizer 1.0.0",
+      "version": "1.0.0",
+      "category": "MAIN",
+      "sha256": "aab4f6338eb0f1e35a52886ec265bd7c13753b051e77847c36bdd33a0fbcb633",
+      "bytes": 240347,
+      "downloadUrl": "https://www.nexusmods.com/deathstranding2onthebeach/mods/138?tab=files&file_id=681"
+    }
+  ],
+  "sourceVersion": "1.0.0",
+  "asiSha256": "43611c01265d592c989662e923972df29b6287370d1ed799086b5e89448727e6",
+  "sourceTag": "ds2-character-customizer-v1.0.0"
+}

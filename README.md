@@ -35,6 +35,12 @@ Current Nexus-published mods by gutzufuss1477. Names and file versions follow Ne
 | [Open Roads - Level 2 Roads Without Roofs](mods/open-roads/) | [1.0.0](https://www.nexusmods.com/deathstranding2onthebeach/mods/135) · [GitHub release](https://github.com/gutzufuss1477/DS2-Mods/releases/tag/open-roads-v1.0.0) |
 | [Extended Garage - DS1 Reverse Trike - Transporter - Roadster](mods/reverse-trike/) | [1.0.0](https://www.nexusmods.com/deathstranding2onthebeach/mods/136) · [GitHub release](https://github.com/gutzufuss1477/DS2-Mods/releases/tag/extended-garage-v1.0.0) |
 
+## Prepared releases
+
+| Mod | Source and planned download |
+| --- | --- |
+| [DS2 Character Customizer - Masked Porter - Bandit and Fragile](mods/ds2-character-customizer/) | [1.0.0 source](https://github.com/gutzufuss1477/DS2-Mods/tree/ds2-character-customizer-v1.0.0/mods/ds2-character-customizer) · [Nexus Mods #138](https://www.nexusmods.com/deathstranding2onthebeach/mods/138) available after publication |
+
 ## Downloads and source
 
 This repository contains source and declarative modifications. Use the linked Nexus pages for downloads. Extended Garage, Open Roads and All Containers Small also have versioned GitHub releases.

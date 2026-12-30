@@ -1,0 +1,119 @@
+#include "overlay.h"
+#include <algorithm>
+#include <cstring>
+#include <cwchar>
+
+namespace porter {
+namespace {
+struct SourceChunk {unsigned file; unsigned long long offset; DWORD packed,dst,size;};
+struct Piece {int src; DWORD size;};
+#include "layers.h"
+// Decode one bounded LZ4 block. The generated plan selects exactly the
+// required local chunks, and the final private file must match its digest.
+bool decode(const std::vector<BYTE>& input,BYTE* output,size_t size) {
+    size_t src=0,dst=0;
+    auto length=[&](size_t n) {
+        if (n==15) {
+            for (;;) {
+                if (src==input.size()) return size+1;
+                BYTE b=input[src++];n+=b;
+                if (b!=255) break;
+            }
+        }
+        return n;
+    };
+    while (src<input.size()) {
+        BYTE token=input[src++];
+        size_t n=length(token>>4);
+        if (n>size-dst || n>input.size()-src) return false;
+        std::memcpy(output+dst,input.data()+src,n);
+        dst+=n;src+=n;
+        if (src==input.size()) return dst==size;
+        if (input.size()-src<2) return false;
+        auto distance=size_t(input[src])+(size_t(input[src+1])<<8);src+=2;
+        if (!distance || distance>dst) return false;
+        n=length(token&15)+4;
+        if (n>size-dst) return false;
+        while (n--) {output[dst]=output[dst-distance];++dst;}
+    }
+    return false;
+}
+bool assemble(const wchar_t* parent,std::vector<BYTE>& output) {
+    constexpr DWORD block=262144;
+    std::vector<BYTE> pool(std::size(chunks)*block);
+    for (const auto& c:chunks) {
+        wchar_t filename[1200]{};
+        if (swprintf_s(filename,L"%s\\package.42.%02u.core.stream",parent,c.file)<0) return false;
+        File f(CreateFileW(filename,GENERIC_READ,FILE_SHARE_READ|FILE_SHARE_DELETE,nullptr,OPEN_EXISTING,0,nullptr));
+        LARGE_INTEGER at{};at.QuadPart=c.offset;
+        std::vector<BYTE> packed(c.packed);
+        DWORD bytes{};
+        if (f.h==INVALID_HANDLE_VALUE || !SetFilePointerEx(f.h,at,nullptr,FILE_BEGIN) ||
+            !ReadFile(f.h,packed.data(),c.packed,&bytes,nullptr) || bytes!=c.packed ||
+            c.dst+c.size>pool.size() || !decode(packed,pool.data()+c.dst,c.size)) return false;
+    }
+    std::vector<BYTE> stream;stream.reserve(unpackedSize);
+    for (const auto& piece:pieces) {
+        if (piece.size>unpackedSize-stream.size()) return false;
+        if (piece.src==-1) stream.insert(stream.end(),piece.size,0);
+        else {
+            const bool stitch=piece.src<0;
+            const size_t offset=stitch?-piece.src-2:piece.src;
+            const auto* input=stitch?seams:pool.data();
+            if (offset+piece.size>(stitch?sizeof seams:pool.size())) return false;
+            stream.insert(stream.end(),input+offset,input+offset+piece.size);
+        }
+    }
+    if (stream.size()!=unpackedSize) return false;
+    constexpr DWORD count=(unpackedSize+block-1)/block;
+    constexpr DWORD header=32+32*count;
+    output.assign(header,0);
+    output.reserve(layerSize);
+    auto put=[&](size_t pos,DWORD n){std::memcpy(output.data()+pos,&n,sizeof n);};
+    put(0,0x52415344);put(4,0x10003);put(8,count);put(12,header);put(16,unpackedSize);
+    std::memcpy(output.data()+24,"PADDING*",8);
+    for (DWORD i=0;i<count;++i) {
+        const DWORD pos=i*block,len=(std::min)(block,unpackedSize-pos),entry=32+i*32;
+        if (len<15) return false;
+        put(entry,pos);put(entry+8,static_cast<DWORD>(output.size()));put(entry+16,len);
+        put(entry+20,len+2+(len-15)/255);output[entry+24]=3;
+        std::memset(output.data()+entry+25,0x55,7);
+        output.push_back(0xf0);output.insert(output.end(),(len-15)/255,255);
+        output.push_back(static_cast<BYTE>((len-15)%255));
+        output.insert(output.end(),stream.data()+pos,stream.data()+pos+len);
+    }
+    return output.size()==layerSize && digest(output.data(),layerSize,layerHash);
+}
+}
+bool readBlock(const wchar_t* filename,unsigned long long start,DWORD size,BYTE* dst,DWORD n) {
+    File f(CreateFileW(filename,GENERIC_READ,FILE_SHARE_READ|FILE_SHARE_DELETE,nullptr,OPEN_EXISTING,0,nullptr));
+    LARGE_INTEGER at{};at.QuadPart=start;
+    DWORD got{};
+    std::vector<BYTE> data(size);
+    return f.h!=INVALID_HANDLE_VALUE && SetFilePointerEx(f.h,at,nullptr,FILE_BEGIN) &&
+        ReadFile(f.h,data.data(),size,&got,nullptr) && got==size && decode(data,dst,n);
+}
+bool fillStitches(BYTE* dst,DWORD size) {
+    if (size>sizeof seams) return false;
+    std::memcpy(dst,seams,size);return true;
+}
+bool prepareLayers(const wchar_t* parent,const wchar_t* dir) try {
+    DWORD attr=GetFileAttributesW(dir);
+    if ((attr&(FILE_ATTRIBUTE_DIRECTORY|FILE_ATTRIBUTE_REPARSE_POINT))!=FILE_ATTRIBUTE_DIRECTORY) return false;
+    wchar_t filename[1200]{},temp[1200]{};
+    if (swprintf_s(filename,L"%s\\%hs.stream",dir,layerHash)<0 ||
+        swprintf_s(temp,L"%s\\layers-%lu-%llu.partial",dir,GetCurrentProcessId(),GetTickCount64())<0) return false;
+    if (GetFileAttributesW(filename)!=INVALID_FILE_ATTRIBUTES) return verifyFile(filename,layerHash,layerSize);
+    std::vector<BYTE> output;
+    if (!assemble(parent,output)) return false;
+    bool done=false;
+    {
+        File f(CreateFileW(temp,GENERIC_WRITE,0,nullptr,CREATE_NEW,FILE_ATTRIBUTE_NORMAL,nullptr));
+        if (f.h==INVALID_HANDLE_VALUE) return false;
+        DWORD written{};
+        done=WriteFile(f.h,output.data(),layerSize,&written,nullptr) && written==layerSize && FlushFileBuffers(f.h);
+    }
+    if (!done || !MoveFileW(temp,filename)) DeleteFileW(temp);
+    return done && verifyFile(filename,layerHash,layerSize);
+} catch (...) {return false;}
+}
