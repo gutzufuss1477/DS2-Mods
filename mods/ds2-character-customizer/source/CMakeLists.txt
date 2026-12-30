@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(MaskedPorter VERSION 1.0.0 LANGUAGES CXX ASM_MASM)
+project(MaskedPorter VERSION 1.1.0 LANGUAGES CXX ASM_MASM)
 if(NOT MSVC OR NOT CMAKE_SIZEOF_VOID_P EQUAL 8)
     message(FATAL_ERROR "Use MSVC x64")
 endif()

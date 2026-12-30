@@ -1,5 +1,6 @@
 #define PORTER_TEST
 #include "../src/plugin.cpp"
+#include "../src/swimfit.h"
 #include <filesystem>
 #include <fstream>
 #include <cstdlib>
@@ -10,7 +11,38 @@ namespace {
 using namespace porter;
 constexpr DWORD readOnly=GENERIC_READ;
 constexpr DWORD sharing=FILE_SHARE_READ|FILE_SHARE_DELETE;
+void checkSwimLayout() {
+    // Unlike the compute-skinned source mesh, the VS pass reads all
+    // texture coordinates of a vertex from one slot with stride 8 or 12.
+    for (const bool skin:{false,true}) {
+        swim::Panel panel;
+        panel.thirdUV=skin;
+        for (unsigned i=0;i<5;++i) {
+            swim::Vertex v{};
+            v.uv[0]=swim::Word(11+i);v.uv[1]=swim::Word(21+i);
+            v.uv1[0]=swim::Word(31+i);v.uv1[1]=swim::Word(41+i);
+            panel.vertices.push_back(v);
+        }
+        panel.indices={0,1,2};
+        swim::Bytes b(7,0xff);
+        panel.emit(b);
+        // 140 bytes of positions, 4 padding, 40 normals, 8 padding.
+        const size_t start=7+192;
+        const size_t stride=skin?12:8;
+        const size_t index=start+(skin?64:48);
+        TEST(b.size()==index+6);
+        for (size_t i=0;i<panel.vertices.size();++i) {
+            const auto row=b.data()+start+i*stride;
+            TEST(std::memcmp(row,panel.vertices[i].uv,4)==0);
+            TEST(std::memcmp(row+4,panel.vertices[i].uv1,4)==0);
+            if (skin) TEST(std::memcmp(row+8,row+4,4)==0);
+        }
+        TEST(std::memcmp(b.data()+index,panel.indices.data(),6)==0);
+    }
+    puts("PASS  Swim VS layout, interleaved fabric and skin texture coordinates");
+}
 void loader(const wchar_t* mod,fs::path config) {
+    checkSwimLayout();
     TEST(settings((config/"MaskedPorter.ini").c_str())==Mode::hood);
     TEST(verifyFile((config/"package.00.00.core").c_str(),selectorHash,selectorSize));
     TEST(!verifyFile(mod,selectorHash,selectorSize));
@@ -80,11 +112,47 @@ void graph(const fs::path& dir,bool trike) {
     MEMORY_BASIC_INFORMATION info{};
     TEST(VirtualQuery(a,&info,sizeof(info)) && info.Protect==PAGE_READONLY);
     TEST(!choose(Mode::off,m.data,m.size));
-    for (Mode testMode:{Mode::hood,Mode::vest,Mode::bandit,Mode::editor}) {
+    // Rehearse the upgrade in isolation. Only use local copies of the
+    // exact graph and table from the specified previous releases.
+    struct Cache {const wchar_t* variable;const char* version;const char* graph;const char* table;};
+    const Cache prior[]={
+        {L"PORTER_TEST_CACHE_100","1.0",
+         trike?"35dfbbd12f4e2b3cd646d822f6fcb6cb667a0f61a0c8908906fd5d62b7efcb25":"bc01cff25ef0fab689479cfee213eb96d647fa097731a32af458cddc75093e73",
+         trike?"20846c9a7a980392c9550e5f0db445fef27958ce5b970ce034da0dc595906683":"26c071f659bd67a1af40db9e791822953f26ccfc1ea803366bb4f9e9acc5277d"},
+        {L"PORTER_TEST_CACHE_110_RC2","1.1.0-rc2",
+         trike?"fe544316a23da9b7282eeece8f811ace4f7115cb255fa08fc8772a0c75a99e58":"86461b38a425a144ae9dd043558dadc96ddac98d6f7a5a1e8b0c95b7c1bb3641",
+         trike?"cc5333d1b8dc727778042c9ef20d5aa54c4eefc1ea296d345e1a9378e56d60bd":"5a827797e151eb9defc4ecd5993c9753f547306c1d43deebbaa3eda9413c2bab"},
+        {L"PORTER_TEST_CACHE_110_RC1","1.1.0-rc1",
+         trike?"b5a642ea392639d606b54070c7daafb7af10a861b3b27ad6a34a7bba75be0e88":"af42ac55835bcf7efe11e88bd7866f2dd629a6bcc55aaef9edc56949e3ef0b28",
+         trike?"f2b9b1efe4401c2313b25a822724423919d4dfff5c16752eede133c6364a48a7":"94f093e89586f4233f97e68022016a5a3082794abfad168eb2cce93e0f46c811"}
+    };
+    const auto previousCaches=[&](bool staging) {
+        for (const auto& prev:prior) {
+            wchar_t oldDir[1024]{};
+            const DWORD oldLen=GetEnvironmentVariableW(prev.variable,oldDir,1024);
+            TEST(oldLen<1024);
+            if (!oldLen) continue;
+            const auto oldCore=tmp/"cache"/(std::string(prev.graph)+".core");
+            const auto oldStream=tmp/"package"/(std::string(prev.table)+".stream");
+            if (staging) {
+                fs::create_directory(tmp/"cache");
+                TEST(fs::copy_file(fs::path(oldDir)/(trike?"Trike10-Editor.core":"Steam-Editor.core"),oldCore));
+                TEST(fs::copy_file(fs::path(oldDir)/oldStream.filename(),oldStream));
+            }
+            TEST(verifyFile(oldCore.c_str(),prev.graph) && verifyFile(oldStream.c_str(),prev.table));
+            if (!staging) {
+                TEST(fs::remove(oldCore) && fs::remove(oldStream));
+                std::printf("PASS  %s content cache retained byte for byte after upgrade\n",prev.version);
+            }
+        }
+    };
+    previousCaches(true);
+    for (Mode testMode:{Mode::hood,Mode::vest,Mode::bandit,Mode::room,Mode::swim,Mode::editor}) {
         mode=testMode;
         const auto chosen=choose(mode,m.data,m.size);
         TEST(chosen && !strcmp(chosen->profile,trike?"Trike10":"Steam"));
-        TEST(!strcmp(chosen->outfit,testMode==Mode::editor?"Editor":testMode==Mode::bandit?"Bandit":testMode==Mode::vest?"Vest":"Hood"));
+        TEST(!strcmp(chosen->outfit,testMode==Mode::swim?"Swim":testMode==Mode::room?"Room":testMode==Mode::editor?"Editor":
+                     testMode==Mode::bandit?"Bandit":testMode==Mode::vest?"Vest":"Hood"));
         TEST(!choose(mode,m.data,m.size-1));
         std::vector<BYTE> out;
         TEST(transform(chosen->graph,m.data,m.size,out));
@@ -134,6 +202,7 @@ void graph(const fs::path& dir,bool trike) {
             chosen->profile,chosen->outfit);
     }
     TEST(VirtualFree(image,0,MEM_RELEASE));
+    previousCaches(false);
     TEST(fs::remove(tmp/"test.log"));
     TEST(fs::remove(tmp/"cache"));TEST(fs::remove(tmp/"package"));TEST(fs::remove(tmp));
 }

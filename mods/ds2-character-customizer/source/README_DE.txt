@@ -1,4 +1,4 @@
-DS2 CHARACTER CUSTOMIZER   ·   1.0.0
+DS2 CHARACTER CUSTOMIZER   ·   1.1.0
 DEATH STRANDING 2 ON THE BEACH   |   Steam PC 1.10.89.0   |   Windows x64
 von gutzufuss1477
 
@@ -12,6 +12,19 @@ Nach der Installation und nach einem Versionswechsel startest du mit Sam.
 Deine gespeicherten NPC-Looks bleiben erhalten. Bei weiteren Starts derselben
 Version lädt die Mod die zuletzt gespeicherte Figur. Mit deutscher Textsprache
 ist der Editor deutsch. Bei allen anderen Einstellungen erscheint er englisch.
+
+UPDATE VON 1.0
+Sichere MaskedPorter.characters.ini und deine individuellen Einstellungen.
+Ersetze alle drei Mod-Dateien, auch package.00.00.core im Ordner
+masked_porter. Behalte deine Profildatei. Bei einer Rückkehr zu 1.0
+stellst du die Sicherung wieder her.
+
+NEU IN 1.1   ·   IMMERSION UND AUSRÜSTUNG
+Porter und Bandit können ihre Kapuze bei Regen automatisch aufsetzen und
+das angelegte Exoskelett zeigen. Beim Porter sind die Oberschenkelriemen
+separat schaltbar. Fragile hat zwei Frisuren. Deine Figur bleibt jetzt
+auch im Privatraum im Grundanzug sichtbar. Die Optionen für Privatraum
+und Dusche stehen weiter unten.
 
 INSTALLATION
 1. Schließe DS2. Behalte deinen funktionierenden x64-ASI-Loader. Falls du
@@ -45,8 +58,28 @@ Bandit    Wähle Kragen, Kapuze, Taschen und einzelne Panzerteile. Unter
           darunter ist unvollständig. „Experimentell“ erlaubt weitere Teile.
 Fragile   Wähle Oberteil, Hände oder Handschuhe, Armband, Kordel und
           Handkragen. Ohne Handkragen wird das geschlossene Oberteil aktiv.
+          Unter Frisur stehen Kurzhaar und nasses Kurzhaar zur Wahl.
+          Editor, Feld und Privatraum verwenden dieselbe Kurzhaarfrisur.
+          Im Editor und im Feld kommt trockenes Haar am Nacken dazu.
+          Die Dusche verwendet eine eigene Frisur.
 Gesichter Porter und Bandit haben jeweils sechs Gesichts- und Augenpaare.
           Die Maske bleibt auf. Unterschiede erkennst du vor allem an den Augen.
+
+Kapuze    Beim Porter gibt es unter „Kopfbedeckung“ eine hochgezogene und
+          eine abgelegte Kapuze. „Kapuze · Auto“ reagiert im Feld auf das
+          Regensignal des Spiels. Der Bandit wechselt bei „Automatisch“ zwischen Kapuze
+          und Kragen. Ein Helm beendet die Automatik. Die Vorschau zeigt
+          die automatische Kapuze oben. Im Feld bewegt DS2 den Stoff der
+          gewählten Figur mit der originalen Animation und den Spielgeräuschen.
+          Experimentell. Der Stoff kann beim Falten kurz durch den Kragen
+          ragen oder am Übergang zur Ruheposition springen.
+Riemen    Unter „Ausrüstung“ kannst du die Oberschenkelriemen des Porters
+          unabhängig von Fracht und Haltern anzeigen. Bei experimentellen
+          Kombinationen findest du sie im letzten Reiter.
+Skelett   „Wie im Spiel“ erlaubt das tatsächlich angelegte Exoskelett im
+          Feld. Porter und Bandit verwenden Sams Ausrüstung. Je nach Rüstung
+          kann es Überschneidungen geben. Der Effekt bleibt immer aktiv,
+          solange du das Exoskelett trägst.
 
 „Sichtbar“ und „Ausgeblendet“ steuern Outfitteile. Bei „Wie im Spiel“ zeigt
 DS2 einen Gegenstand, wenn er ausgerüstet und regulär sichtbar ist. Gewicht,
@@ -79,9 +112,24 @@ Sobald du selbst drehst oder zoomst, behältst du bis zum Zurücksetzen die
 Kontrolle. Alt+Tab pausiert den Editor. Ein Wechsel in ein anderes Spielmenü
 verwirft den Entwurf.
 
+Im Privatraum trägt die gespeicherte Figur den Grundanzug. Porter und
+Bandit behalten das gewählte Gesicht. Beim Essen und Trinken bleiben die
+Masken auf. Bei Fragile wird das Bild nach der Handaufnahme schwarz.
+Ohne Handaufnahme beginnt die Blende direkt nach den Armaturen.
+Sobald das Bild schwarz ist, versucht die Mod, diese Aufnahme mit
+der Spielfunktion zu überspringen. Falls das nicht möglich ist, läuft
+die Szene im Hintergrund weiter. Mit FragileQuickShower=0 in
+MaskedPorter.ini behältst du die volle Dauer samt Ton. Die Blende benötigt
+Fenstermodus oder ein randloses Fenster. Bei Porter und Bandit zeigt
+die Dusche weiter Sam. FragileSwim=0 in MaskedPorter.ini stellt nach
+einem Neustart die Originaldusche wieder her. Beim Verlassen kommt
+der gewohnte Look zurück. Sam behält sein normales Verhalten. Die Funktion
+für den Privatraum ist experimentell. Mit PrivateRoomSkin=0 in MaskedPorter.ini und einem Neustart
+verwendet DS2 im Privatraum wieder das Originalmodell.
+
 Figurenwechsel, Bandit und Fragile sind experimentell. Teile können sich
-überschneiden. Stimme und Animationen bleiben die von Sam. Im Privatraum,
-in Zwischensequenzen oder bei Spezialanzügen kann Sam zu sehen sein. Bei
+überschneiden. Stimme und Animationen bleiben die von Sam. In separaten
+Szenen oder bei Spezialanzügen kann Sam zu sehen sein. Bei
 verzögertem Wechsel hilft ein erneutes Laden des Anzugs, etwa beim Verlassen
 des Privatraums. Bleibt nach dem Speichern „Aussehen anpassen“ offen, drücke
 Esc. Spielupdates und Modkonflikte können den Editor blockieren oder Abstürze

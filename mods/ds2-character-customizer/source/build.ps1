@@ -7,7 +7,7 @@ $ErrorActionPreference='Stop'
 if ((Get-FileHash -LiteralPath (Join-Path $Game 'DS2.exe')).Hash -ne 'BF3D1C665545930BC850D8F5DF486F7395885BB729D4FD408FDB03390DE0765B') {throw 'Requires Steam PC 1.10.89.0'}
 $selector = Join-Path $PSScriptRoot 'config\package.00.00.core'
 if (!(Test-Path -LiteralPath $selector -PathType Leaf) -or
-    (Get-FileHash -LiteralPath $selector).Hash -ne 'E103622145E14335EF8951E8501977D0F31D85AB8C3BB6ACFEA2B940E3746A93') {
+    (Get-FileHash -LiteralPath $selector).Hash -ne '9223C826DE60283C918929810A3696D1C0954881B9EC44484BF9DEC38955DA6A') {
     throw 'Missing or incorrect selector. See the source build instructions in ../README.md.'
 }
 $build = $BuildDir

@@ -81,7 +81,7 @@ void enumCheck(const wchar_t* exe, const IMAGE_NT_HEADERS64* nt) {
 
 
 void exercise(BYTE* entity,BYTE* baggage,BYTE* model,BYTE* focus,BYTE* item,BYTE* secondary,BYTE* mainBind,BYTE* parallelBind);
-void exerciseSwitch(BYTE*,BYTE*,BYTE*,BYTE*);
+void exerciseSwitch(BYTE*,BYTE*,BYTE*,BYTE*,RoomSkin::ContinueSkip);
 void exerciseViewport(BYTE*,BYTE*,BYTE*,BYTE*);
 void exerciseEntry(BYTE*,BYTE*,BYTE*);
 void exerciseView(BYTE*,BYTE*,ViewTick,ViewTick);
@@ -90,6 +90,7 @@ BOOL WINAPI firstFlushFails(HANDLE,LPCVOID,SIZE_T) { return ++flushes>1; }
 
 void exercisePack(BYTE*,BYTE*,BYTE*);
 void exerciseSamFeet();
+void exerciseWardrobe11();
 void offline(const wchar_t* exe) {
 
     REQUIRE(install(nullptr)==Status::unsupported);
@@ -198,6 +199,28 @@ void offline(const wchar_t* exe) {
     REQUIRE(target(eventCall)==image+entitySetter && target(packParentCall)==image+entitySetter);
     REQUIRE(target(exoCall)==image+slotSetter && target(spareCall)==image+slotSetter);
     for (auto a:{rightArmCall,leftArmCall,rightWaistCall,leftWaistCall}) REQUIRE(target(a)==image+slotSetter);
+    // The original hood update runs on the same model immediately before our step.
+    constexpr BYTE hoodCall[]{0xe8,0xe0,0x16,0x00,0x00,0x48,0x8b,0xcb};
+    REQUIRE(!std::memcmp(image+modelCall-sizeof hoodCall,hoodCall,sizeof hoodCall));
+    REQUIRE(target(modelCall-8)==image+0xec53e0);
+    const auto hoodCode=image+0xec53e0;
+    const auto countHoodOffset=[&](DWORD offset) {
+        unsigned count=0;
+        for (int p=0;p<=0x1300-4;++p)
+            if (!std::memcmp(hoodCode+p,&offset,sizeof offset)) ++count;
+        return count;
+    };
+    REQUIRE(countHoodOffset(0x2e98)==4 && countHoodOffset(0x2d02)==7 &&
+            countHoodOffset(0x2d08)==4 && countHoodOffset(0x2d0c)==7);
+    REQUIRE(countHoodOffset(0x2d10)==2 && countHoodOffset(0x2d30)==2);
+    const DWORD rainKey=0x3d517664;
+    for (auto rva:{0xea887e,0xea8964,0xea899d})
+        REQUIRE(!std::memcmp(image+rva,&rainKey,sizeof rainKey));
+    REQUIRE(target(0xea8885)==image+0xec51e0);
+    for (auto sound:{0xec61c5u,0xec633fu,0xec642bu,0xec659cu}) REQUIRE(target(sound)==image+0xac72d0);
+    for (auto clip:{0xec6287u,0xec654bu}) REQUIRE(target(clip)==image+0x33b530);
+    puts("PASS  native hood clip, warning, open and close call sites");
+    puts("PASS  original hood step, Rain request insert, lookup and removal on Steam 1.10.89.0");
     REQUIRE(target(modelCall)==image+modelStep && target(itemCall)==image+terminalFocus &&
             target(focusCall)==image+terminalFocus);
     REQUIRE(target(secondaryLookup)==image+terminalFocus);
@@ -266,6 +289,21 @@ void offline(const wchar_t* exe) {
     state.view.enabled=true;flushes=0;
     REQUIRE(install(image,firstFlushFails)==Status::failed && flushes==14);intact();
     REQUIRE(identical());
+    REQUIRE(target(actorBindCall)==image+actorBindTarget);
+    state.room.swim=true;flushes=0;
+    REQUIRE(install(image,firstFlushFails)==Status::failed && flushes==15);intact();REQUIRE(identical());
+    REQUIRE(target(showerSkipCall)==image+continueSkipTarget);
+    for (auto bad:{showerSkipCall,continueSkipTarget,DWORD(0x820810),DWORD(0x820830)}) {
+        state.room.quickShower=true;
+        REQUIRE(VirtualProtect(image+bad,1,PAGE_READWRITE,&old));
+        image[bad]^=1;flushes=0;
+        REQUIRE(install(image,firstFlushFails)==Status::failed && flushes==15 && !state.room.quickShower);
+        image[bad]^=1;REQUIRE(VirtualProtect(image+bad,1,PAGE_READONLY,&old));
+        intact();REQUIRE(identical());
+    }
+    state.room.quickShower=true;flushes=0;
+    REQUIRE(install(image,firstFlushFails)==Status::failed && flushes==16 && state.room.quickShower);
+    intact();REQUIRE(identical());
     REQUIRE(install(image)==Status::active);
     REQUIRE(state.view.enabled && state.terminal.back.enabled);
     REQUIRE(reinterpret_cast<BYTE*>(state.terminal.back.cancel)==image+outfitCancel);
@@ -279,11 +317,18 @@ void offline(const wchar_t* exe) {
     }
     auto expected=original;
     for (auto a:{eventCall,packParentCall,spareCall,exoCall,modelCall,focusCall,itemCall,rightArmCall,leftArmCall,rightWaistCall,leftWaistCall,
-                 secondaryLookup,mainTypeCall,parallelTypeCall,bodyJump,confirmJump,suitEqual,sceneEntityCall,sceneCargoCall,sceneArtCall,camCall,widgetCall,blendInCall,blendOutCall,listFinishCall}) {
+                 secondaryLookup,mainTypeCall,parallelTypeCall,bodyJump,confirmJump,suitEqual,sceneEntityCall,sceneCargoCall,sceneArtCall,camCall,widgetCall,blendInCall,blendOutCall,listFinishCall,actorBindCall,showerSkipCall}) {
         REQUIRE(protection(image+a)==PAGE_READONLY && protection(target(a))==PAGE_EXECUTE_READ);
         std::memcpy(expected.data()+a-section->VirtualAddress+1,image+a+1,4);
     }
     REQUIRE(!std::memcmp(text,expected.data(),bytes));
+    REQUIRE(target(actorBindCall)==target(eventCall)+576);
+    REQUIRE(target(showerSkipCall)==target(eventCall)+608);
+    REQUIRE(reinterpret_cast<BYTE*>(state.room.continueSkip)==image+continueSkipTarget);
+    state.room.quickShower=false;
+    REQUIRE(reinterpret_cast<BYTE*>(state.room.bindActor)==image+actorBindTarget);
+    REQUIRE(state.room.sequenceType==image+sequenceComponentType);
+    state.room.swim=false;
     REQUIRE(target(packParentCall)==target(eventCall));
     REQUIRE(target(spareCall)==target(exoCall));
     for (auto a:{rightArmCall,leftArmCall,rightWaistCall,leftWaistCall}) REQUIRE(target(a)==target(exoCall));
@@ -291,8 +336,10 @@ void offline(const wchar_t* exe) {
     exercise(target(eventCall),target(exoCall),target(modelCall),target(focusCall),target(itemCall),
              target(secondaryLookup),target(mainTypeCall),target(parallelTypeCall));
     exerciseSamFeet();
+    exerciseWardrobe11();
     exercisePack(target(packParentCall),target(eventCall),target(rightArmCall));
-    exerciseSwitch(target(bodyJump),target(confirmJump),target(suitEqual),target(sceneArtCall));
+    exerciseSwitch(target(bodyJump),target(confirmJump),target(suitEqual),target(sceneArtCall),
+        reinterpret_cast<RoomSkin::ContinueSkip>(target(showerSkipCall)));
     exerciseView(target(sceneEntityCall),target(sceneCargoCall),
         reinterpret_cast<ViewTick>(slotAt(cargoTable+0xa0)),reinterpret_cast<ViewTick>(slotAt(costumeTable+0xa0)));
     exerciseViewport(target(widgetCall),target(camCall),target(blendInCall),target(blendOutCall));
@@ -300,14 +347,68 @@ void offline(const wchar_t* exe) {
     REQUIRE(equalReturn==image+equalResume && refreshReturn==image+refreshResume);
     REQUIRE(suitReturn==image+bodyResume && sceneArtReturn==image+artBinding);
     REQUIRE(VirtualFree(image,0,MEM_RELEASE));
-    puts("PASS  27 guarded sites, relocated menu tables, release relay targets, rollback and exact .text differences");
+    puts("PASS  29 guarded sites, relocated menu tables, release relay targets, rollback and exact .text differences");
 }
 
 template<class T> void put(BYTE* p,int off,T value) {std::memcpy(p+off,&value,sizeof value);}
 struct Dummy {
-    BYTE component[0x100]{},owner[0x100]{},art[0x100]{},resource[0x100]{},model[0x100]{};
-    BYTE ctl[95][0x30]{},part[95][0xe0]{};
-    DWORD keys[95]{};
+    BYTE component[0x2eb0]{},owner[0x100]{},art[0x100]{},resource[0x100]{},model[0x100]{};
+    BYTE ctl[114][0x30]{},part[114][0xe0]{};
+    DWORD keys[114]{};
+    BYTE gearOwner[0x100]{},gearModel[0x100]{},*links[9]{};
+    BYTE cloth[256]{},clothModel[256]{},anim[0x190]{},*channels[4]{},*groups[5][4]{};
+    void addRain(bool bandit) {
+        const int first=suitCount(bandit)-10;
+        const int gate=bandit?16:11;
+        put(cloth,0xc8,clothModel);put(clothModel,0x48,cloth);
+        put(clothModel,0x58,10);put(clothModel,0x60,clothModel);
+        channels[1]=anim;anim[0x188]=1;anim[0x148]=1;
+        put(art,0x88,4);put(art,0x90,channels);
+        component[0x2d52]=1;
+        put(component,0x2d60,anim+1);put(component,0x2d70,anim+2);
+        put(ctl[gate],0x28,-1);
+        for (int i=0;i<10;++i) {
+            const auto k=first+i;
+            keys[k]=rainKeys[i];put(part[k],0xd0,keys[k]);
+            put(ctl[k],0,part[k]);put(ctl[k],8,cloth);put(ctl[k],0x28,i);
+            ctl[k][0x2c]=BYTE(i!=0 && i!=2 && i!=8);
+        }
+        auto group=[&](int id,int root,int a,int b=-1,int c=-1,int d=-1){
+            int n=0;
+            for (int child:{a,b,c,d}) if (child>=0) {
+                groups[id][n++]=ctl[first+child];
+                put(ctl[first+child],0x10,ctl[root]);
+            }
+            put(ctl[root],0x18,n);put(ctl[root],0x20,groups[id]);
+        };
+        group(0,gate,5,2,0,8);group(1,first,1);group(2,first+2,3,4);
+        group(3,first+5,6,7);group(4,first+8,9);
+    }
+    void addSkeleton(bool bandit) {
+        const int first=exoStart(bandit),gate=bandit?68:36;
+        put(resource,0x88,suitCount(bandit));put(art,0x50,suitCount(bandit));
+        for (int i=0;i<first;++i) {
+            keys[i]=privateKey(keys[i]);put(part[i],0xd0,keys[i]);
+        }
+        if (bandit) {
+            keys[93]=keys[84];keys[90]=keys[81];
+            put(part[93],0xd0,keys[93]);put(ctl[93],0,part[93]);put(ctl[93],8,owner);
+            put(ctl[93],0x10,ctl[90]);put(ctl[93],0x28,2);
+            put(ctl[90],8,owner);put(ctl[90],0x10,ctl[35]);ctl[90][0x2c]=ctl[90][0x2d]=1;
+        }
+        put(gearOwner,0xc8,gearModel);put(gearModel,0x48,gearOwner);
+        put(gearModel,0x60,gearModel);put(gearModel,0x58,9);
+        put(ctl[gate],0x18,9);put(ctl[gate],0x20,links);
+        for (int i=0;i<9;++i) {
+            const int k=first+i;
+            std::memset(ctl[k],0,0x30);
+            links[8-i]=ctl[k];
+            keys[k]=exoKeys[i];put(part[k],0xd0,keys[k]);
+            put(ctl[k],0,part[k]);put(ctl[k],8,gearOwner);
+            put(ctl[k],0x10,ctl[gate]);put(ctl[k],0x28,i);
+        }
+    }
+
     explicit Dummy(bool vest,bool bandit=false) {
         put(component,0x48,owner);put(owner,0xd8,art);put(art,0x30,resource);
         put(owner,0xc8,model);put(model,0x48,owner);put(resource,0x88,bandit?95:76);put(resource,0x90,keys);
@@ -332,12 +433,36 @@ DWORD tag=0x7ed221b;
 BYTE* lockedModel{};
 void mockBegin(BYTE* m,DWORD reason) { REQUIRE(m && !lockedModel && reason==1);lockedModel=m; }
 void mockEnd(BYTE* m) { REQUIRE(m==lockedModel);lockedModel=nullptr; }
+void mockRainVisibility(BYTE* c,bool show) {
+    c[0x2d]=BYTE(show && c[0x2c]);
+    int n{};std::memcpy(&n,c+0x18,4);
+    BYTE** list{};std::memcpy(&list,c+0x20,sizeof list);
+    REQUIRE(n>=0 && n<=4 && (!n || list));
+    for (int i=0;i<n;++i) mockRainVisibility(list[i],c[0x2d]!=0);
+}
 void mockPart(BYTE* controller,BYTE show) {
     REQUIRE(lockedModel);
     DWORD key{};
     BYTE* resource{};
     std::memcpy(&resource,controller,sizeof resource);
     std::memcpy(&key,resource+0xd0,sizeof key);
+    BYTE* parent{};std::memcpy(&parent,controller+0x10,sizeof parent);
+    if (key==0x45641eda || (parent && std::find(std::begin(rainKeys),std::end(rainKeys),key)!=std::end(rainKeys))) {
+        controller[0x2c]=show;
+        mockRainVisibility(controller,!parent || parent[0x2d]);
+        ++setCalls;return;
+    }
+    if (key==0x12f2b880) {
+        BYTE** list{};std::memcpy(&list,controller+0x20,sizeof list);
+        controller[0x2c]=controller[0x2d]=show;
+        for (int i=0;i<9;++i) {
+            BYTE* owner{};std::memcpy(&owner,list[i]+8,sizeof owner);
+            BYTE* model{};std::memcpy(&model,owner+0xc8,sizeof model);
+            REQUIRE(lockedModel==model);
+            if (!show || list[i][0x2c]) list[i][0x2d]=show;
+        }
+        ++setCalls;return;
+    }
     REQUIRE(key!=0x4967be10); // Never submit the jacket, even just for one frame.
     REQUIRE(controller[0x2c]!=show ||
             (key==0x28a39102 && !show && controller[0x30+0x2d]));
@@ -345,7 +470,8 @@ void mockPart(BYTE* controller,BYTE show) {
     int children{};std::memcpy(&children,controller+0x18,sizeof children);
     if (children) {
         BYTE** list{};std::memcpy(&list,controller+0x20,sizeof list);
-        REQUIRE(children==1 && list && list[0]==controller+0x30 && key==0x28a39102);
+        if (key==0x67d79dff) {REQUIRE(children==2 && list);list[1][0x2d]=show && list[1][0x2c];}
+        else REQUIRE(children==1 && list && list[0]==controller+0x30 && key==0x28a39102);
         list[0][0x2d]=show && list[0][0x2c];
     }
     ++setCalls;
@@ -354,7 +480,7 @@ unsigned originalActions;
 void normalAccept(void* item,unsigned id) {
     REQUIRE(item==&tag && id<256);++originalActions;
 }
-void exerciseSwitch(BYTE* select,BYTE* accept,BYTE* idle,BYTE* scene) {
+void exerciseSwitch(BYTE* select,BYTE* accept,BYTE* idle,BYTE* scene,RoomSkin::ContinueSkip skipShot) {
     state.accept=normalAccept;
     // Even while the editor is available, vanilla confirm on every stock
     // action (including Customize Look) cannot enqueue a second interface.
@@ -371,7 +497,7 @@ void exerciseSwitch(BYTE* select,BYTE* accept,BYTE* idle,BYTE* scene) {
     auto make=[](Unit& u,DWORD name,int count){
         put(u.data,0x20,name);put(u.data,0x28,u.art);put(u.art,0x88,count);
     };
-    make(sam,0x397d961c,164);make(bandit,0x1b7204ff,95);make(porter,0x346d2555,76);make(fragile,0x05e326cb,77);
+    make(sam,0x397d961c,164);make(bandit,0x1b7204ff,114);make(porter,0x346d2555,95);make(fragile,0x05e326cb,79);
     BYTE streaming[0xb0]{},variant[0x40]{};
     BYTE* units[]={sam.data,bandit.data,porter.data,fragile.data};
     put(variant,0x28,4);put(variant,0x30,&units[0]);
@@ -395,6 +521,318 @@ void exerciseSwitch(BYTE* select,BYTE* accept,BYTE* idle,BYTE* scene) {
         }
     }
     REQUIRE(state.selections==start+4000 && !state.rejected);
+    {
+        Unit room{};
+        make(room,0x397d961c,85);
+        DWORD keys[85]{};
+        keys[0]=0x7b853be6;keys[6]=0x6d95b8dd;keys[84]=0x6b34cea0;
+        put(room.art,0x90,keys);
+        BYTE rv[0x40]{};
+        BYTE* body[]={room.data,bandit.data,porter.data,fragile.data};
+        DWORD npc[3][114]{};
+        constexpr int slots[][5]={{35,64,90,66,67},{40,32,70,34,35},{7,47,64,49,50}};
+        constexpr DWORD needed[]={0x7b853be6,0x0c496803,0x29c63061,0x14e3a140,0x6f02f3f9};
+        for (int k=0;k<3;++k)
+            for (int j=0;j<5;++j) npc[k][slots[k][j]]=needed[j];
+        npc[2][62]=0x50986672;npc[2][63]=0x5ad8906d;
+        // Independently replay the actual decoded PrivateRoom units when
+        // available. A hand-built table alone hid the RC9 face offset bug.
+        wchar_t keyFile[1024]{};
+        if (const auto len=GetEnvironmentVariableW(L"PORTER_TEST_ROOM_KEYS",keyFile,1024)) {
+            REQUIRE(len<1024);
+            std::ifstream input(fs::path(keyFile),std::ios::binary);
+            REQUIRE(input);
+            const auto readUnit=[&](Unit& unit,DWORD* dst,DWORD count) {
+                DWORD header[2]{};
+                REQUIRE(input.read(reinterpret_cast<char*>(header),sizeof header));
+                REQUIRE(!std::memcmp(unit.data+0x20,header,sizeof(DWORD)) && header[1]==count);
+                REQUIRE(input.read(reinterpret_cast<char*>(dst),sizeof(DWORD)*count));
+            };
+            readUnit(room,keys,85);readUnit(bandit,npc[0],114);
+            readUnit(porter,npc[1],95);readUnit(fragile,npc[2],79);
+            REQUIRE(input.peek()==std::char_traits<char>::eof());
+            puts("Loaded all 373 decoded PrivateRoom keys for the offline selector tests");
+        }
+        REQUIRE(npc[2][62]==0x50986672 && npc[2][63]==0x5ad8906d && npc[2][64]==0x29c63061);
+        put(bandit.art,0x90,npc[0]);put(porter.art,0x90,npc[1]);put(fragile.art,0x90,npc[2]);
+        rv[0x20]=2;put(rv,0x28,4);put(rv,0x30,&body[0]);
+        const bool enabled=state.enabled;
+        state.enabled=true;
+        const auto returnsBeforeRooms=state.view.returned.load();
+        const auto enter=[&](){
+            streaming[0x6c]=2;
+            return invokeSuit(select,streaming,room.data,rv);
+        };
+        state.request=Figure::porter;
+        REQUIRE(!state.room.enabled && enter()==room.data && !state.room.visits);
+        state.room.enabled=true;
+        for (unsigned i=0;i<256;++i) {
+            for (auto f:{Figure::sam,Figure::porter,Figure::fragile,Figure::bandit}) {
+                state.request=f;
+                const auto before=state.selections.load();
+                const auto field=state.bound.load();
+                state.view.claim=9;state.view.alternate=1;
+                REQUIRE(enter()==body[unitIndex(f)] && !state.room.guard && state.room.active==f);
+                REQUIRE(!state.view.claim && !state.view.alternate && state.bound==field &&
+                        state.selections==before && state.request==f);
+                for (BYTE t:{BYTE(1),BYTE(3),BYTE(4),BYTE(5),BYTE(6),BYTE(7),BYTE(8),BYTE(9)}) {
+                    streaming[0x6c]=t;
+                    REQUIRE(invokeSuit(select,streaming,room.data,rv)==room.data);
+                    REQUIRE(state.room.active==Figure::sam && state.request==f);
+                }
+                REQUIRE(enter()==body[unitIndex(f)]);
+                streaming[0x6c]=0;
+                REQUIRE(pick()==units[unitIndex(f)] && state.room.active==Figure::sam);
+            }
+        }
+        {
+            Unit original{},sport{};
+            make(original,0x397d961c,84);make(sport,0x250b839f,44);
+            DWORD stock[84]{},clothes[44]{};
+            stock[0]=0x06f5a578;stock[3]=0x1e42aa9b;stock[83]=0x6b34cea0;
+            clothes[0]=0x3695aafb;clothes[1]=0x64658de4;clothes[3]=0x14e3a140;
+            clothes[6]=0x75aaaebe;clothes[7]=0x1e42aa9b;clothes[8]=0x7b853be6;
+            clothes[26]=0x6f02f3f9;clothes[27]=0x61d42441;clothes[28]=0x07290984;clothes[29]=0x29c63061;
+            put(original.art,0x90,stock);put(sport.art,0x90,clothes);
+            BYTE sv[0x40]{};BYTE* both[]={original.data,sport.data};
+            sv[0x20]=5;put(sv,0x28,2);put(sv,0x30,&both[0]);
+            const auto wash=[&](){
+                streaming[0x6c]=5;
+                return invokeSuit(select,streaming,original.data,sv);
+            };
+            state.room.swim=true;
+            for (auto f:{Figure::sam,Figure::porter,Figure::fragile,Figure::bandit}) {
+                state.request=f;
+                const bool use=f==Figure::fragile;
+                for (unsigned i=0;i<64;++i) {
+                    REQUIRE(wash()==original.data && !state.room.showerActive);
+                    REQUIRE(enter()==body[unitIndex(f)]);
+                    REQUIRE(wash()==original.data && !state.room.showerActive);
+                    REQUIRE(enter()==body[unitIndex(f)]);
+                    state.room.observed=1;
+                    REQUIRE(wash()==both[use] && state.room.showerActive==use);
+                    REQUIRE(wash()==both[use] && state.request==f);
+                    REQUIRE(enter()==body[unitIndex(f)] && !state.room.showerActive);
+                    streaming[0x6c]=0;
+                    REQUIRE(pick()==units[unitIndex(f)] && state.request==f);
+                }
+            }
+            state.request=Figure::fragile;
+            const auto confirmed=[&](){REQUIRE(enter()==fragile.data);state.room.observed=1;};
+            {
+                const auto previous=state.native;
+                const auto bind=state.room.bindActor;
+                const auto lookup=state.cylinder.lookup;
+                const auto sequenceType=state.room.sequenceType;
+                BYTE sequence[0x470]{},handle[0x10]{},entry[0x28]{},take[0x108]{},link[0x58]{};
+                put(sequence,0x68,handle);put(handle,0,entry);put(handle,8,Bits{1}<<59);
+                put(entry,0x20,take);put(take,0xb8,ShowerFade::hands);put(take,0x100,765);
+                put(link,0x50,sequence);
+                static BYTE* expectedEntity{};
+                static BYTE* sequenceLink{};
+                sequenceLink=link;
+                state.room.sequenceType=take;
+                state.cylinder.lookup=[](BYTE* components,const BYTE* kind) -> BYTE* {
+                    REQUIRE(components==expectedEntity+0xa0 && kind==state.room.sequenceType);
+                    return sequenceLink;
+                };
+                BYTE instance[0x60]{},component[0x60]{},owner[0xe0]{},art[0x60]{},actor[0xe0]{},hairArt[0x60]{};
+                BYTE res[0x98]{},model[0x78]{},rows[5*0x30]{},parts[5][0xd8]{};
+                DWORD ids[5]={0x14e3a140,0x338b09cc,0x0fad7184,0x017c9149,0x548e8163};
+                put(component,0x48,owner);component[0x50]=5;put(owner,0xd8,art);put(art,0x30,sport.art);
+                expectedEntity=owner;put(link,0x48,owner);
+                put(instance,0x40,sequence);
+                put(actor,0xc8,model);put(actor,0xd8,hairArt);
+                put(hairArt,0x30,res);put(hairArt,0x50,5);put(hairArt,0x58,rows);
+                put(res,0x88,5);put(res,0x90,ids);put(model,0x48,actor);
+                put(model,0x58,5);put(model,0x60,rows);
+                BYTE* children[4]{};
+                for (int i=0;i<5;++i) {
+                    auto row=rows+i*0x30;
+                    put(row,0,parts[i]);put(parts[i],0xd0,ids[i]);put(row,8,actor);
+                    put(row,0x28,i);
+                    if (i) {put(row,0x10,rows);children[i-1]=row;}
+                    row[0x2c]=row[0x2d]=1;
+                }
+                put(rows,0x18,4);put(rows,0x20,children);
+                static int depth=0,calls=0,nativeBinds=0;
+                calls=nativeBinds=0;
+                state.room.bindActor=[](BYTE* i,BYTE* a){++nativeBinds;put(i,0x50,a?a+0x20:nullptr);};
+                state.native.step=[](BYTE*){};
+                state.native.begin=[](BYTE*,DWORD mode){REQUIRE(depth==0 && mode==1);++depth;};
+                state.native.end=[](BYTE*){REQUIRE(depth==1);--depth;};
+                state.native.part=[](BYTE* row,BYTE show){
+                    REQUIRE(depth==1 && !show);++calls;
+                    row[0x2c]=0;for(int i=0;i<5;++i) row[i*0x30+0x2d]=0;
+                };
+                confirmed();onActorBind(instance,actor);REQUIRE(!calls);
+                REQUIRE(wash()==sport.data);onModel(component);REQUIRE(state.room.waterHair==1);
+                onActorBind(instance,nullptr);REQUIRE(!calls);
+                ids[4]^=1;onActorBind(instance,actor);REQUIRE(!calls);ids[4]^=1;
+                put(rows,0x28,5);onActorBind(instance,actor);REQUIRE(!calls);put(rows,0x28,0);
+                children[0]=nullptr;onActorBind(instance,actor);REQUIRE(!calls);children[0]=rows+0x30;
+                onActorBind(instance,actor);onModel(component);
+                REQUIRE(state.room.waterHair==9 && calls==1 && !depth);
+                state.request=Figure::sam;rows[0x2c]=1;onActorBind(instance,actor);
+                REQUIRE(calls==1 && rows[0x2c] && nativeBinds==7);
+                state.request=Figure::fragile;
+                auto& fade=state.room.fade;
+                REQUIRE(fade.start && fade.shot==ShowerFade::hands && !fade.opacity);
+                const auto fadeStart=fade.start.load();
+                for (int i=0;i<331;++i) {
+                    put(sequence,0x34c,i);onModel(component);
+                    const auto alpha=fade.alpha(GetTickCount64());
+                    if (i<=311) REQUIRE(!alpha);
+                    else if (i<323) REQUIRE(alpha>0 && alpha<255);
+                    else REQUIRE(alpha==255);
+                }
+                REQUIRE(fade.alpha(fadeStart+15000)==255 && fade.alpha(fadeStart+35000)==0);
+                confirmed();REQUIRE(!fade.start && !fade.opacity);
+                REQUIRE(wash()==sport.data);
+                put(take,0xb8,DWORD{0x19a4542f});put(take,0x100,85);onModel(component);
+                REQUIRE(!fade.start);
+                put(take,0xb8,ShowerFade::hands);put(take,0x100,765);
+                put(handle,8,Bits{});onModel(component);REQUIRE(!fade.start);
+                put(handle,8,Bits{1}<<59);put(sequence,0x34c,122);
+                put(link,0x48,actor);onModel(component);REQUIRE(!fade.start);
+                put(link,0x48,owner);onModel(component);
+                REQUIRE(fade.shot==ShowerFade::hands && fade.frame==122);
+                REQUIRE(wash()==sport.data && fade.frame==122);
+                REQUIRE(fade.alpha(fade.start.load()+5100)==255);
+                confirmed();REQUIRE(!fade.start && !fade.opacity);
+                for (auto [key,frames]:std::array<std::pair<DWORD,int>,6>{{
+                    {0x2071d933,765},{0x0e4512ae,631},{0x18a2f747,631},{0x7c184e09,631},
+                    {0x6affabe0,573},{0x44cb607d,585}}}) {
+                    REQUIRE(wash()==sport.data);
+                    put(sequence,0x34c,0);put(take,0xb8,key);put(take,0x100,frames);
+                    onModel(component);
+                    REQUIRE(fade.shot==key && fade.alpha(GetTickCount64())==255);
+                    confirmed();REQUIRE(!fade.alpha(GetTickCount64()));
+                }
+                REQUIRE(wash()==sport.data);
+                const auto originalSkip=state.room.continueSkip;
+                state.room.continueSkip=[](BYTE* e){return e[0x48]==1;};
+                state.room.quickShower=true;
+                BYTE skipEvent[0x68]{},skipInfo[0x50]{};
+                put(skipEvent,0x38,skipInfo);put(skipEvent,0x40,sequence);
+                skipInfo[0x30]=skipInfo[0x40]=skipInfo[0x41]=1;
+                for (auto [key,frames]:std::array<std::pair<DWORD,int>,7>{{
+                    {ShowerFade::hands,765},{0x2071d933,765},{0x0e4512ae,631},{0x18a2f747,631},
+                    {0x7c184e09,631},{0x6affabe0,573},{0x44cb607d,585}}}) {
+                    const auto priorRequests=state.room.quickRequests.load();
+                    const int gate=key==ShowerFade::hands?331:12;
+                    put(skipInfo,0x28,frames);put(sequence,0x33c,frames);put(sequence,0x34c,gate);
+                    put(take,0xb8,key);put(take,0x100,frames);
+                    onModel(component);REQUIRE(state.room.showerSeen && fade.shot==key);
+                    fade.reset();
+                    const auto stamp=GetTickCount64();
+                    const auto visit=stamp-6000;
+                    fade.observe(key,frames,gate,visit,true);
+                    REQUIRE(fade.alpha(stamp)==255 && !skipShot(skipEvent));
+                    fade.presented(visit,stamp-500,true);
+                    REQUIRE(!skipShot(skipEvent));
+                    fade.presented(visit,stamp-180,true);
+                    REQUIRE(!fade.shorten(key,frames,gate,stamp-31));
+                    fade.presented(visit,stamp,false);
+                    REQUIRE(!skipShot(skipEvent));
+                    fade.presented(visit-1,stamp,true);
+                    REQUIRE(!skipShot(skipEvent));
+                    fade.presented(visit,stamp-180,true);fade.presented(visit,stamp,true);
+                    REQUIRE(!fade.shorten(key,frames,gate,stamp+251));
+                    REQUIRE(!fade.shorten(key,frames,gate,visit+35000));
+                    put(sequence,0x34c,gate-1);REQUIRE(!skipShot(skipEvent));
+                    put(sequence,0x34c,frames-30);REQUIRE(!skipShot(skipEvent));
+                    put(sequence,0x34c,gate);
+                    put(take,0xb8,DWORD{0x19a4542f});REQUIRE(!skipShot(skipEvent));put(take,0xb8,key);
+                    put(handle,8,Bits{});REQUIRE(!skipShot(skipEvent));put(handle,8,Bits{1}<<59);
+                    for (auto off:{0x20,0x28,0x30,0x34,0x38,0x39,0x40,0x41}) {
+                        skipInfo[off]^=1;REQUIRE(!skipShot(skipEvent));skipInfo[off]^=1;
+                    }
+                    sequence[0x338]=1;REQUIRE(!skipShot(skipEvent));sequence[0x338]=0;
+                    state.room.showerSeen=0;REQUIRE(!skipShot(skipEvent));state.room.showerSeen=1;
+                    state.room.showerGuard=1;REQUIRE(!skipShot(skipEvent));state.room.showerGuard=0;
+                    state.room.quickShower=false;REQUIRE(!skipShot(skipEvent));state.room.quickShower=true;
+                    for (auto other:{Figure::sam,Figure::bandit,Figure::porter}) {
+                        state.request=other;REQUIRE(!skipShot(skipEvent));
+                    }
+                    state.request=Figure::fragile;
+                    skipEvent[0x48]=1;REQUIRE(skipShot(skipEvent));skipEvent[0x48]=0;
+                    REQUIRE(priorRequests==state.room.quickRequests.load());
+                    REQUIRE(skipShot(skipEvent) && !skipShot(skipEvent));
+                    REQUIRE(state.room.quickFrame==unsigned(gate) && state.room.quickRequests==priorRequests+1);
+                    confirmed();REQUIRE(!skipShot(skipEvent) && !fade.coveredVisit && !fade.shortened);
+                    REQUIRE(wash()==sport.data);
+                }
+                state.room.quickShower=false;state.room.continueSkip=originalSkip;
+                state.room.quickFrame=0;state.room.quickRequests=0;
+                puts("PASS  Native shower skip relay, all seven takes, timing, opt-out, focus, manual skip and room return");
+                BYTE actorResource[0x90]{};
+                const BYTE id50[]={0x5e,0xc6,0x4a,0x26,0xee,0xfe,0x49,0x98,0xa4,0x72,0xc5,0xfa,0x5d,0x7f,0x32,0x7a};
+                std::memcpy(actorResource+0x10,id50,sizeof id50);
+                put(actorResource,0x28,765);put(instance,0x38,actorResource);
+                put(handle,8,Bits{});onActorBind(instance,actor);
+                REQUIRE(fade.shot==ShowerFade::hands && !fade.alpha(GetTickCount64()));
+                confirmed();REQUIRE(!fade.start);
+                fade.observe(0,0,-1,1000,true);
+                REQUIRE(!fade.alpha(999) && !fade.alpha(1010) && fade.alpha(1050)==255);
+                fade.reset();REQUIRE(!fade.start && !fade.opacity);
+                state.cylinder.lookup=lookup;state.room.sequenceType=sequenceType;
+                state.native=previous;state.room.bindActor=bind;state.request=Figure::fragile;
+                puts("PASS  Seven shower takes, 331 intro frames, repeat bind, wrong owner, skip, stall and expiry");
+                puts("PASS  Separate shower hair, unrelated scene, invalid hierarchy, empty actor and Sam");
+            }
+            confirmed();state.room.swim=false;REQUIRE(wash()==original.data);
+            state.room.swim=true;confirmed();state.room.mismatch=1;
+            REQUIRE(wash()==original.data && state.room.showerGuard==1);
+            confirmed();sv[0x28]=1;REQUIRE(wash()==original.data && state.room.showerGuard==2);sv[0x28]=2;
+            confirmed();both[0]=nullptr;REQUIRE(wash()==original.data && state.room.showerGuard==3);both[0]=original.data;
+            confirmed();stock[3]^=1;REQUIRE(wash()==original.data && state.room.showerGuard==4);stock[3]^=1;
+            for (int slot:{0,1,3,6,7,8,26,27,28,29}) {
+                confirmed();clothes[slot]^=1;REQUIRE(wash()==original.data && state.room.showerGuard==5);
+                clothes[slot]^=1;
+            }
+            confirmed();both[1]=nullptr;REQUIRE(wash()==original.data && !state.room.showerActive);
+            state.room.swim=false;state.room.showers=0;
+            puts("PASS  256 isolated shower cycles, confirmed room only, original Sam, masked NPCs, missing parts and opt-out");
+        }
+        state.request=Figure::porter;
+        rv[0x20]=0;REQUIRE(enter()==room.data && state.room.guard==1);rv[0x20]=2;
+        for (BYTE count:{BYTE(0),BYTE(1),BYTE(3),BYTE(5)}) {
+            rv[0x28]=count;REQUIRE(enter()==room.data && state.room.guard==2);
+        }
+        rv[0x28]=4;
+        for (int k=0;k<4;++k) {
+            auto ptr=body[k];body[k]=nullptr;
+            REQUIRE(enter()==room.data && state.room.guard==2);
+            body[k]=ptr;
+        }
+        room.data[0x38]=1;REQUIRE(enter()==room.data && state.room.guard==2);room.data[0x38]=0;
+        for (int k:{0,6,84}) {
+            keys[k]^=1;REQUIRE(enter()==room.data && state.room.guard==3);keys[k]^=1;
+        }
+        for (auto f:{Figure::bandit,Figure::porter,Figure::fragile}) {
+            state.request=f;
+            auto k=unitIndex(f)-1;
+            for (int i:slots[k]) {
+                npc[k][i]^=1;REQUIRE(enter()==room.data && state.room.guard==4);npc[k][i]^=1;
+            }
+        }
+        state.request=Figure::fragile;
+        std::swap(npc[2][62],npc[2][64]);
+        REQUIRE(enter()==room.data && state.room.guard==4);
+        std::swap(npc[2][62],npc[2][64]);
+        REQUIRE(enter()==fragile.data && !state.room.guard);
+        puts("PASS  PrivateRoom rejects stale face at 62 and accepts Fragile after both wet hair slots");
+        put(bandit.art,0x90,uintptr_t{});put(porter.art,0x90,uintptr_t{});put(fragile.art,0x90,uintptr_t{});
+        REQUIRE(enter()==room.data && state.room.guard==4);
+        REQUIRE(pick()==sam.data && state.room.active==Figure::sam);
+        state.enabled=false;REQUIRE(enter()==room.data && state.room.guard==1);
+        state.room.enabled=false;state.enabled=enabled;
+        state.request=Figure::sam;streaming[0x6c]=0;REQUIRE(pick()==sam.data);
+        REQUIRE(state.view.returned.exchange(returnsBeforeRooms)==returnsBeforeRooms+1024);
+        REQUIRE(!state.rejected);
+        puts("PASS  1024 PrivateRoom round trips, 8192 other requests, Sam fallback, stale previews and invalid rooms");
+    }
     // Synthetic refs, never live game memory. Simulate the streaming branch,
     // then perform the unit choice via the actual relay and check one-shot use.
     BYTE links[9*0x20]{},resource[0x30]{},handle[16]{},entry[0x28]{},source[16]{},inactive[16]{};
@@ -500,7 +938,7 @@ void exerciseSwitch(BYTE* select,BYTE* accept,BYTE* idle,BYTE* scene) {
     state.request=Figure::bandit;
     put(variant,0x28,1);REQUIRE(pick()==sam.data);put(variant,0x28,4);
     porter.data[0x20]^=1;REQUIRE(pick()==sam.data);porter.data[0x20]^=1;
-    put(bandit.art,0x88,76);REQUIRE(pick()==sam.data);put(bandit.art,0x88,95);
+    put(bandit.art,0x88,76);REQUIRE(pick()==sam.data);put(bandit.art,0x88,114);
     units[1]=nullptr;REQUIRE(pick()==sam.data);
     REQUIRE(state.rejected==4 && state.selections==afterMenu && !arm());
     state.combined=false;
@@ -855,6 +1293,199 @@ void exercise(BYTE* entity,BYTE* baggage,BYTE* model,BYTE* focus,BYTE* item,BYTE
     state.figure=Figure::porter;
     printf("PASS  %u Bandit mode and part combinations, cargo lock, belts and base suit\n",combinations);
 }
+void exerciseWardrobe11() {
+    const auto enabled=state.enabled.load(),combined=state.combined;
+    const Figure bound=state.bound;
+    const auto issues=state.issues.load();
+    REQUIRE(state.sceneClass);
+    state.enabled=true;state.combined=true;
+    for (bool bandit:{false,true}) {
+        Dummy d(false,bandit);
+        const auto before=state.privateLook[bandit].load();
+        state.bound=bandit?Figure::bandit:Figure::porter;
+        state.issues=0;
+        const Bits up=bandit?armor::hoodSet:hood,down=bandit?armor::collar:foldedHood;
+        const Bits outfit=bandit?armor::initial&~armor::collar:(standard&~hood)|thighStraps;
+        const Bits look=outfit|up|autoHood;
+        state.privateLook[bandit]=look;
+        const auto check=[&](bool raised) {
+            onModel(d.component);
+            REQUIRE(!state.issues && !state.mismatch);
+            REQUIRE(d.ctl[bandit?56:1][0x2d]==BYTE(raised) && d.ctl[bandit?52:22][0x2d]==BYTE(!raised));
+            if (!bandit) REQUIRE(d.ctl[0][0x2d] && d.ctl[12][0x2d] && d.ctl[3][0x2d]);
+            const auto writes=setCalls;
+            onModel(d.component);
+            REQUIRE(writes==setCalls);
+        };
+        DWORD reasons[]={0x55f65e10,0x3d517664,0x217d7f01};
+        put(d.component,0x2d18,reasons);put(d.component,0x2d14,3u);
+        for (auto phase:{0u,1u,2u,3u,0u}) for (int flag:{0,1}) {
+            put(d.component,0x2d08,phase);put(d.component,0x2d0c,phase);
+            d.component[0x2e98]=BYTE(flag);
+            // Rain removed while Sam's state is still raised, another request
+            // remains, shelter suppresses the hood, then exposure returns.
+            for (auto count:{0u,2u,3u,1u,0u,3u}) for (auto blocks:{0u,1u,0u}) {
+                put(d.component,0x2d10,count);put(d.component,0x2d30,blocks);
+                const bool expectRain=count>=2 && !blocks;
+                check(expectRain);
+                REQUIRE(state.hoodState[bandit]==(expectRain?2u:1u));
+                REQUIRE(state.appearance(bandit)==look);
+            }
+        }
+        put(d.component,0x2d10,4u);check(true);REQUIRE(state.hoodState[bandit]==3);
+        put(d.component,0x2d10,2u);put(d.component,0x2d18,uintptr_t(0));check(true);
+        REQUIRE(state.hoodState[bandit]==3);
+        put(d.component,0x2d10,0u);put(d.component,0x2d30,65u);check(true);
+        REQUIRE(state.hoodState[bandit]==3);put(d.component,0x2d30,0u);
+        put(d.component,0x2d08,0u);put(d.component,0x2d0c,0u);d.component[0x2e98]=0;
+        for (const int offset:{0x2d02,0x2d08,0x2d0c,0x2e98}) {
+            d.component[offset]=9;check(true);REQUIRE(state.hoodState[bandit]==3);
+            d.component[offset]=0;check(false);
+        }
+        put(d.owner,0,state.sceneClass);check(true);
+        put(d.owner,0,uintptr_t(0));check(false);
+        state.privateLook[bandit]=outfit|up;check(true);
+        state.privateLook[bandit]=outfit|down;check(false);
+        if (!bandit) {
+            REQUIRE(d.ctl[8][0x2d]);
+            state.privateLook[0]=(outfit&~thighStraps)|down;check(false);
+            REQUIRE(!d.ctl[8][0x2d]);
+            for (auto slot:{8,22}) {
+                const auto writes=setCalls;
+                d.keys[slot]^=1;state.privateLook[0]=look;onModel(d.component);
+                REQUIRE((state.issues&4) && setCalls==writes);
+                d.keys[slot]^=1;state.issues=0;
+            }
+        }
+        BYTE slot=17;
+        for (bool hidden:{false,true}) for (BYTE visible:{BYTE(0),BYTE(1)}) {
+            state.privateLook[bandit]=hidden?look:look&~exo;
+            onSlot(&slot,visible,tag,d.component);
+            REQUIRE(result==BYTE(visible && !hidden));
+            const unsigned decision=!visible?1u:hidden?3u:2u;
+            REQUIRE(state.signal[19]==decision && state.exoState[bandit]==decision);
+            put(d.owner,0,state.sceneClass);onSlot(&slot,BYTE(!visible),tag,d.component);
+            REQUIRE(state.exoState[bandit]==decision);
+            put(d.owner,0,uintptr_t(0));
+        }
+        // The game issues one warning, then plays the original moving
+        // cover for ~0.62 s. It owns both the animation and audio.
+        Dummy rain(false,bandit);
+        rain.addSkeleton(bandit);rain.addRain(bandit);
+        state.room.enabled=true;
+        state.room.active=state.bound.load();
+        state.room.observed=0;state.room.mismatch=0;
+        const auto inside=(look|arms|legs|rack)&~(pack|exo|scanner);
+        state.privateLook[bandit]=inside;
+        const auto previousSamples=state.samples.load();
+        const auto priorObserved=state.observed.load();
+        for (unsigned faceNo=0;faceNo<6;++faceNo)
+            REQUIRE(baseOutfit(state.bound,inside|faceBits(faceNo))==(gear|faceBits(faceNo)));
+        rain.component[0x50]=2;
+        for (bool parallel:{false,true}) {
+            put(rain.owner,0,parallel?state.sceneClass:uintptr_t(0));
+            onModel(rain.component);
+            REQUIRE(!state.room.mismatch && !state.issues && state.room.observed==(parallel?3u:1u));
+            REQUIRE(!rain.ctl[bandit?56:1][0x2d] && !rain.ctl[bandit?52:22][0x2d]);
+            REQUIRE(!rain.ctl[bandit?29:27][0x2d] && !rain.ctl[bandit?68:36][0x2d]);
+            REQUIRE(!rain.ctl[bandit?16:11][0x2d]);
+            if (bandit) REQUIRE(rain.ctl[93][0x2d] && !rain.ctl[59][0x2d]);
+            else REQUIRE(rain.ctl[0][0x2d] && rain.ctl[12][0x2d] && !rain.ctl[8][0x2d]);
+            REQUIRE(state.privateLook[bandit]==inside && state.samples==previousSamples && state.observed==priorObserved);
+        }
+        put(rain.owner,0,uintptr_t(0));
+        state.room.active=Figure::sam;state.room.enabled=false;
+        rain.component[0x50]=0;
+        onModel(rain.component);
+        REQUIRE(state.observed==inside && state.privateLook[bandit]==inside);
+        puts(bandit?"PASS  Bandit room suit, face cover, no gear and field return":
+                    "PASS  Porter room suit, boots, no gear and field return");
+        state.privateLook[bandit]=look;
+        const int start=suitCount(bandit)-10;
+        put(rain.component,0x2d18,reasons);put(rain.component,0x2d14,3u);
+        const auto trace=[&](bool rising,unsigned stepNo,float time,int pose,unsigned status){
+            const auto phase=rising?1u:3u;
+            put(rain.component,0x2d08,phase);put(rain.component,0x2d0c,phase);
+            put(rain.component,0x2d10,rising?2u:0u);
+            put(rain.component,0x2d44,stepNo);
+            put(rain.component,0x2d40,time);
+            put(rain.component,0x2d4c,stepNo==2?time-1.5f:0.f);
+            put(rain.anim,0x130,rain.anim+(rising?1:2));
+            onModel(rain.component);
+            REQUIRE(!state.issues && !state.mismatch && !lockedModel);
+            REQUIRE(state.hoodMotion[bandit]==status);
+            REQUIRE(rain.ctl[bandit?56:1][0x2d]==BYTE(pose==1));
+            REQUIRE(rain.ctl[bandit?52:22][0x2d]==BYTE(pose==0));
+            for (int i=0;i<10;++i) REQUIRE(rain.ctl[start+i][0x2d]==BYTE(i==0 && pose==2));
+            if (pose==2) REQUIRE(!rain.ctl[start+1][0x2c]);
+            const auto calls=setCalls;onModel(rain.component);REQUIRE(calls==setCalls);
+        };
+        constexpr unsigned ok=0x80000000u;
+        for (int cycle=0;cycle<3;++cycle) for (bool rising:{true,false}) {
+            trace(rising,0,0.f,!rising,ok|2);
+            trace(rising,1,1.49f,!rising,ok|2);
+            rain.ctl[start+1][0x2c]=1; // DS2 enables the stock trim by default.
+            trace(rising,2,1.51f,2,ok|(rising?3:4));
+            trace(rising,2,2.11f,2,ok|(rising?3:4));
+            rain.anim[0x148]=0;trace(rising,2,2.12f,rising,ok|1);
+            rain.anim[0x148]=1;trace(rising,2,3.f,rising,ok|8);
+        }
+        rain.channels[1]=nullptr;trace(true,2,1.6f,1,ok|7);rain.channels[1]=rain.anim;
+        rain.groups[0][3]=rain.groups[0][1];trace(false,2,1.6f,0,6);
+        rain.groups[0][3]=rain.ctl[start+8];rain.keys[start]^=1;
+        trace(true,2,1.6f,1,4);rain.keys[start]^=1;
+        const auto noWrites=setCalls;
+        rain.keys[bandit?56:22]^=1;onModel(rain.component);
+        REQUIRE(state.issues==4 && setCalls==noWrites);
+        rain.keys[bandit?56:22]^=1;state.issues=0;
+        trace(false,2,1.6f,2,ok|4);
+        state.privateLook[bandit]=outfit|up;trace(false,2,1.6f,1,ok);
+        state.privateLook[bandit]=outfit|down;trace(true,2,1.6f,0,ok);
+        state.privateLook[bandit]=look;
+        put(rain.owner,0,state.sceneClass);onModel(rain.component);
+        REQUIRE(!rain.ctl[start][0x2d] && rain.ctl[bandit?56:1][0x2d]);
+        Dummy suit(false,bandit);
+        suit.addSkeleton(bandit);
+        const int first=exoStart(bandit);
+        const Bits suitLook=gear|down|(bandit?armor::beltLeft:thighStraps);
+        auto step=[&](bool allow){
+            state.privateLook[bandit]=allow?suitLook&~exo:suitLook;
+            onModel(suit.component);
+            REQUIRE(!state.issues && !state.mismatch && !lockedModel);
+            REQUIRE(suit.ctl[bandit?52:22][0x2d] && suit.ctl[bandit?70:8][0x2d]);
+            if (bandit) REQUIRE(suit.ctl[93][0x2d] && !suit.ctl[59][0x2d]);
+        };
+        for (unsigned mask=0;mask<512;++mask) {
+            for (int i=0;i<9;++i) suit.ctl[first+i][0x2c]=BYTE((mask>>i)&1);
+            for (bool allow:{true,false}) {
+                step(allow);
+                const auto writes=setCalls;
+                step(allow);REQUIRE(writes==setCalls);
+                REQUIRE(state.exoCover[0][bandit]==(0x80000000u|(unsigned(allow)<<18)|(mask<<9)|(allow?mask:0u)));
+                for (int i=0;i<9;++i) {
+                    const auto wanted=(mask>>i)&1;
+                    REQUIRE(suit.ctl[first+i][0x2c]==wanted && suit.ctl[first+i][0x2d]==BYTE(allow && wanted));
+                }
+            }
+        }
+        const auto prev=setCalls;
+        suit.keys[first]^=1;step(true);REQUIRE(state.exoCover[0][bandit]==5);
+        suit.keys[first]^=1;suit.links[0]=suit.links[1];step(true);
+        REQUIRE(state.exoCover[0][bandit]==6);suit.links[0]=suit.ctl[first+8];
+        put(suit.ctl[first],0x28,2);step(true);REQUIRE(state.exoCover[0][bandit]==7);
+        put(suit.ctl[first],0x28,0);put(suit.ctl[first],0x18,1);step(true);
+        REQUIRE(state.exoCover[0][bandit]==5 && setCalls==prev);put(suit.ctl[first],0x18,0);
+        put(suit.owner,0,state.sceneClass);step(false);
+        REQUIRE((state.exoCover[1][bandit]&511)==511);
+        put(suit.owner,0,uintptr_t(0));step(false);REQUIRE(!(state.exoCover[0][bandit]&511));
+        suit.ctl[first][0x2c]=0;suit.ctl[first][0x2d]=1;step(true);
+        REQUIRE((state.exoCover[0][bandit]&511)==510);
+        state.privateLook[bandit]=before;
+        state.hoodState[bandit]=0;
+    }
+    state.bound=bound;state.issues=issues;state.enabled=enabled;state.combined=combined;
+    puts("PASS  native ClothA transitions, warning delay, manual override, invalid links, rain, shelter, stale animation, manual hoods, straps, slot 17, 2 x 512 exoskeleton masks and corrupt covers");
+}
 void exerciseSamFeet() {
     auto& v=state.view;
     auto combined=state.combined;
@@ -921,8 +1552,8 @@ void exercisePack(BYTE* parent,BYTE* equipment,BYTE* slotCall) {
     for (int mode=0;mode<4;++mode) {
         Dummy d(false,mode==1);
         if (mode==2) {
-            put(d.resource,0x88,77);d.keys[0]=0x6d95b8dd;d.keys[3]=0x67d79dff;d.keys[7]=0x7b853be6;
-            d.keys[10]=0x2270e1a8;d.keys[32]=0x6637cc;d.keys[60]=0x5962629c;d.keys[61]=0x7436294f;
+            put(d.resource,0x88,79);d.keys[0]=0x6d95b8dd;d.keys[3]=0x67d79dff;d.keys[7]=0x7b853be6;
+            d.keys[10]=0x2270e1a8;d.keys[32]=0x6637cc;d.keys[60]=0x5962629c;d.keys[61]=0x7436294f;d.keys[62]=0x50986672;d.keys[63]=0x5ad8906d;
         }
         if (mode==3) put(d.resource,0x88,164); // Sam
         BYTE manager[0xd00]{},slot=4;
@@ -999,6 +1630,8 @@ void testPairsAndWear() {
     state.native.part=[](BYTE* c,BYTE show){
         REQUIRE(lockedModel);
         if (blocked==c) return;
+        int children{};std::memcpy(&children,c+0x18,4);
+        if (children==9) {mockPart(c,show);return;}
         c[0x2c]=c[0x2d]=show;
         int n{};std::memcpy(&n,c+0x18,4);
         if (n) {REQUIRE(n==1);c[0x30+0x2d]=show && c[0x30+0x2c];}
@@ -1006,16 +1639,17 @@ void testPairsAndWear() {
     };
     constexpr DWORD hashes[6][2]={{0x58278006,0x3b68948c},{0x0639ad23,0x6f4ef177},
         {0x74522e20,0x1d257274},{0x20984acb,0x49ef169f},{0x52f3c9c8,0x3b84959c},{0x41a33a3c,0x28d46668}};
-    for (bool bandit:{false,true}) {
+    for (bool bandit:{false,true}) for (int shift:{0,9}) {
         Dummy d(false,bandit);
-        const int root=bandit?81:61, count=bandit?95:76;
-        const auto index=[&](int i){return bandit?(i?83+2*i:82):64+2*i;};
+        if (shift) d.addSkeleton(bandit);
+        const int root=(bandit?81:61)+shift, count=shift?suitCount(bandit):(bandit?95:76);
+        const auto index=[&](int i){return (bandit?(i?83+2*i:82):64+2*i)+shift;};
         BYTE owner[0x100]{},model[0x100]{},*kids[6]{};
-        put(owner,0xc8,model);put(model,0x48,owner);put(model,0x60,model);put(model,0x58,count-root-1);
+        put(owner,0xc8,model);put(model,0x48,owner);put(model,0x60,model);put(model,0x58,bandit?13:14);
         d.keys[root]=0x29c63061;put(d.ctl[root],8,owner);put(d.ctl[root],0x10,d.ctl[bandit?35:40]);
         d.ctl[root][0x2c]=d.ctl[root][0x2d]=1;
-        const int mask=bandit?84:62;
-        for (int j=mask;j<=(bandit?84:63);++j) {
+        const int mask=(bandit?84:62)+shift;
+        for (int j=mask;j<=(bandit?84:63)+shift;++j) {
             put(d.ctl[j],8,owner);put(d.ctl[j],0x28,j-root-1);d.ctl[j][0x2c]=d.ctl[j][0x2d]=1;
         }
         for (int i=0;i<6;++i) {
@@ -1074,7 +1708,7 @@ void testPairsAndWear() {
         w.begin(w.serial.load()+1);REQUIRE(!w.stable);w.enabled=false;w.stable=15;REQUIRE(out()==look.visual());w.stable=0;
     }
     state.native=saved;
-    puts("PASS  72 face/eye changes, readback, mask isolation, corrupt graphs, rollback, two-pass equipment removal and scene isolation");
+    puts("PASS  144 face/eye changes, readback, mask isolation, corrupt graphs, rollback, two-pass equipment removal and scene isolation");
 }
 
 void exerciseView(BYTE* equipment,BYTE* cargo,ViewTick cargoMenu,ViewTick costumeMenu) {
@@ -1108,6 +1742,9 @@ void exerciseView(BYTE* equipment,BYTE* cargo,ViewTick cargoMenu,ViewTick costum
         Looks baseLook;baseLook.figure=bandit?Figure::bandit:Figure::porter;
         state.choose(baseLook);state.bound=baseLook.figure;
         Dummy previewBody(false,bandit),player(false,bandit);
+        previewBody.addSkeleton(bandit);player.addSkeleton(bandit);
+        const auto selector=exoStart(bandit)+4;
+        previewBody.ctl[selector][0x2c]=player.ctl[selector][0x2c]=1;
         put(previewBody.owner,0,state.sceneClass);
         put(previewBody.component,0,v.equipmentClass);
         Menu ui;ui.log=silent;ui.data={baseLook,baseLook,baseLook};
@@ -1119,6 +1756,8 @@ void exerciseView(BYTE* equipment,BYTE* cargo,ViewTick cargoMenu,ViewTick costum
         // Regular cargo and stale costume ticks must leave all native slots untouched.
         if (source==View::cargo) {
             REQUIRE(!ui.usingGame() && !v.draft && !v.intent);
+            onModel(previewBody.component);
+            REQUIRE(previewBody.ctl[selector][0x2d]);
             invokeMenuSlot(equipment,previewBody.component,1,&tag,1,&reason);
             REQUIRE(result==1);
             invokeMenuSlot(cargo,previewBody.component,0,&tag,1,reinterpret_cast<const DWORD*>(uintptr_t(group)));
@@ -1157,6 +1796,13 @@ void exerciseView(BYTE* equipment,BYTE* cargo,ViewTick cargoMenu,ViewTick costum
         onModel(m);onModel(player.component);
         const unsigned slot=bandit?17:60;
         REQUIRE(v.updates==before+1 && v.latest==gear && !previewBody.ctl[slot][0x2d] && player.ctl[slot][0x2d]);
+        REQUIRE(!previewBody.ctl[selector][0x2d] && previewBody.ctl[selector][0x2c]);
+        REQUIRE(player.ctl[selector][0x2d]==BYTE(!(saved&exo)));
+        const auto hiddenDraft=v.draft.load();
+        v.draft=hiddenDraft&~exo;onModel(m);
+        REQUIRE(previewBody.ctl[selector][0x2d] && !v.failures);
+        v.draft=hiddenDraft;onModel(m);
+        REQUIRE(!previewBody.ctl[selector][0x2d] && !v.failures);
         ui.key('R');onModel(m);REQUIRE(item(m,1) && !item(m,1,0) && previewBody.ctl[slot][0x2d]);
         ui.key('G');
         const auto priorDraft=ui.data.draft;
@@ -1182,6 +1828,7 @@ void exerciseView(BYTE* equipment,BYTE* cargo,ViewTick cargoMenu,ViewTick costum
         ui.key('V');REQUIRE(v.held && v.intent && !packages(m));
         ui.key(VK_ESCAPE);onModel(m);
         REQUIRE(!v.draft && !v.held && !v.intent && !ui.usingGame() && item(m,1) && packages(m));
+        REQUIRE(previewBody.ctl[selector][0x2d]);
         REQUIRE(v.normalGear==2 && v.normalCargo==1 && ui.reportAt);
         ui.afterView(ui.reportAt);REQUIRE(!ui.reportAt);
         REQUIRE(previewBody.ctl[slot][0x2d] && state.appearance(bandit)==saved);
@@ -1207,27 +1854,62 @@ void exerciseView(BYTE* equipment,BYTE* cargo,ViewTick cargoMenu,ViewTick costum
         Looks baseLook;baseLook.figure=f;state.choose(baseLook);state.bound=f;
         Dummy scene(false),field(false);
         auto prepare=[](Dummy& d) {
-            put(d.resource,0x88,77);put(d.art,0x50,77);put(d.model,0x58,32);
+            put(d.resource,0x88,79);put(d.art,0x50,79);put(d.model,0x58,35);
             const DWORD keys[]={0x6d95b8dd,0x37d113d0,0x7ae92fa8,0x67d79dff,0x2715b201,0x003fc664,
                 0x46135d90,0x7b853be6,0x0cb2d927,0x025fdbb7,0x2270e1a8,0x28a39102,0x045a9cf56,0x1ab6690a,0x6cc6df42};
-            for (int i=0;i<62;++i) {
+            for (int i=0;i<64;++i) {
                 if (i<15) d.keys[i]=keys[i];
                 if (i==32) d.keys[i]=0x006637cc;
                 if (i==60) d.keys[i]=0x5962629c;
                 if (i==61) d.keys[i]=0x7436294f;
+                if (i==62) d.keys[i]=0x50986672;
+                if (i==63) d.keys[i]=0x5ad8906d;
                 put(d.part[i],0xd0,d.keys[i]);
-                put(d.ctl[i],0x28,i==7 || i>=33?-1:i>7?i-1:i);
+                put(d.ctl[i],0,d.part[i]);put(d.ctl[i],8,d.owner);
+                put(d.ctl[i],0x28,i>=61?i-29:i==7 || i>=33?-1:i>7?i-1:i);
                 d.ctl[i][0x2c]=d.ctl[i][0x2d]=i<33 && i!=6 && i!=8 && i!=9 && i!=11 && i!=14 && i!=32;
             }
             put(d.ctl[4],0x10,d.ctl[3]);put(d.ctl[5],0x10,d.ctl[3]);put(d.ctl[12],0x10,d.ctl[11]);
-            put(d.ctl[62],0x10,d.ctl[7]);d.ctl[62][0x2d]=1;
-            d.keys[63]=0x14aaa35d;d.keys[64]=0x2178f8ec;
-            for (int i:{63,64}) d.ctl[i][0x2c]=d.ctl[i][0x2d]=1;
+            d.links[6]=d.ctl[4];d.links[7]=d.ctl[5];put(d.ctl[3],0x18,2);put(d.ctl[3],0x20,d.links+6);
+            d.keys[64]=0x29c63061;put(d.ctl[64],0x10,d.ctl[7]);d.ctl[64][0x2d]=1;
+            d.keys[65]=0x14aaa35d;d.keys[66]=0x2178f8ec;
+            for (int i:{65,66}) d.ctl[i][0x2c]=d.ctl[i][0x2d]=1;
         };
         prepare(scene);prepare(field);
         BYTE* sceneChild=scene.ctl[12];BYTE* fieldChild=field.ctl[12];
         put(scene.ctl[11],0x18,1);put(scene.ctl[11],0x20,&sceneChild);scene.ctl[12][0x2d]=0;
         put(field.ctl[11],0x18,1);put(field.ctl[11],0x20,&fieldChild);field.ctl[12][0x2d]=0;
+        {
+            const auto saved=state.privateLook[2].load();
+            state.privateLook[2]=story::initial|story::relaxed|story::strap|story::bareHands;
+            state.room.enabled=true;state.room.active=Figure::fragile;
+            state.room.mismatch=0;state.room.observed=0;
+            field.component[0x50]=2;
+            onModel(field.component);
+            REQUIRE(state.room.observed==1 && !state.room.mismatch);
+            for (int i:{0,1,3,4,5,64}) REQUIRE(field.ctl[i][0x2d]);
+            for (int i:{2,6,8,9,11,12,13,14,32,61,62,63}) REQUIRE(!field.ctl[i][0x2d]);
+            REQUIRE(state.privateLook[2]==(story::initial|story::relaxed|story::strap|story::bareHands));
+            state.privateLook[2]=story::initial|story::wetHair;onModel(field.component);
+            REQUIRE(field.ctl[62][0x2d] && field.ctl[63][0x2d] && !field.ctl[3][0x2d] &&
+                    !field.ctl[4][0x2d] && !field.ctl[5][0x2d] && !state.room.mismatch);
+            state.room.active=Figure::sam;state.room.enabled=false;
+            field.component[0x50]=0;onModel(field.component);
+            REQUIRE(((state.hairState.load()>>8)&255u)==0x78u);
+            state.privateLook[2]=saved;
+            onModel(field.component);
+            REQUIRE(field.ctl[2][0x2d] && field.ctl[0][0x2d]);
+            REQUIRE(field.ctl[61][0x2d] && field.ctl[3][0x2d]);
+            state.room.enabled=true;state.room.active=Figure::fragile;
+            field.component[0x50]=2;onModel(field.component);
+            for (int k:{3,4,5}) REQUIRE(field.ctl[k][0x2d]);
+            for (int k:{61,62,63}) REQUIRE(!field.ctl[k][0x2d]);
+            state.room.active=Figure::sam;state.room.enabled=false;
+            field.component[0x50]=0;onModel(field.component);
+            REQUIRE(field.ctl[61][0x2d] && field.ctl[3][0x2d]);
+            puts("PASS  Fragile field nape, original room hair, return to field with native dry hair and nape");
+            puts("PASS  Fragile room base suit, closed neckline, no hand collar, unchanged saved look");
+        }
         put(scene.owner,0,state.sceneClass);put(scene.component,0,v.equipmentClass);
         for (auto mode:{View::costume,View::cargo}) {
             v.pulse=(GetTickCount64()<<2)|static_cast<unsigned>(mode);
@@ -1236,7 +1918,7 @@ void exerciseView(BYTE* equipment,BYTE* cargo,ViewTick cargoMenu,ViewTick costum
             v.draft=GameView::encode(mode,baseLook);onModel(scene.component);
             REQUIRE(!v.failures && !scene.ctl[12][0x2d] && setCalls>before);
             const auto repaired=setCalls;onModel(scene.component);REQUIRE(setCalls==repaired);
-            for (unsigned mask=0;mask<64;++mask) {
+            for (unsigned mask=0;mask<128;++mask) {
                 if ((mask&32) && !(mask&2)) continue;
                 // Test 23 permitted every combination. A hidden collar must take
                 // priority over an open shirt when reading a saved outfit.
@@ -1244,8 +1926,10 @@ void exerciseView(BYTE* equipment,BYTE* cargo,ViewTick cargoMenu,ViewTick costum
                 Looks previous=baseLook;previous.fragile=gear|(Bits(mask)<<20);
                 REQUIRE(previous.visual()==(gear|(Bits(targetMask)<<20)));
                 Session s;s.draft=s.saved=s.running=baseLook;
-                REQUIRE(s.count()==6 && s.pageCount()==1 && !wcscmp(s.label(0),L"Fragile"));
+                REQUIRE(s.count()==7 && s.pageCount()==1 && !wcscmp(s.label(0),L"Fragile"));
                 REQUIRE(!wcscmp(s.label(5),L"Sichtbar"));
+                if (mask&64) {s.current=6;s.change(1);}
+                REQUIRE(!wcscmp(s.label(6),mask&64?L"Nasses Kurzhaar":L"Kurzhaar"));
                 for (int i=1;i<=5;++i) if ((mask^8)&(1u<<(i==4?2:i==3?3:i-1))) {s.current=i;s.change(i==2 && (mask&32)?-1:1);}
                 REQUIRE(!wcscmp(s.label(2),mask&32?L"Ohne · Variante 2":mask&2?L"Ohne · Variante 1":L"Handschuhe"));
                 s.current=2;const auto original=s.draft;s.change(1);s.change(-1);REQUIRE(s.draft==original);
@@ -1261,18 +1945,23 @@ void exerciseView(BYTE* equipment,BYTE* cargo,ViewTick cargoMenu,ViewTick costum
                     REQUIRE(bool(scene.ctl[i][0x2d])==expect);
                 }
                 REQUIRE(bool(scene.ctl[12][0x2d])==bool(mask&4));
-                REQUIRE(state.sampledFigure==f && state.hairState==0x7ff);
+                REQUIRE(state.sampledFigure==f && state.hairState==(0x10000u|0x9fu|(0x9fu<<8)));
                 REQUIRE(field.ctl[2][0x2d] && !field.ctl[8][0x2d]);
                 REQUIRE(field.ctl[0][0x2d] && !field.ctl[9][0x2d] && !field.ctl[11][0x2d]);
-                for (int i:{3,4,5,7,10,62}) REQUIRE(scene.ctl[i][0x2d]);
+                for (int i:{7,10,64}) REQUIRE(scene.ctl[i][0x2d]);
+                for (int i:{3,4,5}) REQUIRE(bool(scene.ctl[i][0x2d])==!(mask&64));
+                REQUIRE(bool(scene.ctl[61][0x2d])==!(mask&64));
+                REQUIRE(field.ctl[61][0x2d] && field.ctl[3][0x2d]);
+                for (int i:{62,63}) REQUIRE(bool(scene.ctl[i][0x2d])==bool(mask&64));
                 for (unsigned slot=0;slot<19;++slot) {
                     invokeMenuSlot(equipment,scene.component,slot,&tag,1,&reason);REQUIRE(!result);
                 }
                 invokeMenuSlot(cargo,scene.component,0,&tag,1,reinterpret_cast<const DWORD*>(uintptr_t(group)));REQUIRE(!result);
                 s.saved=s.draft;s.action('R');REQUIRE(s.draft.visual()==story::initial);
-                s.action('M');REQUIRE(s.draft==s.saved);s.action('G');REQUIRE(s.draft.visual()==story::basic && !wcscmp(s.label(5),L"Ausgeblendet"));
+                const auto baseWithHair=story::basic|((mask&64)?story::wetHair:0);
+                s.action('M');REQUIRE(s.draft==s.saved);s.action('G');REQUIRE(s.draft.visual()==baseWithHair && !wcscmp(s.label(5),L"Ausgeblendet"));
                 s.current=1;s.change(1);REQUIRE((s.draft.visual()&(story::relaxed|story::hideCollar))==story::relaxed);
-                s.current=5;s.change(1);REQUIRE(s.draft.visual()==story::basic);
+                s.current=5;s.change(1);REQUIRE(s.draft.visual()==baseWithHair);
                 s.draft=previous;s.current=5;s.change(1);
                 REQUIRE(!(s.draft.fragile&story::relaxed) || !(s.draft.fragile&story::hideCollar));
             }
@@ -1284,7 +1973,7 @@ void exerciseView(BYTE* equipment,BYTE* cargo,ViewTick cargoMenu,ViewTick costum
             onModel(scene.component);REQUIRE(setCalls>n && scene.ctl[0][0x2d] && scene.ctl[2][0x2d]);
         }
         v.observedBody=0;
-        puts("PASS  Fragile, 2 menus x 48 saved combinations, closed neckline without collar, paired layers, face and footwear, player and equipment isolation");
+        puts("PASS  Fragile, 2 menus x 96 saved combinations including wet hair, closed neckline without collar, paired layers, face and footwear, player and equipment isolation");
     }
     {
         auto& back=state.terminal.back;
@@ -1372,6 +2061,29 @@ void testLiveZoom() {
             -29000,-29000,960,540,nullptr,nullptr,GetModuleHandleW(nullptr),nullptr);};
         auto src=dummy(),surface=dummy(),shield=dummy();REQUIRE(src && surface && shield);
         ShowWindow(src,SW_SHOWNA);ShowWindow(shield,SW_SHOWNA);
+        {
+            FadeWindow curtain;
+            REQUIRE(curtain.create(GetModuleHandleW(nullptr)));
+            const auto flags=GetWindowLongPtrW(curtain.window,GWL_EXSTYLE);
+            const DWORD required=WS_EX_NOACTIVATE|WS_EX_LAYERED|WS_EX_TRANSPARENT|WS_EX_TOOLWINDOW;
+            REQUIRE((flags&required)==required && !(flags&WS_EX_TOPMOST));
+            REQUIRE(SendMessageW(curtain.window,WM_NCHITTEST,0,0)==HTTRANSPARENT);
+            REQUIRE(SendMessageW(curtain.window,WM_MOUSEACTIVATE,0,0)==MA_NOACTIVATE);
+            curtain.draw(src,255);REQUIRE(!curtain.visible);
+            curtain.place(src,128);
+            BYTE opacity{};DWORD mode{};
+            REQUIRE(GetLayeredWindowAttributes(curtain.window,nullptr,&opacity,&mode));
+            REQUIRE(opacity==128 && mode==LWA_ALPHA && curtain.visible);
+            REQUIRE(SetWindowPos(src,nullptr,-29000,-29000,640,360,SWP_NOZORDER|SWP_NOACTIVATE));
+            curtain.place(src,255);
+            RECT region{};
+            REQUIRE(GetWindowRect(curtain.window,&region) && region.left==-29000 && region.top==-29000);
+            REQUIRE(region.right-region.left==640 && region.bottom-region.top==360);
+            REQUIRE(GetLayeredWindowAttributes(curtain.window,nullptr,&opacity,&mode) && opacity==255);
+            curtain.draw(nullptr,255);REQUIRE(!curtain.visible && !IsWindowVisible(curtain.window));
+            REQUIRE(SetWindowPos(src,nullptr,-29000,-29000,960,540,SWP_NOZORDER|SWP_NOACTIVATE));
+            puts("PASS  Off-screen shower overlay, opacity, resize, focus guard, input passthrough and hide");
+        }
         LiveZoom lens;lens.window=surface;lens.area={400,0,960,540};lens.crop.wheel(120,.4,.1);
         REQUIRE(lens.update(src,shield,{-29000,-29000}) && lens.handle);
         const auto t=lens.handle;lens.crop.wheel(360,.5,.5);
@@ -1620,7 +2332,7 @@ void testUI(const fs::path& preview) {
         for (const bool previous:{false,true}) {
             std::string body=saved.substr(0,pos);
             if (previous) body.replace(0,15,"[PorterEditor7]");
-            else body+="Build=0.0.1\r\n";
+            else body+="Build=1.0.0\r\n";
             std::ofstream(file,std::ios::binary|std::ios::trunc)<<body;
             REQUIRE(readStartup(file.c_str(),fresh) && fresh==expected && !fresh.visual());
             REQUIRE(readLooks(file.c_str(),fresh) && fresh==personal);
@@ -1723,6 +2435,51 @@ void testUI(const fs::path& preview) {
     a.key(VK_ESCAPE);
     std::ofstream(file,std::ios::binary|std::ios::trunc)<<"[PorterEditor2]\r\n";
     REQUIRE(!readLooks(a.file,fail) && fail==snapshot);
+    for (auto model:{Figure::porter,Figure::bandit}) for (bool experimental:{false,true}) {
+        Session s;s.draft.figure=model;
+        s.draft.porterExperimental=s.draft.banditExperimental=experimental;
+        auto pick=[&](Bits mask) {
+            int found=0;
+            for (int i=1;i<s.count();++i) if (s.entry(i).mask==mask) {++found;s.current=i;}
+            REQUIRE(found==1);
+        };
+        const bool bandit=model==Figure::bandit;
+        pick(exo);s.change(1);REQUIRE(!(s.draft.visual()&exo));s.change(-1);REQUIRE(s.draft.visual()&exo);
+        if (!bandit) {pick(thighStraps);s.change(1);REQUIRE(s.draft.visual()&thighStraps);}
+        pick(bandit?armor::hoodSet:headwear);
+        constexpr Bits p[]={hood|autoHood,foldedHood,porterHat,headset,0,hood};
+        constexpr Bits b[]={armor::hoodSet,armor::hoodSet|autoHood,0};
+        for (int n=0;n<(bandit?3:6);++n) {
+            s.change(1);const auto look=s.draft.visual();
+            REQUIRE(valid(s.draft));
+            REQUIRE((look&(autoHood|(bandit?armor::hoodSet:headwear)))==(bandit?b[n]:p[n]));
+            REQUIRE((GameView::encode(View::costume,s.draft)&GameView::valueMask)==look);
+            for (unsigned pair=0;pair<6;++pair) {
+                auto variant=s.draft;
+                variant.currentLook()=(variant.currentLook()&~faceMask)|faceBits(pair);
+                const auto code=GameView::encode(View::costume,variant);
+                REQUIRE(valid(variant) && GameView::matchesBody(code,model));
+                REQUIRE((code&GameView::valueMask)==((look&~faceMask)|faceBits(pair)));
+            }
+            Looks saved;
+            REQUIRE(saveLooks(a.file,s.draft) && readStartup(a.file,saved) && saved==s.draft);
+            auto unchanged=s.draft;s.change(-1);s.change(1);REQUIRE(s.draft==unchanged);
+            if (bandit && (look&autoHood)) {
+                for (Bits other:{armor::helmet,armor::collar}) {
+                    pick(other);s.change(1);
+                    REQUIRE(valid(s.draft) && (s.draft.bandit&other) && !(s.draft.bandit&(autoHood|armor::hoodSet)));
+                    s.draft=unchanged;
+                }
+                s.action('P');REQUIRE(valid(s.draft) && !(s.draft.bandit&(autoHood|armor::hoodSet)));
+                s.draft=unchanged;pick(armor::hoodSet);
+            }
+        }
+    }
+    Looks badHood;
+    badHood.porter|=foldedHood;REQUIRE(!valid(badHood));
+    badHood.porter=(standard&~hood)|autoHood;REQUIRE(!valid(badHood));
+    badHood.porter=standard;badHood.bandit|=autoHood;REQUIRE(!valid(badHood));
+    puts("PASS  profiles, automatic headwear, helmet and collar priority, exoskeleton and thigh straps in both modes");
     // Exact Test 6 presets. Preserve intentional user choices without recreating Vest.
     const auto legacy=dir/"old.ini";
     for (bool vest:{false,true}) {
@@ -1832,14 +2589,14 @@ void testUI(const fs::path& preview) {
         REQUIRE(!(migrated.visual()&(arms|legs|armor::armBelts)) && (migrated.visual()&gear)==gear);
         if (old==gear) REQUIRE(migrated.visual()==gear);
         other.data={migrated,migrated,migrated};other.publish();
-        REQUIRE(other.data.count()==23);
+        REQUIRE(other.data.count()==24);
         for(int i=0;i<other.data.count();++i) REQUIRE(other.data.entry(i).field!=Field::cargo);
         other.click(200,top+7*other.rowStep()+9);
         REQUIRE(other.data.pageCount()==5 && other.data.count()==41 && other.data.draft.experimental());
         REQUIRE((state.look&(arms|legs|gear))==(old&(arms|legs|gear)));
         other.focus(8);other.key(VK_RIGHT);REQUIRE(state.look&armor::armBelts);
         other.focus(7);other.key(VK_LEFT);
-        REQUIRE(state.look==migrated.visual() && other.data.count()==23);
+        REQUIRE(state.look==migrated.visual() && other.data.count()==24);
         other.key(VK_RIGHT);other.key(VK_RETURN);
         REQUIRE(readLooks(a.file,snapshot) && snapshot.banditExperimental && !snapshot.porterExperimental);
         REQUIRE(snapshot.bandit&armor::armBelts);
@@ -1951,6 +2708,8 @@ void testUI(const fs::path& preview) {
     Looks rendered;
     rendered.figure=figure;
     rendered.porterExperimental=rendered.banditExperimental=freeMode;
+    if (figure==Figure::porter) rendered.porter=freeMode?(standard&~hood)|foldedHood:standard|autoHood;
+    if (figure==Figure::bandit) rendered.bandit=(armor::initial&~armor::collar)|armor::hoodSet|autoHood;
     a.data={rendered,rendered,rendered};a.publish();state.observed=rendered.visual();
     const int rows=a.data.count();
     for(int j=0;j<a.data.pageCount();++j) {
@@ -2015,7 +2774,7 @@ void testUI(const fs::path& preview) {
             RestoreDC(dc,savedDC);
         }
         printf("PASS  %dx%d panel %dx%d, %d labels, explanations and click targets\n",cw,ch,l.w,l.h,rows);
-        if (ch==1080 || (de && (ch==720 || ch==2160))) for (const int idx:{-4,-3,-2,-1,0,1,2,3,6,9,10,13,14,15,16,20,21,23}) {
+        if (ch==1080 || (de && (ch==720 || ch==2160))) for (const int idx:{-4,-3,-2,-1,0,1,2,3,6,9,10,13,14,15,16,18,19,20,21,23,31}) {
             if(idx>=rows) continue;
             a.focus(std::max(0,idx));a.padMode=idx<0;
             a.actionFocus=idx==-4?Menu::ActionFocus::cancel:idx==-3?Menu::ActionFocus::save:Menu::ActionFocus::rows;
@@ -2052,7 +2811,8 @@ void testUI(const fs::path& preview) {
                 REQUIRE(session.draft.experimental() || !(b&rack) || (b&pack));
                 REQUIRE(!(b&vestBags) || ((b&vestRig) && !(b&(bagL|bagR))));
             } else if (!session.draft.experimental()) {
-                REQUIRE(!(b&(arms|legs|armor::armBelts)) && ((b|scanner)&gear)==gear);
+                REQUIRE(!(b&(arms|legs|armor::armBelts)) && ((b|scanner|exo)&gear)==gear);
+                REQUIRE((b&exo)==(session.draft.bandit&exo));
                 REQUIRE(!(b&armor::front) || (b&armor::thighPlates));
             }
         }
@@ -2155,6 +2915,18 @@ void checkControls(const wchar_t* destination) {
     ui.controller({0,1,.01f,.01f});REQUIRE(ui.manual && viewport.zoom==1 && ui.tilt>0);
     press(VK_UP);REQUIRE(!ui.frameAt);press(VK_CLEAR);
     REQUIRE(!ui.manual && !viewport.zoom && !ui.tilt && !ui.yaw);
+    // Folded cloth is behind the neck. A manual orbit still wins.
+    ui.focus(2);press(VK_RIGHT);
+    REQUIRE((ui.data.draft.visual()&autoHood) && ui.plannedShot.zoom==3 && !ui.plannedShot.back);
+    press(VK_RIGHT);
+    REQUIRE((ui.data.draft.visual()&foldedHood) && ui.plannedShot.zoom==2 && ui.plannedShot.back);
+    const auto clothAt=ui.frameAt;
+    pulse(clothAt);ui.applyFrame(clothAt);
+    REQUIRE(ui.yaw>3.f && viewport.zoom==2);
+    ui.controller({0,0,.02f,.02f});press(VK_LEFT);
+    REQUIRE(ui.manual && !ui.frameAt && viewport.zoom==2);
+    press(VK_CLEAR);press(VK_LEFT);
+    REQUIRE(!ui.manual && (ui.data.draft.visual()&headwear)==hood && ui.plannedShot.zoom==3 && !ui.plannedShot.back);
     ui.focus(1);press(VK_RIGHT);const auto edit=ui.data.draft;
     REQUIRE(edit!=sam && !edit.preset && !ui.discard);
     press(VK_ESCAPE);REQUIRE(ui.discard && !ui.acceptDiscard);

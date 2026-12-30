@@ -4,13 +4,14 @@
 #include <vector>
 
 namespace porter {
-struct Edit { DWORD pos, skip, length; BYTE bytes[3072]; };
+inline constexpr DWORD editCapacity=4096;
+struct Edit { DWORD pos, skip, length; BYTE bytes[editCapacity]; };
 struct Change {
     const char* source;
     DWORD size;
     const char* result;
     DWORD length;
-    Edit edits[24];
+    Edit edits[32];
 };
 struct Plan {
     const char* profile;
@@ -21,7 +22,7 @@ struct Plan {
 constexpr char steamHash[]="bf3d1c665545930bc850d8f5df486f7395885bb729d4fd408fdb03390de0765b";
 constexpr char linkHash[]="6f4e41debb19b1bb702b2effc8932108dd77255ea6fec9dbc459a1d5a7bab28d";
 constexpr char trikeLinks[]="62f2b0f078da07ddc9104504336e7984742e4a93012d6b0bf8f48805c5ddd5f7";
-enum class Mode { invalid, off, hood, vest, bandit, editor };
+enum class Mode { invalid, off, hood, vest, bandit, editor, room, swim };
 Mode settings(const wchar_t* file);
 bool digest(const BYTE* data, DWORD size, const char* expected);
 bool verifyFile(const wchar_t* path, const char* expected, DWORD length = 0);

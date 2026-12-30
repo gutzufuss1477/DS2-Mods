@@ -1,5 +1,6 @@
 #include "editor.h"
 #include "framing.h"
+#include "fade_window.h"
 #include "pad.h"
 #include "language.h"
 #include "zoom.h"
@@ -452,7 +453,7 @@ struct Menu {
     void manualCamera() {manual=true;frameAt=0;}
     void planFrame(ULONGLONG now) {
         if (!state.autoCamera || !viaTerminal || !canPortrait() || manual || discard) return;
-        plannedShot=shotFor(data.draft.figure,data.entry(data.current));
+        plannedShot=shotFor(data.draft.figure,data.entry(data.current),data.draft.visual());
         frameAt=now+260;
     }
     void applyFrame(ULONGLONG now) {
@@ -670,6 +671,16 @@ struct Menu {
             return L"Freie Kombinationen sind aktiv. Teile können sich überschneiden oder schweben.";
         if (row.field==Field::tape && !(data.draft.visual()&(armor::plates&~armor::helmet)))
             return L"Zuerst eine Platte einblenden";
+        if (row.field==Field::head) {
+            const auto look=data.draft.visual();
+            if (look&autoHood) return L"Die Kapuze geht bei Regen hoch und im Trockenen runter. Im Editor bleibt sie oben.";
+            if (look&foldedHood) return L"Die Kapuze liegt im Nacken. Die Maske bleibt auf. Drehe die Figur für einen Blick von hinten.";
+            if (look&hood) return L"Die Kapuze bleibt oben. Mit „Kapuze · Auto“ reagiert sie auf Regen.";
+        }
+        if (data.draft.isBandit() && (data.draft.visual()&autoHood)) {
+            if (row.mask==armor::hoodSet) return L"Die Automatik wechselt im Spiel zwischen Kragen und Kapuze. Im Editor ist die Kapuze oben.";
+            if (row.mask==armor::collar) return L"Die Automatik zeigt den Kragen bei abgelegter Kapuze. Ein fester Kragen beendet die Automatik.";
+        }
         return row.detail;
     }
     void draw(HDC dc) const {
@@ -989,9 +1000,13 @@ void run(HMODULE instance,const wchar_t* file,Looks init,void(*log)(const char*)
     if (!app.win || !app.shield) {
         log("EDITOR | input windows unavailable");
     } else log("EDITOR | ready | terminal entry only");
+    FadeWindow curtain;
+    if (state.room.swim && !curtain.create(instance)) log("SHOWER | blackout window unavailable");
     unsigned prevCreate=0,lastRoutes[2]{},lastUnknown=0;
     ULONGLONG nextLog=0;
     unsigned lastStage=0,priorPick=0,priorReject=0;
+    unsigned priorRoom=0,priorRoomActors=0,priorShowers=0,priorSwimSeen=0,priorWaterHair=0;
+    Bits priorRoomDiff=0;
     ULONGLONG priorReady=0;
     Bits lastSeen=0,lastBlocked=0,lastChanges=0,lastIssues=0;
     unsigned pendingVisit=0;
@@ -1011,6 +1026,7 @@ void run(HMODULE instance,const wchar_t* file,Looks init,void(*log)(const char*)
         DWORD pid{};GetWindowThreadProcessId(fg,&pid);
         bool playing=fg && fg!=app.win && pid==GetCurrentProcessId() &&
             !IsIconic(fg) && IsWindowVisible(fg) && !(GetWindowLongPtrW(fg,GWL_EXSTYLE)&WS_EX_TOOLWINDOW);
+        if (state.room.swim) curtain.tick(playing?fg:nullptr,t,log);
         if (const auto issued=state.issuedFor.exchange(0)) {
             char note[100]{};
             sprintf_s(note,"REFRESH | issued n=%u",issued);log(note);
@@ -1018,6 +1034,26 @@ void run(HMODULE instance,const wchar_t* file,Looks init,void(*log)(const char*)
         if (const auto reason=state.declined.exchange(0)) {
             char note[100]{};
             sprintf_s(note,"REFRESH | deferred guard=%u",reason);log(note);
+        }
+        if (state.room.enabled) {
+            const auto visit=state.room.visits.load(),actors=state.room.observed.load();
+            const auto showers=state.room.showers.load(),seen=state.room.showerSeen.load();
+            const auto wetHair=state.room.waterHair.load();
+            if (showers && (priorShowers!=showers || priorSwimSeen!=seen || priorWaterHair!=wetHair)) {
+                char note[100]{};
+                const auto guard=state.room.showerGuard.load();
+                sprintf_s(note,"SHOWER | n=%u body=%s guard=%u confirmed=%u waterHair=%u",showers,
+                          guard?"Sam":"Fragile",guard,seen,wetHair);
+                log(note);priorShowers=showers;priorSwimSeen=seen;priorWaterHair=wetHair;
+            }
+            const auto diff=state.room.mismatch.load();
+            if (visit && (visit!=priorRoom || actors!=priorRoomActors || diff!=priorRoomDiff)) {
+                char note[144]{};
+                sprintf_s(note,"ROOM | n=%u body=%s guard=%u actors=%u mismatch=%llX",visit,
+                          name(state.room.active.load()),state.room.guard.load(),actors,diff);
+                log(note);
+                priorRoom=visit;priorRoomActors=actors;priorRoomDiff=diff;
+            }
         }
         const auto count=state.selections.load(std::memory_order_acquire);
         if (count!=priorPick) {
@@ -1054,6 +1090,56 @@ void run(HMODULE instance,const wchar_t* file,Looks init,void(*log)(const char*)
             }
         }
         for (unsigned actor=0;actor<2;++actor) {
+            static unsigned lastCover[2][2]{},lastTrace[2]{};
+            for (unsigned scene=0;scene<2;++scene) {
+                const auto report=state.exoCover[scene][actor].load();
+                if (!report || lastCover[scene][actor]==report) continue;
+                lastCover[scene][actor]=report;
+                char line[128]{};
+                sprintf_s(line,"EXO | %s %s | stage=%u allow=%u request=%03X shown=%03X",
+                    scene?"menu":"field",actor?"Bandit":"Porter",report>>31?0u:report,
+                    (report>>18)&1,(report>>9)&511,report&511);
+                log(line);
+            }
+            const auto trace=state.hoodTrace[actor].load();
+            if (trace && lastTrace[actor]!=trace) {
+                lastTrace[actor]=trace;
+                char line[128]{};
+                sprintf_s(line,"HOOD | %s valid=%u phase=%u next=%u latch=%u rain=%u requests=%u blocks=%u",
+                    actor?"Bandit":"Porter",trace>>31,trace&3,(trace>>2)&3,(trace>>4)&1,
+                    (trace>>5)&1,(trace>>6)&127,(trace>>13)&127);
+                log(line);
+            }
+            static unsigned lastExo[2]{};
+            const unsigned exoReport=state.exoState[actor].load();
+            if (exoReport && lastExo[actor]!=exoReport) {
+                lastExo[actor]=exoReport;
+                char line[96]{};
+                sprintf_s(line,"EXO | field %s | slot 17 %s",actor?"Bandit":"Porter",
+                    exoReport==1?"hidden by game":exoReport==2?"allowed":"hidden by outfit");
+                log(line);
+            }
+            static unsigned lastMotion[2]{};
+            const auto motion=state.hoodMotion[actor].load();
+            if (motion && lastMotion[actor]!=motion) {
+                lastMotion[actor]=motion;
+                char line[128]{};
+                const char* labels[]{"rest","native","warning","opening","closing","fallback",
+                    "other slot","missing clip","mismatch or timeout"};
+                const unsigned index=motion&0xff;
+                sprintf_s(line,"HOOD | %s ClothA=%s guard=%u",actor?"Bandit":"Porter",
+                    (motion>>31) && index<std::size(labels)?labels[index]:"pending",motion>>31?0u:motion);
+                log(line);
+            }
+            static unsigned lastHood[2]{};
+            const unsigned hoodReport=state.hoodState[actor].load();
+            if (hoodReport && lastHood[actor]!=hoodReport) {
+                lastHood[actor]=hoodReport;
+                char line[96]{};
+                sprintf_s(line,"HOOD | field %s | %s",actor?"Bandit":"Porter",
+                    hoodReport==1?"down":hoodReport==2?"up":"unconfirmed, keeping preset");
+                log(line);
+            }
             static unsigned lastWear[2]{};
             const auto sample=state.worn[actor].stable.load();
             if (sample!=lastWear[actor] && (sample&3)!=2 && (sample>>2)!=2) {
@@ -1204,7 +1290,7 @@ void run(HMODULE instance,const wchar_t* file,Looks init,void(*log)(const char*)
             const auto hair=state.hairState.load();
             if (sampled==Figure::fragile && hair && lastHair!=hair) {
                 char hairLine[92]{};
-                sprintf_s(hairLine,"HAIR | Fragile slots=3,4,5,63,64 requested=%02X visible=%02X",hair&31,(hair>>5)&31);
+                sprintf_s(hairLine,"HAIR | Fragile slots=3,4,5,65,66,62,63,61 requested=%02X visible=%02X",hair&255,(hair>>8)&255);
                 log(hairLine);lastHair=hair;
             }
             if (state.samples.load() && (lastFigure!=sampled || lastModel!=model || lastMismatch!=drift)) {
@@ -1226,7 +1312,7 @@ void run(HMODULE instance,const wchar_t* file,Looks init,void(*log)(const char*)
                 lastStage=stage;lastSeen=seen;lastBlocked=blocked;lastChanges=changes;lastIssues=issues;
             }
         }
-        MsgWaitForMultipleObjects(0,nullptr,FALSE,app.port.attached()?16:playing?32:90,QS_ALLINPUT);
+        MsgWaitForMultipleObjects(0,nullptr,FALSE,playing && state.room.showerActive.load()?10:app.port.attached()?16:playing?32:90,QS_ALLINPUT);
     }
     state.canOpen.store(false);
     app.stopView("shutdown");

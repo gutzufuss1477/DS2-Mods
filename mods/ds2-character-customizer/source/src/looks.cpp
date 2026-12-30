@@ -115,6 +115,8 @@ bool load(const wchar_t* path,Looks& out,bool legacy,bool startup=false) {
 bool valid(const Looks& s) {
     const auto b=s.porter;
     return faceIndex(b)<6 && faceIndex(s.bandit)<6 &&
+           (!(b&autoHood) || (b&hood)) &&
+           (!(s.bandit&autoHood) || ((s.bandit&armor::hoodSet) && !(s.bandit&armor::helmet))) &&
            (s.sam() || s.isBandit() || s.isFragile() || s.figure==Figure::porter) &&
            !(s.sam() && s.preset) && (s.fragile&gear)==gear && !(s.fragile&~story::allowed) &&
            (!(s.fragile&story::altSkin) || (s.fragile&story::bareHands)) &&
@@ -161,12 +163,12 @@ void Session::action(int key) {
     if (key=='P' && !draft.isBandit()) return;
     draft.customize();
     auto& b=draft.currentLook();
-    if (key=='G') b=draft.isFragile()?story::basic:gear|(b&faceMask);
+    if (key=='G') b=baseOutfit(draft.figure,b);
     if (key=='P') {
         if ((b&armor::plates)==armor::plates) b&=~armor::plates;
         else {
             b|=armor::plates;
-            if (!draft.experimental() && (b&armor::hoodSet)) b&=~armor::hoodSet;
+            if ((!draft.experimental() || (b&autoHood)) && (b&armor::hoodSet)) b&=~(armor::hoodSet|autoHood);
         }
     }
 }
@@ -206,14 +208,14 @@ void Session::change(int delta) {
         if (draft.isBandit()) {
             draft.banditExperimental=!draft.banditExperimental;
             if (!draft.experimental() && (b&armor::helmet) && (b&armor::hoodSet))
-                b&=~armor::hoodSet;
+                b&=~(armor::hoodSet|autoHood);
         }
         else draft.porterExperimental=!draft.porterExperimental;
         break;
     case Field::head: {
-        constexpr Bits choices[]={0,hood,porterHat,headset};
-        const int i=b&hood?1:b&porterHat?2:b&headset?3:0;
-        b=(b&~headwear)|choices[(i+(delta<0?3:1))%4];
+        constexpr Bits choices[]={0,hood,hood|autoHood,foldedHood,porterHat,headset};
+        const int i=b&autoHood?2:b&hood?1:b&foldedHood?3:b&porterHat?4:b&headset?5:0;
+        b=(b&~(headwear|autoHood))|choices[(i+(delta<0?5:1))%6];
         break;
     }
     case Field::leftLeg:case Field::rightLeg:case Field::vestCenter: {
@@ -251,6 +253,16 @@ void Session::change(int delta) {
         break;
     }
     case Field::switchPart:
+        if (draft.isBandit() && e.mask==armor::hoodSet) {
+            const int next=cycle(b&autoHood?2:b&armor::hoodSet?1:0);
+            b&=~(armor::hoodSet|autoHood);
+            if (next) {
+                b=(b&~armor::collar)|armor::hoodSet;
+                if (next==2) b|=autoHood;
+                if (next==2 || !draft.experimental()) b&=~armor::helmet;
+            }
+            break;
+        }
         // The last explicitly enabled back piece wins. Old profiles may
         // still store both choices. Keep them valid and edit the visible value.
         if (e.mask==pack && !draft.experimental() && !draft.isBandit() && (b&rack))
@@ -259,11 +271,7 @@ void Session::change(int delta) {
             b|=armor::front;
         else b^=e.mask;
         if (draft.isBandit() && (b&e.mask)) {
-            if (e.mask==armor::hoodSet) {
-                b&=~armor::collar;
-                if (!draft.experimental()) b&=~armor::helmet;
-            }
-            if (e.mask==armor::collar || (e.mask==armor::helmet && !draft.experimental())) b&=~armor::hoodSet;
+            if (e.mask==armor::collar || (e.mask==armor::helmet && (!draft.experimental() || (b&autoHood)))) b&=~(armor::hoodSet|autoHood);
             if (e.mask==armor::front && !draft.experimental()) b|=armor::thighPlates;
         }
         if (!draft.isBandit() && e.mask==hips && (b&hips)) b&=~bagL;
@@ -278,10 +286,12 @@ void Session::change(int delta) {
 const wchar_t* Session::label(int i) const {
     if (i<0 || i>=count()) return L"";
     const auto e=entry(i);const auto b=draft.visual();
+    if (draft.isBandit() && e.mask==armor::hoodSet && (b&autoHood)) return L"Automatisch";
     if (draft.isBandit() && e.mask==armor::respirator)
         return b&armor::respirator?L"Filtermaske":L"Stoffmaske";
     if (draft.isFragile()) {
         if (i==0) return L"Fragile";
+        if (e.mask==story::wetHair) return b&e.mask?L"Nasses Kurzhaar":L"Kurzhaar";
         if (e.mask==story::hideCollar) return b&e.mask?L"Ausgeblendet":L"Sichtbar";
         if (e.mask==story::relaxed) return b&e.mask?L"Offen":L"Geschlossen";
         if (e.mask==story::bareHands) return b&story::altSkin?L"Ohne · Variante 2":b&e.mask?L"Ohne · Variante 1":L"Handschuhe";
@@ -293,7 +303,7 @@ const wchar_t* Session::label(int i) const {
         return pairs[idx<6?idx:0];
     }
     case Field::character: return draft.sam()?L"Sam":draft.isBandit()?L"Bandit":L"Maskierter Porter";
-    case Field::head: return b&hood?L"Kapuze":b&porterHat?L"Schirmmütze":b&headset?L"Headset":L"Ausgeblendet";
+    case Field::head: return b&autoHood?L"Kapuze · Auto":b&foldedHood?L"Kapuze unten":b&hood?L"Kapuze oben":b&porterHat?L"Schirmmütze":b&headset?L"Headset":L"Ausgeblendet";
     case Field::leftLeg: return b&armor::leftGrenades?L"4 Granaten":b&armor::leftBag?L"Doppeltasche":L"Ausgeblendet";
     case Field::rightLeg: return b&armor::rightExtra?L"Mit Zusatztasche":b&armor::rightBag?L"Doppeltasche":L"Ausgeblendet";
     case Field::vestCenter: return b&vestLarge?L"Groß":b&vestSmall?L"Klein":L"Ausgeblendet";

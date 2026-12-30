@@ -3,10 +3,37 @@
 #include <array>
 #include <atomic>
 #include "routes.h"
+#include "shower.h"
 #include <cstdint>
 
 namespace wardrobe {
 using Bits=std::uint64_t;
+// Only the combined suits carry the native skeleton between body and face.
+// Earlier selectors used six of its names as placeholders for outfit parts.
+inline constexpr DWORD exoKeys[]={
+    0x7b7e6305,0x4446ca82,0x3b9973b8,0x07328812,0x32baf632,
+    0x17c3be65,0x11783c3e,0x4225024c,0x68d93105};
+constexpr int exoStart(bool bandit) {return bandit?81:61;}
+constexpr int suitCount(bool bandit) {return bandit?114:95;}
+// Private ClothA layer after the face. Only the first slot carries NPC fabric.
+inline constexpr DWORD rainKeys[]={
+    0x0fe66545,0x3aaaebbf,0x353a946a,0x49a843fd,0x544b6bbc,
+    0x506236fc,0x167c3cd7,0x3e1acc15,0x6acecbdf,0x2ff63e8a};
+constexpr DWORD privateKey(DWORD key) noexcept {
+    switch (key) {
+    case 0x0fe66545:return 0x19a83077;
+    case 0x353a946a:return 0x78934080;
+    case 0x506236fc:return 0x5634ed2e;
+    case 0x6acecbdf:return 0x45641eda;
+    case 0x7b7e6305:return 0x12f2b880;
+    case 0x3b9973b8:return 0x34535f68;
+    case 0x32baf632:return 0x55682f9f;
+    case 0x11783c3e:return 0x791090b8;
+    case 0x4225024c:return 0x3545e3ed;
+    case 0x68d93105:return 0x472e60ee;
+    default:return key;
+    }
+}
 constexpr Bits bit(unsigned n) {return Bits{1}<<n;}
 // A set bit means "hide" for equipment. The body bits are independent of inventory.
 constexpr Bits pack=bit(0), scanner=bit(1), pod=bit(2)|bit(3), bottle=bit(4),
@@ -23,12 +50,15 @@ constexpr Bits oldParts=hood|bagL|bagR|hips|shoulder|arms|rack;
 constexpr Bits legs=bit(30);
 constexpr Bits vestRig=bit(32),vestLarge=bit(33),vestSmall=bit(34),vestLeft=bit(35),vestRight=bit(36),
     porterHat=bit(37),headset=bit(38);
-constexpr Bits vestBags=vestLarge|vestSmall|vestLeft|vestRight,headwear=hood|porterHat|headset;
+// Each body owns its flags. 39/40 are porter-only here. The shared auto
+// flag is meaningful only with the raised hood for the respective body.
+constexpr Bits thighStraps=bit(39),foldedHood=bit(40),autoHood=bit(46);
+constexpr Bits vestBags=vestLarge|vestSmall|vestLeft|vestRight,headwear=hood|porterHat|headset|foldedHood;
 // One face and its native eye child. Zero is the original 54107:8/9.
 constexpr Bits faceMask=Bits(7)<<43;
 constexpr unsigned faceIndex(Bits b) {return unsigned((b&faceMask)>>43);}
 constexpr Bits faceBits(unsigned i) {return Bits(i)<<43;}
-constexpr Bits all=faceMask|gear|oldParts|extended|clips|legs|vestRig|vestBags|headwear;
+constexpr Bits all=thighStraps|autoHood|faceMask|gear|oldParts|extended|clips|legs|vestRig|vestBags|headwear;
 // Porter 545:20 uses the right-hand bag. Keep the mask and fixed footwear.
 constexpr Bits standard=hood|shoulder|arms|legs|rack|bagR|clips|(gear&~scanner);
 // Only the loaded figure's flags are passed to its validated controller table.
@@ -42,15 +72,15 @@ constexpr Bits hoodSet=bit(8),front=bit(17);
 constexpr Bits extras=armBelts|collar|pouches|offsetPouches|hoodSet|front|noTape;
 constexpr Bits respirator=bit(37),rearBag=bit(38),harness=bit(39),beltLeft=bit(40),beltRight=bit(41),wrist=bit(42);
 constexpr Bits details=respirator|rearBag|harness|beltLeft|beltRight|wrist;
-constexpr Bits allowed=faceMask|gear|plates|arms|legs|rack|extended|extras|details;
+constexpr Bits allowed=autoHood|faceMask|gear|plates|arms|legs|rack|extended|extras|details;
 constexpr Bits initial=(gear&~scanner)|rack|extended|collar|pouches|details;
 }
-constexpr Bits porterGear=pack|scanner|bottle|spare;
+constexpr Bits porterGear=pack|scanner|bottle|spare|exo;
 enum class Figure { porter,sam,bandit,fragile };
 namespace story {
-    constexpr Bits relaxed=bit(20),bareHands=bit(21),strap=bit(22),bracelet=bit(23),hideCollar=bit(24),altSkin=bit(25);
+    constexpr Bits relaxed=bit(20),bareHands=bit(21),strap=bit(22),bracelet=bit(23),hideCollar=bit(24),altSkin=bit(25),wetHair=bit(26);
     constexpr Bits initial=gear|bracelet;
-    constexpr Bits allowed=initial|relaxed|bareHands|strap|hideCollar|altSkin;
+    constexpr Bits allowed=initial|relaxed|bareHands|strap|hideCollar|altSkin|wetHair;
     constexpr Bits basic=gear|hideCollar;
     // Old profiles may request both an open neckline and no collar. Slot 9
     // lacks the neck panel that slot 0 supplies. Preserve the user's hide choice.
@@ -77,7 +107,7 @@ struct Looks {
         if (model==Figure::fragile) return story::wearable(fragile);
         if (model==Figure::bandit) {
             if (banditExperimental) return bandit;
-            auto b=(bandit|(gear&~scanner))&~(arms|legs|armor::armBelts);
+            auto b=(bandit|(gear&~(scanner|exo)))&~(arms|legs|armor::armBelts);
             if (!(b&armor::thighPlates)) b&=~armor::front;
             return b;
         }
@@ -105,7 +135,7 @@ struct Entry {const wchar_t* label; Field field; Bits mask; const wchar_t* detai
 inline constexpr Entry portraitChoice{L"Gesicht und Augen",Field::portrait,faceMask,L"Die Maske gehört zum Kopf. Mit dem Mausrad kannst du die Augen aus der Nähe vergleichen."};
 inline constexpr Entry entries[]={
     {L"Charakter",Field::character,0,L"Wähle eine Figur mit den Pfeilen. M lädt deinen gespeicherten Look."},
-    {L"Kopfbedeckung",Field::head,headwear,L"Kapuze, Schirmmütze oder Headset des Porters. Die schwarze Gesichtsmaske bleibt am Kopf."},
+    {L"Kopfbedeckung",Field::head,headwear,L"Die Maske gehört zum Kopf. Kapuze, Schirmmütze und Headset lassen sich einzeln auswählen."},
     {L"Umhängetasche",Field::bag,bagL|bagR,L"Große Tasche mit diagonalem Gurt. Ersetzt die Trageweste. Seiten gelten aus Sicht der Figur."},
     {L"Hüfttaschen links",Field::switchPart,hips,L"Die kleinen gelben Taschen am linken Oberschenkel ersetzen die linke Umhängetasche."},
     {L"Rückengestell mit Bügel",Field::frame,rack|extended,L"Ersetzt Sams Rucksack im normalen Modus. Beim Ablegen des Rucksacks verschwindet das Gestell am Körper."},
@@ -119,7 +149,7 @@ inline constexpr Entry entries[]={
     {L"Handschuhe von Sam",Field::switchPart,gloves,L"Zusätzliche Kampf- oder Kletterhandschuhe. Die Hände des Porters bleiben sichtbar."},
     {L"Stiefel von Sam",Field::switchPart,boots,L"Nur die zusätzlich angelegten Schuhe. Die festen Porter-Stiefel bleiben immer am Körper."},
     {L"Ersatzstiefel",Field::switchPart,spare,L"Das Ersatzpaar an der Stiefelklammer hinten links. Dieser Schalter betrifft keine getragenen Stiefel."},
-    {L"Exoskelett",Field::switchPart,exo,L"Nur das angelegte Exoskelett von Sam. Ausblenden ändert die Tragehilfe nicht und rüstet kein NPC-Modell aus."},
+    {L"Exoskelett",Field::switchPart,exo,L"Zeigt nur Sams ausgerüstetes Exoskelett im Spiel. Die Tragehilfe bleibt beim Ausblenden aktiv."},
     {L"BB und Kapsel",Field::switchPart,pod,L"Die Kapsel vor der Brust und ihr Inhalt werden zusammen gefiltert. Kabel können separat erscheinen."},
     {L"Odradek und Halter",Field::switchPart,scanner,L"Sams Scanner mit NPC-Halterung. Die Halterung folgt der Spielanzeige. Scannen bleibt auch ausgeblendet möglich."},
     {L"Mütze oder Kappe",Field::switchPart,cap,L"Sams angelegte Kopfbedeckung. Für die Stoffkapuze des Porters wechsle zu Outfit."},
@@ -130,6 +160,7 @@ inline constexpr Entry entries[]={
     {L"Mundharmonika",Field::switchPart,harmonica,L"Das Instrument links am Kragen. Ob es gerade erscheint, hängt auch von der Aktion ab."},
     {L"Aufblasbarer Kragen",Field::switchPart,balloon,L"Die aufblasbaren Polster am Hals von Sam. Die Stoffkapuze des Porters ist separat wählbar."}
 };
+inline constexpr Entry strapsEntry{L"Oberschenkelriemen",Field::switchPart,thighStraps,L"Riemen an beiden Beinen des Porters. Die Halter, die Fracht und die Stiefel bleiben unverändert."};
 inline constexpr Entry experiment={L"Experimentell",Field::experimental,0,L"Zusätzliche Kombinationen freischalten. Teile können sich überschneiden oder in der Luft hängen."};
 inline constexpr Entry vestOptions[]={
     {L"Trageweste",Field::switchPart,vestRig,L"Träger für die Brusttaschen. Ersetzt die Umhängetasche. Ablegen entfernt alle Westentaschen."},
@@ -141,7 +172,7 @@ inline constexpr Entry banditExperiment={L"Experimentell",Field::experimental,0,
 inline constexpr Entry banditOutfit[]={
     {L"Charakter",Field::character,0,L"Wähle eine Figur mit den Pfeilen. M lädt deinen gespeicherten Look."},
     {L"Kragen",Field::switchPart,armor::collar,L"Stoffkragen am Nacken. Beim Einblenden ersetzt er die Kapuze."},
-    {L"Kapuze",Field::switchPart,armor::hoodSet,L"Ersetzt den Kragen und im normalen Modus auch den Helm. Die Beintaschen bleiben unverändert."},
+    {L"Kapuze",Field::switchPart,armor::hoodSet,L"Die Kapuze ersetzt den Kragen. Bei Automatik geht sie bei Regen hoch."},
     {L"Linker Oberschenkel",Field::leftLeg,armor::leftBag|armor::leftGrenades,L"Außen am linken Bein. Zwei Taschen oder vier Granaten im Halter. Nur die Optik ändert sich."},
     {L"Rechter Oberschenkel",Field::rightLeg,armor::rightBag|armor::rightExtra,L"Zwei Taschen rechts außen. Die zweite Ausführung hat eine weitere kleine Tasche vorne."},
     {L"Rückengestell mit Bügel",Field::frame,rack|extended,L"Rahmen mit klappbarem Bügel. Beim Ablegen des Rucksacks verschwindet das Gestell am Körper."},
@@ -187,7 +218,8 @@ inline constexpr Entry fragileOutfit[]={
     {L"Hände",Field::switchPart,story::bareHands,L"Wähle Handschuhe oder eine von zwei Hautvarianten. Das Armband passt sich automatisch an."},
     {L"Armband links",Field::switchPart,story::bracelet,L"Schmales Band am linken Handgelenk. Die Form passt sich der Handvariante an."},
     {L"Kordel rechts",Field::switchPart,story::strap,L"Hängt an der rechten Hüfte bis zum Oberschenkel. Die Kordel und ihr Anhänger wechseln zusammen."},
-    {L"Hände auf den Schultern",Field::switchPart,story::hideCollar,L"Beim Ausblenden wechselt Fragile zum geschlossenen Oberteil. Die Handschuhe bleiben unverändert."}
+    {L"Hände auf den Schultern",Field::switchPart,story::hideCollar,L"Beim Ausblenden wechselt Fragile zum geschlossenen Oberteil. Die Handschuhe bleiben unverändert."},
+    {L"Frisur",Field::switchPart,story::wetHair,L"Fragiles kurze Haare im trockenen oder nassen Look. Die Dusche verwendet ein separates Modell."}
 };
 struct Session {
     Looks running{},saved{},draft{};
@@ -203,9 +235,11 @@ struct Session {
             if (tab==1) return first;
             const int detail=first+int(std::size(banditArmor));
             if (tab==2) return detail;
-            return detail+int(std::size(banditDetails))+(tab==3?0:tab==4?9:16);
+            // Normal mode gets the equipped exoskeleton on Details. The
+            // experimental equipment tab already contains that control.
+            return detail+int(std::size(banditDetails))+(tab==3?(draft.experimental()?0:1):tab==4?9:16);
         }
-        return tab==1?10:tab==2?14:tab==3?(draft.experimental()?23:18):31;
+        return tab==1?10:tab==2?14:tab==3?(draft.experimental()?23:20):32;
     }
     int count() const {return start(pageCount());}
     int section() const {
@@ -223,12 +257,16 @@ struct Session {
         }
         if (draft.isBandit()) {
             if (i<start(2)) return banditArmor[i-start(1)];
-            if (i<start(3)) return banditDetails[i-start(2)];
+            if (i<start(3)) {
+                const int n=i-start(2);
+                return n==int(std::size(banditDetails))?entries[15]:banditDetails[n];
+            }
             // Scanner lives in Details in both modes.
             return sharedGear(i-start(3)+(i<start(4)?8:9),true);
         }
         if (i<start(2)) return vestOptions[i-start(1)];
-        constexpr int basic[]={8,9,14,17};
+        if (i==count()-1) return strapsEntry;
+        constexpr int basic[]={8,9,14,17,15};
         return draft.experimental()?sharedGear(i-start(2)+8,false):entries[basic[i-start(2)]];
     }
     void selectFigure(Figure target) {
@@ -311,7 +349,7 @@ struct GameView {
     std::atomic<unsigned> frames[2]{},parts{},packages{},matches{},updates{};
     std::atomic<Bits> latest{},failures{};
     std::atomic<unsigned> normalGear{},normalCargo{},samFeet{};
-    static constexpr Bits signature=bit(59),isBandit=bit(58),isFragile=bit(57),valueMask=bit(46)-1;
+    static constexpr Bits signature=bit(59),isBandit=bit(58),isFragile=bit(57),valueMask=bit(47)-1;
     static constexpr Bits marker(Figure f) {
         return f==Figure::fragile?isFragile:f==Figure::bandit?isBandit:0;
     }
@@ -410,7 +448,33 @@ struct CylinderView {
     std::atomic<Bits> hidden{};
     std::atomic<unsigned> report{};
 };
+constexpr Bits baseOutfit(Figure f,Bits field) noexcept {
+    return f==Figure::fragile?(story::basic|(field&story::wetHair)):gear|(field&faceMask);
+}
+// Room selections are transient. No resource pointers survive the game call.
+struct RoomSkin {
+    bool enabled{};
+    bool swim{};
+    bool quickShower{};
+    using ContinueSkip=bool(*)(BYTE*);
+    ContinueSkip continueSkip{};
+    std::atomic<unsigned> quickRequests{},quickFrame{};
+    ShowerFade fade{};
+    const BYTE* sequenceType{};
+    std::atomic<unsigned> showers{},showerGuard{},showerSeen{};
+    using ActorBind=void(*)(BYTE*,BYTE*);
+    ActorBind bindActor{};
+    std::atomic<unsigned> waterHair{};
+    std::atomic<bool> showerActive{};
+    std::atomic<Figure> active{Figure::sam};
+    std::atomic<unsigned> visits{},guard{},observed{};
+    std::atomic<Bits> mismatch{};
+    bool matches(Figure f) const noexcept {
+        return enabled && f!=Figure::sam && active.load()==f;
+    }
+};
 struct State {
+    RoomSkin room{};
     CylinderView cylinder{};
     WearCycle worn[2]{};
     Terminal terminal{};
@@ -454,7 +518,8 @@ struct State {
     std::array<std::atomic<unsigned char>,20> signal{};
     std::atomic<Bits> observed{},mismatch{};
     std::atomic<Figure> sampledFigure{Figure::sam};
-    std::atomic<unsigned> hairState{};
+    std::atomic<unsigned> hairState{},hoodState[2]{},exoState[2]{};
+    std::atomic<unsigned> hoodTrace[2]{},hoodMotion[2]{},exoCover[2][2]{};
     std::atomic<unsigned> samples{};
     std::atomic<bool> porterActive{};
     std::array<std::atomic<unsigned char>,4> cargoSignals{};
@@ -474,6 +539,11 @@ void onConfirm(void*,unsigned);
 inline constexpr DWORD bodyJump=0xe62440,bodyResume=0xe62212,confirmJump=0x15105df,confirmAction=0x15105f0;
 bool fixedModelPart(bool bandit,unsigned slot);
 bool modelVisible(bool bandit,unsigned slot,Bits look);
+inline constexpr DWORD sequenceComponentType=0x421c9d0;
+inline constexpr DWORD actorBindCall=0x41ef63,actorBindTarget=0x40de50;
+inline constexpr DWORD showerSkipCall=0x820805,continueSkipTarget=0x46ada0;
+bool onShowerSkip(BYTE* event);
+void onActorBind(BYTE*,BYTE*);
 void onModel(BYTE*);
 void onMainType(BYTE*,BYTE);
 void onParallelType(BYTE*,BYTE);

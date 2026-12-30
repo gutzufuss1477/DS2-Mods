@@ -1,13 +1,20 @@
 #include "overlay.h"
+#include "swimfit.h"
+#include "nape.h"
 #include <algorithm>
 #include <cstring>
 #include <cwchar>
+#include <cmath>
+#include <cstdint>
+#include <numeric>
 
 namespace porter {
 namespace {
 struct SourceChunk {unsigned file; unsigned long long offset; DWORD packed,dst,size;};
 struct Piece {int src; DWORD size;};
+struct HoodRange {DWORD offset,count;};
 #include "layers.h"
+#include "rainfit.h"
 // Decode one bounded LZ4 block. The generated plan selects exactly the
 // required local chunks, and the final private file must match its digest.
 bool decode(const std::vector<BYTE>& input,BYTE* output,size_t size) {
@@ -64,6 +71,23 @@ bool assemble(const wchar_t* parent,std::vector<BYTE>& output) {
             stream.insert(stream.end(),input+offset,input+offset+piece.size);
         }
     }
+    if (stream.size()!=12901986 || !rainfit::bindHoods(pool,stream)) return false;
+    const auto gather=[&](const auto& recipe,swim::Bytes& dst) {
+        for (const auto& piece:recipe) {
+            if (piece.src<0 || size_t(piece.src)+piece.size>pool.size()) return false;
+            dst.insert(dst.end(),pool.data()+piece.src,pool.data()+piece.src+piece.size);
+        }
+        return true;
+    };
+    swim::Bytes hair;
+    swim::Panel underlayer;
+    if (!gather(napeGuide,hair) || !makeNape(hair,underlayer)) return false;
+    underlayer.emit(stream);
+    swim::Bytes top,legs,arms;
+    swim::Suit outfit;
+    if (!gather(upperGuide,top) || !gather(lowerGuide,legs) ||
+        !gather(armGuide,arms) || !swim::make(top,legs,arms,outfit)) return false;
+    for (auto& panel:outfit) panel.emit(stream);
     if (stream.size()!=unpackedSize) return false;
     constexpr DWORD count=(unpackedSize+block-1)/block;
     constexpr DWORD header=32+32*count;

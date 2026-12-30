@@ -71,8 +71,9 @@ HANDLE selectGraph(HANDLE original,DWORD access,DWORD share,LPSECURITY_ATTRIBUTE
         CloseHandle(original);
         if (!applied.exchange(true)) {
             char msg[150]{};
-            if (mode==Mode::editor)
-                sprintf_s(msg,"GRAPH_OPEN | %s | Editor | Sam, Bandit, Porter, Fragile | links %.12s",choice->profile,choice->table.result);
+            if (mode==Mode::editor || mode==Mode::room || mode==Mode::swim)
+                sprintf_s(msg,"GRAPH_OPEN | %s | %s | Sam, Bandit, Porter, Fragile | links %.12s",
+                          choice->profile,choice->outfit,choice->table.result);
             else sprintf_s(msg,"GRAPH_OPEN | %s | %s | Suit 39986:3 | NPC %s | 88+4 helpers | links %.12s",
                       choice->profile,choice->outfit,mode==Mode::bandit?"54101":"53284",choice->table.result);
             record(msg);
@@ -192,6 +193,11 @@ void init() {
     const bool combined=editor && GetPrivateProfileIntW(L"MaskedPorter",L"RoomSwitch",0,ini)==1;
     if (editor && !combined && looks.isFragile()) {record("OFF | Fragile requires RoomSwitch=1");return;}
     if (editor) mode=combined?Mode::editor:looks.isBandit()?Mode::bandit:Mode::hood;
+    wardrobe::state.room.enabled=combined && GetPrivateProfileIntW(L"MaskedPorter",L"PrivateRoomSkin",0,ini)==1;
+    wardrobe::state.room.swim=wardrobe::state.room.enabled && GetPrivateProfileIntW(L"MaskedPorter",L"FragileSwim",0,ini)==1;
+    wardrobe::state.room.quickShower=wardrobe::state.room.swim &&
+        GetPrivateProfileIntW(L"MaskedPorter",L"FragileQuickShower",1,ini)==1;
+    if (wardrobe::state.room.enabled) mode=wardrobe::state.room.swim?Mode::swim:Mode::room;
     const bool useGraph=combined || !looks.sam();
     if (combined || (mode==Mode::bandit && !looks.sam())) {
         wchar_t parent[1024]{};
@@ -237,6 +243,8 @@ void init() {
             status==wardrobe::Status::critical?"EDITOR OFF | restoration failed":"EDITOR OFF | hooks unavailable");
         return;
     }
+    if (wardrobe::state.room.swim) record(wardrobe::state.room.quickShower?
+        "SHOWER | quick return enabled":"SHOWER | blackout only");
     if (combined) record(wardrobe::state.view.enabled?"VIEW | native menu support enabled":"VIEW | terminal preview disabled");
     if (wardrobe::state.view.enabled) {
         record(viewport.clean?"VIEW | separate 2D pass enabled":"VIEW | stock 2D pass");

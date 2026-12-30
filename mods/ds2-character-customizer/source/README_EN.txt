@@ -1,4 +1,4 @@
-DS2 CHARACTER CUSTOMIZER   ·   1.0.0
+DS2 CHARACTER CUSTOMIZER   ·   1.1.0
 DEATH STRANDING 2 ON THE BEACH   |   Steam PC 1.10.89.0   |   Windows x64
 by gutzufuss1477
 
@@ -11,6 +11,17 @@ The original Customize Look entry still works. There is no global hotkey.
 First launch and version upgrades start with Sam. Your saved NPC looks
 are retained. Later launches of this version remember the last character
 you saved. German game text selects German. All other settings use English.
+
+UPDATING FROM 1.0
+Back up MaskedPorter.characters.ini and any custom settings. Replace all
+three mod files, including package.00.00.core in the masked_porter folder.
+Keep your character profile. If you return to 1.0, restore its backup.
+
+NEW IN 1.1   ·   IMMERSION & EQUIPMENT
+Porter and Bandit can use automatic rain hoods and show an equipped
+exoskeleton. Porter has separate thigh straps. Fragile has two hairstyles.
+Your selected NPC can now stay in the private room in a base outfit.
+See PREVIEW AND LIMITS for the private room and shower options.
 
 INSTALLATION
 1. Close DS2. Keep your working x64 ASI loader. If you need one, follow
@@ -41,8 +52,24 @@ Bandit    Choose the collar, hood, pouches and individual armor groups.
           is incomplete. Experimental mode allows additional equipment.
 Fragile   Choose a top, bare hands or gloves, bracelet, cord and hand
           collar. Hiding the collar selects the closed top.
+          Choose dry or wet short hair under Hairstyle. The editor and
+          field use the same dry hair as the private room, with an extra
+          layer at the nape. The shower has its own hairstyle.
 Faces     Porter and bandit each have six face and eye pairs. The mask
           stays on. Differences show most clearly around the eyes.
+
+Hoods     The porter can wear the hood up or down. Hood · Auto follows the
+          game’s rain signal. On the bandit, Automatic switches between the
+          hood and collar. Choosing a helmet cancels Automatic. Preview shows
+          the raised hood in both automatic modes. In the field DS2 moves
+          the selected character’s hood with the original animation and
+          game sounds. This is experimental. Fabric may clip through the
+          collar or shift briefly as the hood comes to rest.
+Straps    Use the porter’s Equipment tab to toggle thigh straps independently
+          of cargo and mounts. In experimental mode, use the last tab.
+Skeleton  Follow game allows Sam’s equipped exoskeleton in the field for
+          both the porter and the bandit. Armor may clip through it. Its
+          effects stay active while equipped, even when hidden.
 
 Visible and Hidden control outfit parts. Follow game lets DS2 decide when
 a piece of equipment appears. It must actually be equipped. Hiding cargo
@@ -73,9 +100,23 @@ the controls. Selecting an option may reframe the camera. Manual zoom or
 rotation takes priority until you reset it. Alt+Tab pauses the editor.
 Returning to a different game menu discards the draft.
 
+In the private room, the saved character wears the base outfit. Porter
+and Bandit keep their selected face and wear their masks while eating and
+drinking. Fragile's shower fades to black after the close-up of the hands.
+Takes without that shot fade after the faucets. Once the screen is black,
+the mod asks DS2 to skip this shot. If unavailable, the scene plays
+behind the overlay. Set FragileQuickShower=0 in MaskedPorter.ini to
+keep the full timing and sound. Use borderless or windowed mode. Porter
+and Bandit keep Sam's shower. Set FragileSwim=0 in MaskedPorter.ini and
+restart the game to restore the original shower.
+Your field look returns when you leave the room. Sam keeps his normal
+appearance. Private room support is experimental. To restore
+the original room model, set PrivateRoomSkin=0 in MaskedPorter.ini and
+restart DS2.
+
 Character changes, bandit and Fragile are experimental. Some poses and
-equipment may overlap. Sam's animations and voice remain. The private room,
-cinematics and special outfits may show Sam. If switching is delayed, a
+equipment may overlap. Sam's animations and voice remain. Separate scenes
+and special outfits may show Sam. If switching is delayed, a
 regular suit reload can apply it, for example when leaving the private room.
 If the original customization screen stays open on exit, press Esc.
 Game updates or conflicting mods may cause crashes or disable the editor.

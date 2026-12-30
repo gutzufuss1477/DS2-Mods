@@ -39,8 +39,10 @@ bool verifyFile(const wchar_t* path,const char* expected,DWORD length) {
     return m.data && (!length || length==m.size) && digest(m.data,m.size,expected);
 }
 const Plan* choose(Mode mode,const BYTE* data,DWORD size) {
-    if (mode!=Mode::hood && mode!=Mode::vest && mode!=Mode::bandit && mode!=Mode::editor) return nullptr;
-    const char* outfit=mode==Mode::editor?"Editor":mode==Mode::bandit?"Bandit":mode==Mode::vest?"Vest":"Hood";
+    if (mode!=Mode::hood && mode!=Mode::vest && mode!=Mode::bandit &&
+        mode!=Mode::editor && mode!=Mode::room && mode!=Mode::swim) return nullptr;
+    const char* outfit=mode==Mode::swim?"Swim":mode==Mode::room?"Room":mode==Mode::editor?"Editor":
+        mode==Mode::bandit?"Bandit":mode==Mode::vest?"Vest":"Hood";
     for (const auto& p:plans) {
         if (p.graph.size==size && !strcmp(p.outfit,outfit) &&
             digest(data,size,p.graph.source)) return &p;
@@ -48,7 +50,7 @@ const Plan* choose(Mode mode,const BYTE* data,DWORD size) {
     return nullptr;
 }
 bool transform(const Change& plan,const BYTE* data,DWORD size,std::vector<BYTE>& dst) {
-    if (size!=plan.size || !data || plan.length<=size || plan.length-size>3072 ||
+    if (size!=plan.size || !data || plan.length<=size || plan.length-size>editCapacity ||
         !digest(data,size,plan.source)) return false;
     dst.clear();
     dst.reserve(plan.length);

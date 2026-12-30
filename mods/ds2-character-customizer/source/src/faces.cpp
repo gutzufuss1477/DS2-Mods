@@ -22,8 +22,9 @@ bool hidden(const BYTE* part) {return !part[0x2c] && !part[0x2d];}
 // Work on the owning model update thread. Return 1 on agreement, 2..8 for
 // diagnostic stages. No model pointer or view instance survives the call.
 unsigned selectFace(BYTE* table,const DWORD* keys,bool bandit,int count,unsigned target) {
-    const unsigned base=bandit?81:61;
-    if (count!=(bandit?95:76) || target>=std::size(pairs) || keys[base]!=0x29c63061) return 2;
+    const unsigned shift=count==suitCount(bandit)?9u:0u;
+    const unsigned base=(bandit?81u:61u)+shift;
+    if (count!=int(base)+(bandit?14:15)+(shift?10:0) || target>=std::size(pairs) || keys[base]!=0x29c63061) return 2;
     auto root=table+base*stride;
     auto owner=read<BYTE*>(root,8);
     auto parent=read<BYTE*>(root,0x10);
@@ -34,7 +35,7 @@ unsigned selectFace(BYTE* table,const DWORD* keys,bool bandit,int count,unsigned
     const int meshes=read<int>(model,0x58);
     if (meshes<12 || meshes>1024) return 4;
     bool used[1024]{};
-    for (unsigned i=bandit?84:62;i<=(bandit?84u:63u);++i) {
+    for (unsigned i=base+(bandit?3u:1u);i<=base+(bandit?3u:2u);++i) {
         auto mask=table+i*stride;
         if (read<BYTE*>(mask,8)!=owner) continue;
         const auto mesh=read<int>(mask,0x28);
@@ -44,7 +45,7 @@ unsigned selectFace(BYTE* table,const DWORD* keys,bool bandit,int count,unsigned
     bool aligned=true;
     for (unsigned i=0;i<std::size(pairs);++i) {
         const auto& p=pairs[i];
-        const unsigned index=bandit?p.bandit:p.porter;
+        const unsigned index=(bandit?p.bandit:p.porter)+shift;
         auto part=skin[i]=table+index*stride;
         for (unsigned j=0;j<2;++j) {
             auto ctl=part+j*stride;
