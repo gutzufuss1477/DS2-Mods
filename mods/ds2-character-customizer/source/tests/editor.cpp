@@ -1,4 +1,5 @@
 #include "../src/menu.cpp"
+#include "fade_window.h" // Regression coverage for the 1.1.0 overlay, test-only.
 #include "preview.h"
 #include "fixture.h"
 #include <array>
@@ -697,6 +698,12 @@ void exerciseSwitch(BYTE* select,BYTE* accept,BYTE* idle,BYTE* scene,RoomSkin::C
                 put(link,0x48,actor);onModel(component);REQUIRE(!fade.start);
                 put(link,0x48,owner);onModel(component);
                 REQUIRE(fade.shot==ShowerFade::hands && fade.frame==122);
+                REQUIRE(!diag::observation.load());
+                state.room.traceShower=true;
+                onModel(component);
+                state.room.traceShower=false;
+                REQUIRE((diag::observation.load()&1023)==122 && ((diag::observation.load()>>10)&8191)==789);
+                diag::observation=0;
                 REQUIRE(wash()==sport.data && fade.frame==122);
                 REQUIRE(fade.alpha(fade.start.load()+5100)==255);
                 confirmed();REQUIRE(!fade.start && !fade.opacity);
@@ -3142,6 +3149,40 @@ void checkPreview(const wchar_t* exe,const wchar_t* destination) {
     puts("PASS  Offline geometry fixtures, original streams. Terminal panel, pointer and keyboard isolation");
 }
 int wmain(int argc,wchar_t** argv) {
+    {
+        using namespace wardrobe::diag;
+        Reporter r{};
+        std::vector<std::string> logLines;
+        auto sampleLog=[&](const char* msg) {logLines.emplace_back(msg);};
+        const auto t=0x1000007ull;
+        for (const auto& take:catalog) {
+            REQUIRE(ShowerFade::mainShot(take.key,int(take.end)));
+            REQUIRE(!identifyTake(take.key,int(take.end+1)));
+            publish(1,take.key,int(take.end),int(take.end-1),t,false);
+            REQUIRE(((observation.load()>>10)&8191)==take.id);
+        }
+        observation=0;
+        publish(1,ShowerFade::hands,765,765,t,false);
+        publish(1,ShowerFade::hands,765,-1,t,false);
+        publish(1,0,765,43,t,false);
+        REQUIRE(!observation.load());
+        publish(1,ShowerFade::hands,765,331,t-10,false);
+        r.report(t,1,true,1,9,0,observation.load(),sampleLog);
+        REQUIRE(logLines.size()==2 && logLines[1].find("seq=789 frame=331 via=model")!=std::string::npos);
+        publish(1,ShowerFade::hands,765,332,t+10,false);
+        r.report(t+11,1,true,1,9,0,observation.load(),sampleLog);
+        REQUIRE(logLines.size()==2);
+        r.report(t+400,1,true,1,9,0,observation.load(),sampleLog);
+        REQUIRE(logLines.size()==2);
+        r.report(t+401,2,true,1,9,0,observation.load(),sampleLog);
+        REQUIRE(logLines.size()==4 && logLines[2].find("event=end")!=std::string::npos);
+        publish(2,ShowerFade::hands,765,32,t+402,true);
+        r.report(t+403,2,true,1,9,0,observation.load(),sampleLog);
+        REQUIRE(logLines.size()==5 && logLines[4].find("via=actor")!=std::string::npos);
+        r.report(t+405,2,false,1,9,0,0,sampleLog);
+        REQUIRE(logLines.size()==6);
+        observation=0;
+    }
     if (argc!=3) return 2;
     wchar_t env[1024]{};
     if (const DWORD len=GetEnvironmentVariableW(L"PORTER_TEST_LOOK",env,1024)) {

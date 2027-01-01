@@ -46,6 +46,9 @@ struct Mapping {
 bool publish(const wchar_t* folder, const Change& plan, const Mapping& src, wchar_t (&path)[1024], bool table);
 bool readBlock(const wchar_t*,unsigned long long,DWORD,BYTE*,DWORD);
 bool fillStitches(BYTE*,DWORD);
+inline constexpr wchar_t skinName[]=L"c82c1f03f5504322f3426844ba7f0c188730810d7d4b4e2278c3dfb285ca1a42.stream";
+inline constexpr wchar_t panelsName[]=L"fragile-h3.bin";
+bool verifySkin(const wchar_t* dir);
 bool prepareLayers(const wchar_t* parent,const wchar_t* dir);
 bool transportRead(DWORD access,DWORD disp,DWORD flags);
 bool targetPath(const wchar_t* path,const wchar_t* game,const wchar_t* trike);

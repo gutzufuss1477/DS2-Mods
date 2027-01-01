@@ -45,6 +45,10 @@ void loader(const wchar_t* mod,fs::path config) {
     checkSwimLayout();
     TEST(settings((config/"MaskedPorter.ini").c_str())==Mode::hood);
     TEST(verifyFile((config/"package.00.00.core").c_str(),selectorHash,selectorSize));
+    TEST(verifySkin(config.c_str()));
+    wardrobe::RoomSkin room{};
+    configureRoom(room,true,(config/"MaskedPorter.ini").c_str());
+    TEST(room.enabled && room.swim && !room.quickShower && !room.traceShower);
     TEST(!verifyFile(mod,selectorHash,selectorSize));
     TEST(!verifyFile(mod,steamHash));
     HMODULE lib=LoadLibraryW(mod);TEST(lib);
@@ -60,6 +64,18 @@ void loader(const wchar_t* mod,fs::path config) {
     TEST(targetPath(L"LocalCacheWinGame\\package\\streaming_graph.core",L"",L""));
     TEST(!targetPath(L"LocalCacheWinGame\\package\\streaming_links.stream",L"",L""));
     const auto temp=fs::absolute("settings-"+std::to_string(GetCurrentProcessId())+".ini");TEST(!fs::exists(temp));
+    {std::ofstream out(temp);out<<"[MaskedPorter]\nPrivateRoomSkin=1\nFragileSwim=1\n"
+        "FragileQuickShower=1\nFragileDiagnostics=1\n";}
+    room.quickShower=true;
+    configureRoom(room,true,temp.c_str());
+    TEST(room.enabled && room.swim && !room.quickShower && room.traceShower);
+    configureRoom(room,false,temp.c_str());
+    TEST(!room.enabled && !room.swim && !room.quickShower && !room.traceShower);
+    {std::ofstream out(temp);out<<"[MaskedPorter]\nPrivateRoomSkin=1\nFragileSwim=0\n"
+        "FragileQuickShower=1\nFragileDiagnostics=1\n";}
+    configureRoom(room,true,temp.c_str());
+    TEST(room.enabled && !room.swim && !room.quickShower && !room.traceShower);
+    puts("PASS  H3 full playback with 1.1.0 settings, original shower and optional diagnostics");
     for(const auto s:{"Vest","Hood","Bandit","madeup",""}) {
         {std::ofstream out(temp);out<<"[MaskedPorter]\nEnabled=1\nOutfit="<<s;}
         TEST(settings(temp.c_str())==(!strcmp(s,"Bandit")?Mode::bandit:!strcmp(s,"Vest") ? Mode::vest : !strcmp(s,"Hood") ? Mode::hood : Mode::invalid));
@@ -70,7 +86,7 @@ void loader(const wchar_t* mod,fs::path config) {
     TEST(settings(temp.c_str())==Mode::invalid);
     std::puts("PASS loader, switches, companion metadata, write, unrelated and missing path guards");
 }
-void graph(const fs::path& dir,bool trike) {
+void graph(const fs::path& dir,bool trike,const fs::path& config) {
     auto src=dir/"streaming_graph.core";
     auto links=dir/"streaming_links.stream";
     auto tmp=fs::absolute("host-"+std::to_string(GetCurrentProcessId()));
@@ -81,11 +97,26 @@ void graph(const fs::path& dir,bool trike) {
     TEST(fs::create_directory(tmp/"package"));
     wcscpy_s(packageFolder,(tmp/"package").c_str());
     if (!trike) {
+        const auto pkg=tmp/"package";
+        TEST(!verifySkin(packageFolder));
+        TEST(fs::copy_file(config/skinName,pkg/skinName));
+        TEST(verifySkin(packageFolder));
+        fs::resize_file(pkg/skinName,100);
+        TEST(!verifySkin(packageFolder));
+        TEST(fs::remove(pkg/skinName));
+        TEST(!prepareLayers(dir.c_str(),packageFolder));
+        TEST(fs::copy_file(config/panelsName,pkg/panelsName));
+        {std::fstream bad(pkg/panelsName,std::ios::in|std::ios::out|std::ios::binary);
+         const int first=bad.get();TEST(first!=EOF);bad.seekp(0);bad.put(char(first^1));}
+        TEST(!prepareLayers(dir.c_str(),packageFolder));
+        TEST(fs::remove(pkg/panelsName));
+        TEST(fs::copy_file(config/panelsName,pkg/panelsName));
         TEST(!prepareLayers(tmp.c_str(),packageFolder));
         TEST(prepareLayers(dir.c_str(),packageFolder));
+        TEST(fs::remove(pkg/panelsName));
         TEST(prepareLayers(tmp.c_str(),packageFolder));
         const auto layers=fs::directory_iterator(tmp/"package")->path();
-        TEST(fs::file_size(layers)>8000000);
+        TEST(verifyFile(layers.c_str(),"285dd47b49b06d7dc1a524b7b87c05f1e69be6ad7961b385d0eed3d972b33297",20240834));
         fs::resize_file(layers,100);
         TEST(!prepareLayers(dir.c_str(),packageFolder) && fs::file_size(layers)==100);
         TEST(fs::remove(layers));
@@ -208,6 +239,10 @@ void graph(const fs::path& dir,bool trike) {
 }
 }
 int wmain(int argc,wchar_t** argv) {
+    if (argc==5 && !wcscmp(argv[1],L"graph")) {
+        graph(argv[2],!wcscmp(argv[3],L"Trike10"),argv[4]);
+        return 0;
+    }
     if (argc!=4) return 2;
     if (!wcscmp(argv[1],L"stage-bandit")) {
         TEST(fs::is_regular_file(argv[2]) && !fs::exists(argv[3]));
@@ -221,5 +256,5 @@ int wmain(int argc,wchar_t** argv) {
         return 0;
     }
     if (!wcscmp(argv[1],L"loader")) loader(argv[2],argv[3]);
-    else graph(argv[2],!wcscmp(argv[3],L"Trike10"));
+    else return 2;
 }

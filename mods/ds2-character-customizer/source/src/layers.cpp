@@ -45,7 +45,7 @@ bool decode(const std::vector<BYTE>& input,BYTE* output,size_t size) {
     }
     return false;
 }
-bool assemble(const wchar_t* parent,std::vector<BYTE>& output) {
+bool assemble(const wchar_t* parent,const wchar_t* dir,std::vector<BYTE>& output) {
     constexpr DWORD block=262144;
     std::vector<BYTE> pool(std::size(chunks)*block);
     for (const auto& c:chunks) {
@@ -83,11 +83,15 @@ bool assemble(const wchar_t* parent,std::vector<BYTE>& output) {
     swim::Panel underlayer;
     if (!gather(napeGuide,hair) || !makeNape(hair,underlayer)) return false;
     underlayer.emit(stream);
-    swim::Bytes top,legs,arms;
-    swim::Suit outfit;
-    if (!gather(upperGuide,top) || !gather(lowerGuide,legs) ||
-        !gather(armGuide,arms) || !swim::make(top,legs,arms,outfit)) return false;
-    for (auto& panel:outfit) panel.emit(stream);
+    // Append the four fitted H3 panels to the layers reconstructed from the game.
+    // Hash the same mapping that is copied. Never fall back to the old panel layout.
+    wchar_t path[1200]{};
+    if (swprintf_s(path,L"%s\\%s",dir,panelsName)<0) return false;
+    File file(CreateFileW(path,GENERIC_READ,FILE_SHARE_READ,nullptr,OPEN_EXISTING,0,nullptr));
+    Mapping panels(file.h);
+    if (!panels.data || panels.size!=7011770 || !digest(panels.data,panels.size,
+        "2a9eeea6d725cecc069770e407e17fcb63078c320ae6effeb5f9f90aa6aabfe7")) return false;
+    stream.insert(stream.end(),panels.data,panels.data+panels.size);
     if (stream.size()!=unpackedSize) return false;
     constexpr DWORD count=(unpackedSize+block-1)/block;
     constexpr DWORD header=32+32*count;
@@ -121,6 +125,11 @@ bool fillStitches(BYTE* dst,DWORD size) {
     if (size>sizeof seams) return false;
     std::memcpy(dst,seams,size);return true;
 }
+bool verifySkin(const wchar_t* dir) {
+    wchar_t path[1200]{};
+    return swprintf_s(path,L"%s\\%s",dir,skinName)>=0 &&
+        verifyFile(path,"c82c1f03f5504322f3426844ba7f0c188730810d7d4b4e2278c3dfb285ca1a42",11206660);
+}
 bool prepareLayers(const wchar_t* parent,const wchar_t* dir) try {
     DWORD attr=GetFileAttributesW(dir);
     if ((attr&(FILE_ATTRIBUTE_DIRECTORY|FILE_ATTRIBUTE_REPARSE_POINT))!=FILE_ATTRIBUTE_DIRECTORY) return false;
@@ -129,7 +138,7 @@ bool prepareLayers(const wchar_t* parent,const wchar_t* dir) try {
         swprintf_s(temp,L"%s\\layers-%lu-%llu.partial",dir,GetCurrentProcessId(),GetTickCount64())<0) return false;
     if (GetFileAttributesW(filename)!=INVALID_FILE_ATTRIBUTES) return verifyFile(filename,layerHash,layerSize);
     std::vector<BYTE> output;
-    if (!assemble(parent,output)) return false;
+    if (!assemble(parent,dir,output)) return false;
     bool done=false;
     {
         File f(CreateFileW(temp,GENERIC_WRITE,0,nullptr,CREATE_NEW,FILE_ATTRIBUTE_NORMAL,nullptr));

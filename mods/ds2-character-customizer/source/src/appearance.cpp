@@ -1,4 +1,5 @@
 #include "editor.h"
+#include "telemetry.h"
 #include <cstring>
 namespace wardrobe {
 State state;
@@ -898,6 +899,8 @@ static void observeShower(const BYTE* sequence,const BYTE* wetBinding,ULONGLONG 
     int length=0;
     DWORD key=sequence?showerKey(sequence,length):0;
     const int current=sequence?at<int>(sequence,0x34c):-1;
+    if (state.room.traceShower)
+        diag::publish(state.room.showers.load(),key,length,current,now,wetBinding!=nullptr);
     // The linked sequence can expose a parent resource during startup.
     // Only actor 2816:50 belongs to the hands take. Check its full UUID
     // as well as its duration since 2816:47 also runs for 765 frames.

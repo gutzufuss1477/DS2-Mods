@@ -456,6 +456,7 @@ struct RoomSkin {
     bool enabled{};
     bool swim{};
     bool quickShower{};
+    bool traceShower{};
     using ContinueSkip=bool(*)(BYTE*);
     ContinueSkip continueSkip{};
     std::atomic<unsigned> quickRequests{},quickFrame{};

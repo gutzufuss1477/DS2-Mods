@@ -1,4 +1,4 @@
-DS2 CHARACTER CUSTOMIZER   ·   1.1.0
+DS2 CHARACTER CUSTOMIZER   ·   1.1.1-rc1
 DEATH STRANDING 2 ON THE BEACH   |   Steam PC 1.10.89.0   |   Windows x64
 von gutzufuss1477
 
@@ -13,11 +13,12 @@ Deine gespeicherten NPC-Looks bleiben erhalten. Bei weiteren Starts derselben
 Version lädt die Mod die zuletzt gespeicherte Figur. Mit deutscher Textsprache
 ist der Editor deutsch. Bei allen anderen Einstellungen erscheint er englisch.
 
-UPDATE VON 1.0
-Sichere MaskedPorter.characters.ini und deine individuellen Einstellungen.
-Ersetze alle drei Mod-Dateien, auch package.00.00.core im Ordner
-masked_porter. Behalte deine Profildatei. Bei einer Rückkehr zu 1.0
-stellst du die Sicherung wieder her.
+ENTWICKLUNGSVERSION   ·   FRAGILE H3
+Sichere dein bisheriges Modpaket, deine Einstellungen und
+MaskedPorter.characters.ini. Ersetze die fünf Moddateien gemeinsam.
+Behalte deine Profildatei. Die Mod ignoriert FragileQuickShower in alten
+INI-Dateien. Du kannst die Szene weiterhin manuell überspringen, wenn
+das Spiel diese Funktion anbietet.
 
 NEU IN 1.1   ·   IMMERSION UND AUSRÜSTUNG
 Porter und Bandit können ihre Kapuze bei Regen automatisch aufsetzen und
@@ -33,11 +34,14 @@ INSTALLATION
 2. Deaktiviere Sam Equipment Visibility. Vermeide weitere Mods, die das
    Spielermodell ersetzen.
 3. Entpacke das ZIP direkt im Ordner mit DS2.exe. Behalte die Ordnerstruktur
-   bei. Prüfe, ob diese drei Dateien relativ zum Spielordner vorhanden sind.
+   bei. Prüfe, ob diese fünf Dateien relativ zum Spielordner vorhanden sind.
 
    MaskedPorter.asi
    MaskedPorter.ini
    LocalCacheWinGame\package\masked_porter\package.00.00.core
+
+   Im selben Unterordner liegen fragile-h3.bin und die mit c82c1f03
+   beginnende .stream-Datei.
 
    Die gleichnamige Originaldatei im übergeordneten Ordner muss erhalten
    bleiben. Die Mod erzeugt aus deinen Spieldaten lokale Dateien. Sie braucht
@@ -114,15 +118,13 @@ verwirft den Entwurf.
 
 Im Privatraum trägt die gespeicherte Figur den Grundanzug. Porter und
 Bandit behalten das gewählte Gesicht. Beim Essen und Trinken bleiben die
-Masken auf. Bei Fragile wird das Bild nach der Handaufnahme schwarz.
-Ohne Handaufnahme beginnt die Blende direkt nach den Armaturen.
-Sobald das Bild schwarz ist, versucht die Mod, diese Aufnahme mit
-der Spielfunktion zu überspringen. Falls das nicht möglich ist, läuft
-die Szene im Hintergrund weiter. Mit FragileQuickShower=0 in
-MaskedPorter.ini behältst du die volle Dauer samt Ton. Die Blende benötigt
-Fenstermodus oder ein randloses Fenster. Bei Porter und Bandit zeigt
-die Dusche weiter Sam. FragileSwim=0 in MaskedPorter.ini stellt nach
-einem Neustart die Originaldusche wieder her. Beim Verlassen kommt
+Masken auf. Bei Fragile läuft die Dusche mit ihrem neuen
+Modell in voller Länge. Je nach Licht kann am Hals ein Farbunterschied
+sichtbar sein. Einzelne Posen können Überschneidungen zeigen.
+Mit FragileDiagnostics=1 in MaskedPorter.ini
+protokolliert die Mod die Szene und die Bildnummer in MaskedPorter.log.
+Bei Porter und Bandit zeigt die Dusche weiterhin Sam. FragileSwim=0
+stellt nach einem Neustart die Originaldusche wieder her. Beim Verlassen kommt
 der gewohnte Look zurück. Sam behält sein normales Verhalten. Die Funktion
 für den Privatraum ist experimentell. Mit PrivateRoomSkin=0 in MaskedPorter.ini und einem Neustart
 verwendet DS2 im Privatraum wieder das Originalmodell.

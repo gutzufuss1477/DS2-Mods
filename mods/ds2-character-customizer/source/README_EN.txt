@@ -1,4 +1,4 @@
-DS2 CHARACTER CUSTOMIZER   ·   1.1.0
+DS2 CHARACTER CUSTOMIZER   ·   1.1.1-rc1
 DEATH STRANDING 2 ON THE BEACH   |   Steam PC 1.10.89.0   |   Windows x64
 by gutzufuss1477
 
@@ -12,10 +12,11 @@ First launch and version upgrades start with Sam. Your saved NPC looks
 are retained. Later launches of this version remember the last character
 you saved. German game text selects German. All other settings use English.
 
-UPDATING FROM 1.0
-Back up MaskedPorter.characters.ini and any custom settings. Replace all
-three mod files, including package.00.00.core in the masked_porter folder.
-Keep your character profile. If you return to 1.0, restore its backup.
+DEVELOPMENT BUILD   ·   FRAGILE H3
+Back up the current package, settings and MaskedPorter.characters.ini.
+Replace the five mod files together and keep your character profile.
+This version ignores FragileQuickShower in older INI files. The game
+still lets you skip manually where available.
 
 NEW IN 1.1   ·   IMMERSION & EQUIPMENT
 Porter and Bandit can use automatic rain hoods and show an equipped
@@ -29,11 +30,14 @@ INSTALLATION
    and use the x64 release. The loader is separate.
 2. Disable Sam Equipment Visibility. Avoid other player model replacers.
 3. Extract the ZIP beside DS2.exe, keeping the folder structure. Check
-   that these three files are in place relative to the game directory.
+   that these five files are in place relative to the game directory.
 
    MaskedPorter.asi
    MaskedPorter.ini
    LocalCacheWinGame\package\masked_porter\package.00.00.core
+
+   The same subfolder also contains fragile-h3.bin and the .stream file
+   whose name begins with c82c1f03.
 
    Never replace the original package in the parent folder. The mod builds
    local data in its own subfolder using your game installation. Make sure
@@ -102,13 +106,11 @@ Returning to a different game menu discards the draft.
 
 In the private room, the saved character wears the base outfit. Porter
 and Bandit keep their selected face and wear their masks while eating and
-drinking. Fragile's shower fades to black after the close-up of the hands.
-Takes without that shot fade after the faucets. Once the screen is black,
-the mod asks DS2 to skip this shot. If unavailable, the scene plays
-behind the overlay. Set FragileQuickShower=0 in MaskedPorter.ini to
-keep the full timing and sound. Use borderless or windowed mode. Porter
-and Bandit keep Sam's shower. Set FragileSwim=0 in MaskedPorter.ini and
-restart the game to restore the original shower.
+drinking. Fragile's shower plays in full with the H3 model. A neck
+color difference can remain under some lighting. Some poses may clip.
+FragileDiagnostics=1 logs the scene and frame in MaskedPorter.log.
+Porter and Bandit keep Sam's shower. Set FragileSwim=0 and restart the
+game to restore the original shower.
 Your field look returns when you leave the room. Sam keeps his normal
 appearance. Private room support is experimental. To restore
 the original room model, set PrivateRoomSkin=0 in MaskedPorter.ini and

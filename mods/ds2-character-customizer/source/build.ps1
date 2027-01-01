@@ -7,9 +7,14 @@ $ErrorActionPreference='Stop'
 if ((Get-FileHash -LiteralPath (Join-Path $Game 'DS2.exe')).Hash -ne 'BF3D1C665545930BC850D8F5DF486F7395885BB729D4FD408FDB03390DE0765B') {throw 'Requires Steam PC 1.10.89.0'}
 $selector = Join-Path $PSScriptRoot 'config\package.00.00.core'
 if (!(Test-Path -LiteralPath $selector -PathType Leaf) -or
-    (Get-FileHash -LiteralPath $selector).Hash -ne '9223C826DE60283C918929810A3696D1C0954881B9EC44484BF9DEC38955DA6A') {
+    (Get-FileHash -LiteralPath $selector).Hash -ne '1E7EC02D0947C8F917A6332DFFB4E70076B458FE40EDB1218462E2B9F0545F0B') {
     throw 'Missing or incorrect selector. See the source build instructions in ../README.md.'
 }
+$skinHash='c82c1f03f5504322f3426844ba7f0c188730810d7d4b4e2278c3dfb285ca1a42'
+$panels=Join-Path $PSScriptRoot 'config\fragile-h3.bin'
+$skin=Join-Path $PSScriptRoot "config\$skinHash.stream"
+if ((Get-FileHash -LiteralPath $panels).Hash -ne '2a9eeea6d725cecc069770e407e17fcb63078c320ae6effeb5f9f90aa6aabfe7' -or
+    (Get-FileHash -LiteralPath $skin).Hash -ne $skinHash) {throw 'H3 input mismatch'}
 $build = $BuildDir
 cmake -S $PSScriptRoot -B $build -G 'Visual Studio 17 2022' -A x64 "-DDS2_ROOT:PATH=$Game" "-DTRIKE_ROOT:PATH=$Trike" -DBUILD_TESTING=ON
 if ($LASTEXITCODE) {throw 'CMake configure failed'}
@@ -21,6 +26,8 @@ $files=[ordered]@{
     'MaskedPorter.asi' = (Join-Path $build 'Release\MaskedPorter.asi')
     'MaskedPorter.ini' = (Join-Path $PSScriptRoot 'config\MaskedPorter.ini')
     'LocalCacheWinGame/package/masked_porter/package.00.00.core' = (Join-Path $PSScriptRoot 'config\package.00.00.core')
+    'LocalCacheWinGame/package/masked_porter/fragile-h3.bin' = $panels
+    "LocalCacheWinGame/package/masked_porter/$skinHash.stream" = $skin
     'README_MaskedPorter_DE.txt' = (Join-Path $PSScriptRoot 'README_DE.txt')
     'README_MaskedPorter_EN.txt' = (Join-Path $PSScriptRoot 'README_EN.txt')
 }

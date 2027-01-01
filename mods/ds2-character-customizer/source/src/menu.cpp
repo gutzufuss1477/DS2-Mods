@@ -1,6 +1,6 @@
 #include "editor.h"
+#include "telemetry.h"
 #include "framing.h"
-#include "fade_window.h"
 #include "pad.h"
 #include "language.h"
 #include "zoom.h"
@@ -1000,8 +1000,7 @@ void run(HMODULE instance,const wchar_t* file,Looks init,void(*log)(const char*)
     if (!app.win || !app.shield) {
         log("EDITOR | input windows unavailable");
     } else log("EDITOR | ready | terminal entry only");
-    FadeWindow curtain;
-    if (state.room.swim && !curtain.create(instance)) log("SHOWER | blackout window unavailable");
+    diag::Reporter telemetry;
     unsigned prevCreate=0,lastRoutes[2]{},lastUnknown=0;
     ULONGLONG nextLog=0;
     unsigned lastStage=0,priorPick=0,priorReject=0;
@@ -1026,7 +1025,6 @@ void run(HMODULE instance,const wchar_t* file,Looks init,void(*log)(const char*)
         DWORD pid{};GetWindowThreadProcessId(fg,&pid);
         bool playing=fg && fg!=app.win && pid==GetCurrentProcessId() &&
             !IsIconic(fg) && IsWindowVisible(fg) && !(GetWindowLongPtrW(fg,GWL_EXSTYLE)&WS_EX_TOOLWINDOW);
-        if (state.room.swim) curtain.tick(playing?fg:nullptr,t,log);
         if (const auto issued=state.issuedFor.exchange(0)) {
             char note[100]{};
             sprintf_s(note,"REFRESH | issued n=%u",issued);log(note);
@@ -1039,6 +1037,9 @@ void run(HMODULE instance,const wchar_t* file,Looks init,void(*log)(const char*)
             const auto visit=state.room.visits.load(),actors=state.room.observed.load();
             const auto showers=state.room.showers.load(),seen=state.room.showerSeen.load();
             const auto wetHair=state.room.waterHair.load();
+            if (state.room.traceShower)
+                telemetry.report(t,showers,state.room.showerActive.load(),seen,wetHair,state.room.showerGuard.load(),
+                                 diag::observation.load(std::memory_order_relaxed),log);
             if (showers && (priorShowers!=showers || priorSwimSeen!=seen || priorWaterHair!=wetHair)) {
                 char note[100]{};
                 const auto guard=state.room.showerGuard.load();

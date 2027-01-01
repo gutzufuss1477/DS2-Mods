@@ -137,6 +137,14 @@ bool attach(BYTE* base) {
     }
     return ok;
 }
+// Legacy profiles can carry FragileQuickShower=1 from 1.1.0.
+// Always leave playback and the decision to skip to the player.
+void configureRoom(wardrobe::RoomSkin& room,bool combined,const wchar_t* ini) {
+    room.enabled=combined && GetPrivateProfileIntW(L"MaskedPorter",L"PrivateRoomSkin",0,ini)==1;
+    room.swim=room.enabled && GetPrivateProfileIntW(L"MaskedPorter",L"FragileSwim",0,ini)==1;
+    room.quickShower=false;
+    room.traceShower=room.swim && GetPrivateProfileIntW(L"MaskedPorter",L"FragileDiagnostics",0,ini)==1;
+}
 #ifndef PORTER_TEST
 HMODULE self{};
 void init() {
@@ -193,16 +201,16 @@ void init() {
     const bool combined=editor && GetPrivateProfileIntW(L"MaskedPorter",L"RoomSwitch",0,ini)==1;
     if (editor && !combined && looks.isFragile()) {record("OFF | Fragile requires RoomSwitch=1");return;}
     if (editor) mode=combined?Mode::editor:looks.isBandit()?Mode::bandit:Mode::hood;
-    wardrobe::state.room.enabled=combined && GetPrivateProfileIntW(L"MaskedPorter",L"PrivateRoomSkin",0,ini)==1;
-    wardrobe::state.room.swim=wardrobe::state.room.enabled && GetPrivateProfileIntW(L"MaskedPorter",L"FragileSwim",0,ini)==1;
-    wardrobe::state.room.quickShower=wardrobe::state.room.swim &&
-        GetPrivateProfileIntW(L"MaskedPorter",L"FragileQuickShower",1,ini)==1;
+    configureRoom(wardrobe::state.room,combined,ini);
+    if (wardrobe::state.room.swim && !verifySkin(packageFolder)) {
+        record("OFF | Missing or incorrect Fragile skin stream");return;
+    }
     if (wardrobe::state.room.enabled) mode=wardrobe::state.room.swim?Mode::swim:Mode::room;
     const bool useGraph=combined || !looks.sam();
     if (combined || (mode==Mode::bandit && !looks.sam())) {
         wchar_t parent[1024]{};
         if (swprintf_s(parent,L"%s\\LocalCacheWinGame\\package",root)<0 || !prepareLayers(parent,packageFolder)) {
-            record("OFF | Bandit equipment stream unavailable");return;
+            record("OFF | Outfit layers unavailable, check the H3 panel file and cache");return;
         }
     }
     wardrobe::state.combined=combined;
@@ -243,8 +251,9 @@ void init() {
             status==wardrobe::Status::critical?"EDITOR OFF | restoration failed":"EDITOR OFF | hooks unavailable");
         return;
     }
-    if (wardrobe::state.room.swim) record(wardrobe::state.room.quickShower?
-        "SHOWER | quick return enabled":"SHOWER | blackout only");
+    if (wardrobe::state.room.traceShower)
+        record("DS2TRACE | v=1 event=ready profile=43774 cadenceMs=100");
+    if (wardrobe::state.room.swim) record("SHOWER | Fragile H3 full scene");
     if (combined) record(wardrobe::state.view.enabled?"VIEW | native menu support enabled":"VIEW | terminal preview disabled");
     if (wardrobe::state.view.enabled) {
         record(viewport.clean?"VIEW | separate 2D pass enabled":"VIEW | stock 2D pass");
