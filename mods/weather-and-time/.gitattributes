@@ -1,0 +1,4 @@
+* text=auto eol=lf
+*.png binary
+source/README_*.txt -text whitespace=cr-at-eol
+source/WeatherTime.ini -text whitespace=cr-at-eol

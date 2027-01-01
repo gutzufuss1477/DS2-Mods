@@ -1,0 +1,23 @@
+{
+  "name": "Weather and Time Control - Custom Daily Schedules",
+  "game": "DEATH STRANDING 2: ON THE BEACH",
+  "nexusGame": "deathstranding2onthebeach",
+  "nexusModId": 140,
+  "nexusUrl": "https://www.nexusmods.com/deathstranding2onthebeach/mods/140",
+  "pageVersion": "0.5.0",
+  "sourceStatus": "source-published",
+  "sourceVersion": "0.5.0",
+  "sourceTag": "weather-and-time-v0.5.0-beta",
+  "asiSha256": "c0957202ae6a7d0e70c6fe4135b717a81f991dae9d221f8a90822f9977e46eb6",
+  "currentFiles": [
+    {
+      "fileId": 689,
+      "name": "Weather and Time Control 0.5.0 Beta",
+      "version": "0.5.0",
+      "category": "MAIN",
+      "sha256": "eb394456498a8abb06290e293e704d2aa869c7b6465bf8ea5d2b306f1da65b2f",
+      "bytes": 136206,
+      "downloadUrl": "https://www.nexusmods.com/deathstranding2onthebeach/mods/140?tab=files&file_id=689"
+    }
+  ]
+}

@@ -34,6 +34,7 @@ Current Nexus-published mods by gutzufuss1477. Names and file versions follow Ne
 | [Catapult Pod Range - Smooth Steering and Flight Preview](mods/catapult-pod-range/) | [1.2.0](https://www.nexusmods.com/deathstranding2onthebeach/mods/131) |
 | [Open Roads - Level 2 Roads Without Roofs](mods/open-roads/) | [1.0.0](https://www.nexusmods.com/deathstranding2onthebeach/mods/135) · [GitHub release](https://github.com/gutzufuss1477/DS2-Mods/releases/tag/open-roads-v1.0.0) |
 | [Extended Garage - DS1 Reverse Trike - Transporter - Roadster](mods/reverse-trike/) | [1.0.1](https://www.nexusmods.com/deathstranding2onthebeach/mods/136) · [GitHub release](https://github.com/gutzufuss1477/DS2-Mods/releases/tag/extended-garage-v1.0.1) |
+| [Weather and Time Control - Custom Daily Schedules](mods/weather-and-time/) | [0.5.0 beta](https://www.nexusmods.com/deathstranding2onthebeach/mods/140) |
 
 ## Prepared releases
 
