@@ -4,18 +4,21 @@
   "nexusGame": "deathstranding2onthebeach",
   "nexusModId": 69,
   "nexusUrl": "https://www.nexusmods.com/deathstranding2onthebeach/mods/69",
-  "pageVersion": "1",
-  "sourceStatus": "release-workspace",
-  "sourceNote": "Source from the published-release workspace; binaries are downloaded from Nexus. No new runtime test was performed for this source import.",
+  "pageVersion": "1.1.0",
+  "sourceStatus": "source-published",
+  "sourceNote": "Standalone ASI and INI for Steam PC 1.10.89.0. Terrain changes tested offline. In-game confirmation pending.",
   "currentFiles": [
     {
-      "fileId": 258,
-      "name": "DS2 Construction Anywhere V1.0.0",
-      "version": "1",
+      "fileId": 688,
+      "name": "Construction Anywhere 1.1.0",
+      "version": "1.1.0",
       "category": "MAIN",
-      "sha256": "274b3ffa141523466a8f79cad144e9bc0722315c0015d09fb4f178ce3a9ec9fa",
-      "bytes": 4614,
-      "downloadUrl": "https://www.nexusmods.com/deathstranding2onthebeach/mods/69?tab=files&file_id=258"
+      "sha256": "e7fcf53b8878b5ff887e44c884f85322d4aa139512f57842d923742817612e46",
+      "bytes": 5930,
+      "downloadUrl": "https://www.nexusmods.com/deathstranding2onthebeach/mods/69?tab=files&file_id=688"
     }
-  ]
+  ],
+  "sourceVersion": "1.1.0",
+  "asiSha256": "b8ccab8bc377475980badda2a9065e964a07cc02be90445b2d74e63afe829225",
+  "sourceTag": "construction-anywhere-v1.1.0"
 }

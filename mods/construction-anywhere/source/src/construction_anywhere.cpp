@@ -7,20 +7,30 @@ extern "C" void* memcpy(void* destination,const void* source,SIZE_T count){
     return destination;
 }
 
-#define MOD_VERSION "1.0.0"
+#define MOD_VERSION "1.1.0"
 #define EXPECTED_TIMESTAMP 0x6A3DAE46u
 #define EXPECTED_IMAGE_SIZE 0x0B292000u
 #define SIGNATURE_SIZE 20u
-#define RET_OPCODE 0xC3u
 
 static HMODULE g_self=0;
 static HANDLE g_log=INVALID_HANDLE_VALUE;
 static bool g_debugLog=false;
 
+enum Feature : u32 {
+    Proximity=1, Restricted=2, Whitelist=4, Slopes=8, UnevenGround=16, Obstacles=32
+};
+
+struct Edit{
+    u32 feature;
+    u8 offset;
+    u8 value;
+};
+
 struct PatchDefinition{
     const char* name;
     u64 rva;
     u8 expected[SIGNATURE_SIZE];
+    Edit edits[3];
 };
 
 struct PatchRuntime{
@@ -30,35 +40,66 @@ struct PatchRuntime{
     bool enabled;
     bool original;
     bool changedByUs;
+    u8 desired[SIGNATURE_SIZE];
 };
 
-static const PatchDefinition PROXIMITY_PATCH={
-    "NearbyFacility",
-    0x01337820ull,
-    {0x40,0x53,0x41,0x54,0x41,0x57,0x48,0x81,0xEC,0x10,0x04,0x00,0x00,0x48,0x8B,0x05,0xCC,0x1F,0x68,0x02}
+// RVAs identify the start of each signature. Edits are byte offsets within it.
+static constexpr PatchDefinition SITES[]={
+    {"NearbyFacility",0x01337820,
+     {0x40,0x53,0x41,0x54,0x41,0x57,0x48,0x81,0xEC,0x10,0x04,0x00,0x00,0x48,0x8B,0x05,0xCC,0x1F,0x68,0x02},
+     {{Proximity,0,0xC3}}},
+    {"UnconstructableArea",0x01339AE0,
+     {0x4C,0x8B,0xDC,0x49,0x89,0x5B,0x20,0x56,0x57,0x41,0x54,0x41,0x56,0x41,0x57,0x48,0x81,0xEC,0x30,0x03},
+     {{Restricted,0,0xC3}}},
+    {"PermittedArea",0x01336530,
+     {0x48,0x89,0x5C,0x24,0x08,0x57,0x48,0x83,0xEC,0x40,0x48,0x8B,0x5A,0x08,0x48,0x8B,0xFA,0xE8,0x6A,0xA5},
+     {{Whitelist,0,0xC3}}},
+    // Take the existing success edges before the reason list and invalid flag are written.
+    {"CheckGround",0x0133E2D7,
+     {0x0F,0x4C,0xC1,0x85,0xC0,0x75,0x4E,0x8B,0x96,0x28,0x04,0x00,0x00,0x48,0x8D,0x8E,0x28,0x04,0x00,0x00},
+     {{Slopes,5,0xEB}}},
+    {"CheckCollisionPlayerToFacility",0x013376E8,
+     {0xE8,0x13,0x9A,0x11,0x01,0x85,0xC0,0x74,0x58,0x8B,0x97,0xE8,0x03,0x00,0x00,0x48,0x8D,0x8F,0xE8,0x03},
+     {{Obstacles,7,0xEB}}},
+    // Compare the sampled height span with itself. JBE enters the normal alignment
+    // path, leaving the no-samples branch and min/max heights intact.
+    {"AroundOutTransform",0x01331E6C,
+     {0xC5,0xFA,0x5A,0xC0,0xC5,0xF9,0x2F,0xC8,0x0F,0x86,0xD8,0x00,0x00,0x00,0xB9,0x30,0x00,0x00,0x00,0xC5},
+     {{UnevenGround,7,0xC9}}},
+    // Keep the cell evaluator and all its other results. The seven callers test
+    // AL == 0x3B for success. Replace only obstacle (0x2A) and slope (0x2E).
+    {"CellObstacle",0x0132C5AD,
+     {0xB0,0x2A,0xE9,0x6F,0xFF,0xFF,0xFF,0xB0,0x26,0xE9,0x68,0xFF,0xFF,0xFF,0xB0,0x25,0xE9,0x61,0xFF,0xFF},
+     {{Obstacles,1,0x3B}}},
+    {"CellTerrain",0x0132C79E,
+     {0xB8,0x2A,0x00,0x00,0x00,0xB9,0x2E,0x00,0x00,0x00,0x0F,0x44,0xC1,0xEB,0x02,0xB0,0x2A,0x48,0x8B,0x5C},
+     {{Obstacles,1,0x3B},{Slopes,6,0x3B},{Obstacles,16,0x3B}}}
 };
+static constexpr u32 SITE_COUNT=sizeof(SITES)/sizeof(SITES[0]);
 
-static const PatchDefinition PERMITTED_AREA_PATCH={
-    "PermittedArea",
-    0x01336530ull,
-    {0x48,0x89,0x5C,0x24,0x08,0x57,0x48,0x83,0xEC,0x40,0x48,0x8B,0x5A,0x08,0x48,0x8B,0xFA,0xE8,0x6A,0xA5}
-};
-
-static const PatchDefinition UNCONSTRUCTABLE_AREA_PATCH={
-    "UnconstructableArea",
-    0x01339AE0ull,
-    {0x4C,0x8B,0xDC,0x49,0x89,0x5B,0x20,0x56,0x57,0x41,0x54,0x41,0x56,0x41,0x57,0x48,0x81,0xEC,0x30,0x03}
-};
+static constexpr bool validSites(){
+    for(u32 i=0;i<SITE_COUNT;i++){
+        const PatchDefinition& site=SITES[i];
+        if(site.rva+SIGNATURE_SIZE>EXPECTED_IMAGE_SIZE)return false;
+        for(u32 j=0;j<i;j++){
+            if(site.rva<SITES[j].rva+SIGNATURE_SIZE && SITES[j].rva<site.rva+SIGNATURE_SIZE)return false;
+        }
+        u32 used=0;
+        for(const Edit& edit:site.edits){
+            if(!edit.feature)continue;
+            if(edit.offset>=SIGNATURE_SIZE || (used&(1u<<edit.offset)))return false;
+            used|=1u<<edit.offset;
+        }
+        if(!used)return false;
+    }
+    return true;
+}
+static_assert(validSites(),"invalid or overlapping construction patches");
 
 static bool bytesEqual(const u8* left,const u8* right,u32 count){
     if(!left||!right)return false;
     for(u32 i=0;i<count;i++)if(left[i]!=right[i])return false;
     return true;
-}
-
-static bool matchesPatched(const u8* bytes,const PatchDefinition* definition){
-    if(!bytes||!definition||bytes[0]!=RET_OPCODE)return false;
-    return bytesEqual(bytes+1,definition->expected+1,SIGNATURE_SIZE-1);
 }
 
 static u32 readU32(const u8* source){
@@ -141,7 +182,7 @@ static void openDebugLog(){
         const char header[]=
             "DS2 Construction Anywhere v" MOD_VERSION "\r\n"
             "Expected target: Steam PC 1.10.89.0\r\n"
-            "Scope: NearbyFacility, UnconstructableArea and optional PermittedArea only.\r\n";
+            "Scope: selected construction, terrain and obstacle checks.\r\n";
         logRaw(header,(DWORD)(sizeof(header)-1));
     }
 }
@@ -173,6 +214,13 @@ static bool readBuildMetadata(const u8* base,u32* timestamp,u32* imageSize){
     return true;
 }
 
+static void logSite(const PatchDefinition* site){
+    DWORD length=0;
+    while(site->name[length])length++;
+    logRaw(site->name,length);
+    logRaw("\r\n",2);
+}
+
 static bool preflightSite(PatchRuntime* runtime,u8* base,u32 imageSize){
     if(!runtime||!runtime->definition||!base)return false;
     if(runtime->definition->rva+SIGNATURE_SIZE>(u64)imageSize)return false;
@@ -181,22 +229,32 @@ static bool preflightSite(PatchRuntime* runtime,u8* base,u32 imageSize){
         runtime->original=true;
         return true;
     }
-    if(matchesPatched(runtime->address,runtime->definition)){
+    if(bytesEqual(runtime->address,runtime->desired,SIGNATURE_SIZE)){
         runtime->original=false;
         return true;
     }
     return false;
 }
 
+static void writeEdits(PatchRuntime* runtime,bool restoring){
+    volatile u8* address=runtime->address;
+    for(u32 i=0;i<SIGNATURE_SIZE;i++){
+        const u8 original=runtime->definition->expected[i];
+        if(runtime->desired[i]==original)continue;
+        if(!restoring)address[i]=runtime->desired[i];
+        else if(address[i]==runtime->desired[i])address[i]=original;
+    }
+}
+
 static bool rollbackSite(PatchRuntime* runtime){
     if(!runtime||!runtime->changedByUs)return true;
     DWORD protectionBeforeRollback=0;
-    if(!VirtualProtect(runtime->address,1,PAGE_EXECUTE_READWRITE,&protectionBeforeRollback))return false;
-    ((volatile u8*)runtime->address)[0]=runtime->definition->expected[0];
-    BOOL flushed=FlushInstructionCache(GetCurrentProcess(),runtime->address,1);
+    if(!VirtualProtect(runtime->address,SIGNATURE_SIZE,PAGE_EXECUTE_READWRITE,&protectionBeforeRollback))return false;
+    writeEdits(runtime,true);
+    BOOL flushed=FlushInstructionCache(GetCurrentProcess(),runtime->address,SIGNATURE_SIZE);
     bool verified=bytesEqual(runtime->address,runtime->definition->expected,SIGNATURE_SIZE);
     DWORD ignored=0;
-    BOOL restored=VirtualProtect(runtime->address,1,runtime->originalProtection,&ignored);
+    BOOL restored=VirtualProtect(runtime->address,SIGNATURE_SIZE,runtime->originalProtection,&ignored);
     if(flushed&&verified&&restored){
         runtime->changedByUs=false;
         return true;
@@ -210,16 +268,29 @@ static bool rollbackAll(PatchRuntime* runtimes,u32 count){
     return complete;
 }
 
-static bool applySites(PatchRuntime* runtimes,u32 count,u8* base,u32 imageSize){
+static bool applySites(u32 features,u8* base,u32 imageSize){
+    PatchRuntime runtimes[SITE_COUNT];
     bool anyEnabled=false;
-    for(u32 i=0;i<count;i++){
-        if(!runtimes[i].enabled)continue;
+    for(u32 i=0;i<SITE_COUNT;i++){
+        PatchRuntime& runtime=runtimes[i];
+        runtime.definition=&SITES[i];
+        runtime.enabled=false;
+        runtime.changedByUs=false;
+        memcpy(runtime.desired,SITES[i].expected,SIGNATURE_SIZE);
+        for(const Edit& edit:SITES[i].edits){
+            if(!(features&edit.feature))continue;
+            runtime.desired[edit.offset]=edit.value;
+            runtime.enabled=true;
+        }
+        if(!runtime.enabled)continue;
         anyEnabled=true;
-        if(!preflightSite(&runtimes[i],base,imageSize)){
-            const char message[]="ERROR: enabled patch signature mismatch; no patch was applied.\r\n";
+        if(!preflightSite(&runtime,base,imageSize)){
+            const char message[]="ERROR: no patches applied. Signature mismatch at ";
             logCritical(message,(DWORD)(sizeof(message)-1));
+            logSite(runtime.definition);
             return false;
         }
+        logSite(runtime.definition);
     }
     if(!anyEnabled){
         const char message[]="INFO: no construction checks were selected in the INI.\r\n";
@@ -227,30 +298,28 @@ static bool applySites(PatchRuntime* runtimes,u32 count,u8* base,u32 imageSize){
         return true;
     }
 
-    for(u32 i=0;i<count;i++){
+    for(u32 i=0;i<SITE_COUNT;i++){
         PatchRuntime* runtime=&runtimes[i];
         if(!runtime->enabled||!runtime->original)continue;
         DWORD oldProtection=0;
-        if(!VirtualProtect(runtime->address,1,PAGE_EXECUTE_READWRITE,&oldProtection)){
-            const char message[]="ERROR: could not make an enabled patch site writable.\r\n";
-            logCritical(message,(DWORD)(sizeof(message)-1));
-            if(!rollbackAll(runtimes,count)){
-                const char critical[]="CRITICAL: transaction rollback was incomplete; stop DS2.\r\n";
-                logCritical(critical,(DWORD)(sizeof(critical)-1));
+        bool success=false;
+        if(VirtualProtect(runtime->address,SIGNATURE_SIZE,PAGE_EXECUTE_READWRITE,&oldProtection)){
+            runtime->originalProtection=oldProtection;
+            // A second ASI may have raced the preflight. Never take ownership of its edits.
+            if(bytesEqual(runtime->address,runtime->definition->expected,SIGNATURE_SIZE)){
+                writeEdits(runtime,false);
+                runtime->changedByUs=true;
+                success=FlushInstructionCache(GetCurrentProcess(),runtime->address,SIGNATURE_SIZE)
+                     && bytesEqual(runtime->address,runtime->desired,SIGNATURE_SIZE);
             }
-            return false;
+            DWORD ignored=0;
+            if(!VirtualProtect(runtime->address,SIGNATURE_SIZE,oldProtection,&ignored))success=false;
         }
-        runtime->originalProtection=oldProtection;
-        ((volatile u8*)runtime->address)[0]=RET_OPCODE;
-        runtime->changedByUs=true;
-        BOOL flushed=FlushInstructionCache(GetCurrentProcess(),runtime->address,1);
-        bool verified=matchesPatched(runtime->address,runtime->definition);
-        DWORD ignored=0;
-        BOOL protectionRestored=VirtualProtect(runtime->address,1,oldProtection,&ignored);
-        if(!flushed||!verified||!protectionRestored){
-            const char message[]="ERROR: patch write or verification failed; rolling back the transaction.\r\n";
+        if(!success){
+            const char message[]="ERROR: rolling back after write or verification failure at ";
             logCritical(message,(DWORD)(sizeof(message)-1));
-            if(!rollbackAll(runtimes,count)){
+            logSite(runtime->definition);
+            if(!rollbackAll(runtimes,SITE_COUNT)){
                 const char critical[]="CRITICAL: transaction rollback was incomplete; stop DS2.\r\n";
                 logCritical(critical,(DWORD)(sizeof(critical)-1));
             }
@@ -268,9 +337,13 @@ static DWORD WINAPI worker(LPVOID){
     if(!game||!isDs2Process(game))return 0;
     if(!boolIni(L"Enabled",true))return 0;
 
-    bool removeProximity=boolIni(L"RemoveProximityLimit",true);
-    bool allowRestricted=boolIni(L"AllowRestrictedAreas",true);
-    bool ignorePermittedWhitelist=boolIni(L"IgnorePermittedAreaWhitelist",false);
+    u32 features=0;
+    if(boolIni(L"RemoveProximityLimit",true))features|=Proximity;
+    if(boolIni(L"AllowRestrictedAreas",true))features|=Restricted;
+    if(boolIni(L"IgnorePermittedAreaWhitelist",false))features|=Whitelist;
+    if(boolIni(L"AllowSteepSlopes",true))features|=Slopes;
+    if(boolIni(L"AllowUnevenGround",true))features|=UnevenGround;
+    if(boolIni(L"RemoveObstacleCheck",true))features|=Obstacles;
     g_debugLog=boolIni(L"DebugLog",false);
     openDebugLog();
 
@@ -289,12 +362,7 @@ static DWORD WINAPI worker(LPVOID){
         return 0;
     }
 
-    PatchRuntime patches[3]={
-        {&PROXIMITY_PATCH,0,0,removeProximity,false,false},
-        {&UNCONSTRUCTABLE_AREA_PATCH,0,0,allowRestricted,false,false},
-        {&PERMITTED_AREA_PATCH,0,0,ignorePermittedWhitelist,false,false}
-    };
-    applySites(patches,3,base,imageSize);
+    applySites(features,base,imageSize);
     closeDebugLog();
     return 0;
 }

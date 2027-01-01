@@ -41,6 +41,26 @@ PATCHES = (
             "4C 8B DC 49 89 5B 20 56 57 41 54 41 56 41 57 48 81 EC 30 03"
         ),
     ),
+    Patch(
+        "CheckGround", 0x0133E2D7,
+        bytes.fromhex("0F 4C C1 85 C0 75 4E 8B 96 28 04 00 00 48 8D 8E 28 04 00 00"),
+    ),
+    Patch(
+        "CheckCollisionPlayerToFacility", 0x013376E8,
+        bytes.fromhex("E8 13 9A 11 01 85 C0 74 58 8B 97 E8 03 00 00 48 8D 8F E8 03"),
+    ),
+    Patch(
+        "AroundOutTransform", 0x01331E6C,
+        bytes.fromhex("C5 FA 5A C0 C5 F9 2F C8 0F 86 D8 00 00 00 B9 30 00 00 00 C5"),
+    ),
+    Patch(
+        "CellObstacle", 0x0132C5AD,
+        bytes.fromhex("B0 2A E9 6F FF FF FF B0 26 E9 68 FF FF FF B0 25 E9 61 FF FF"),
+    ),
+    Patch(
+        "CellTerrain", 0x0132C79E,
+        bytes.fromhex("B8 2A 00 00 00 B9 2E 00 00 00 0F 44 C1 EB 02 B0 2A 48 8B 5C"),
+    ),
 )
 
 
@@ -56,6 +76,8 @@ class PEImage:
         if self.data[pe : pe + 4] != b"PE\0\0":
             raise ValueError("not a PE image")
         coff = pe + 4
+        if struct.unpack_from("<H", self.data, coff)[0] != 0x8664:
+            raise ValueError("not an x64 executable")
         self.section_count = struct.unpack_from("<H", self.data, coff + 2)[0]
         self.timestamp = struct.unpack_from("<I", self.data, coff + 4)[0]
         optional_size = struct.unpack_from("<H", self.data, coff + 16)[0]

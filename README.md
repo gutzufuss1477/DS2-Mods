@@ -16,7 +16,7 @@ Current Nexus-published mods by gutzufuss1477. Names and file versions follow Ne
 | [Sam's stats boost](mods/sam-s-stats-boost/) | 1 |
 | [Infrastructure Material Reducer](mods/infrastructure-material-reducer/) | 1.1.0; optional Free Mining beta |
 | [High Density Backpack](mods/high-density-backpack/) | 1.1.0; optional Backpack Visibility Add-on 1.0.0 |
-| [Construction Anywhere](mods/construction-anywhere/) | 1 |
+| [Construction Anywhere](mods/construction-anywhere/) | [1.1.0](https://www.nexusmods.com/deathstranding2onthebeach/mods/69?tab=files&file_id=688) · Slopes, uneven ground and obstacle settings |
 | [Faster and longer Ziplines](mods/faster-and-longer-ziplines/) | 1 |
 | [Custom Chiral Bandwidth Costs per Construction](mods/custom-chiral-bandwidth-costs-per-construction/) | 1 |
 | [DS2 Mod Suite - All-in-One Installer and Manager](mods/ds2-mod-suite-all-in-one-installer-and-manager/) | [1.19.2 on Nexus](https://www.nexusmods.com/deathstranding2onthebeach/mods/72?tab=files&file_id=668) · 34 components · [Release checks](mods/ds2-mod-suite-all-in-one-installer-and-manager/desktop-rust/publication/release-1.19.2.json) |
