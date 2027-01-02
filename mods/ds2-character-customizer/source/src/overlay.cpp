@@ -4,6 +4,9 @@
 #include <cwchar>
 
 namespace porter {
+#include "scanner_plans.h"
+const Change& scannerRecipe() noexcept {return scanCore;}
+
 Mode settings(const wchar_t* file) {
     wchar_t value[24]{};
     GetPrivateProfileStringW(L"MaskedPorter",L"Enabled",L"",value,24,file);
@@ -38,11 +41,18 @@ bool verifyFile(const wchar_t* path,const char* expected,DWORD length) {
     Mapping m(f.h);
     return m.data && (!length || length==m.size) && digest(m.data,m.size,expected);
 }
-const Plan* choose(Mode mode,const BYTE* data,DWORD size) {
+const Plan* choose(Mode mode,const BYTE* data,DWORD size,bool withScanner) {
     if (mode!=Mode::hood && mode!=Mode::vest && mode!=Mode::bandit &&
         mode!=Mode::editor && mode!=Mode::room && mode!=Mode::swim) return nullptr;
     const char* outfit=mode==Mode::swim?"Swim":mode==Mode::room?"Room":mode==Mode::editor?"Editor":
         mode==Mode::bandit?"Bandit":mode==Mode::vest?"Vest":"Hood";
+    if (withScanner) {
+        for (const auto& p:scanPlans) {
+            if (p.graph.size==size && !strcmp(p.outfit,outfit) &&
+                digest(data,size,p.graph.source)) return &p;
+        }
+        return nullptr;
+    }
     for (const auto& p:plans) {
         if (p.graph.size==size && !strcmp(p.outfit,outfit) &&
             digest(data,size,p.graph.source)) return &p;

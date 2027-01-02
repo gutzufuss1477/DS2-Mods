@@ -4,14 +4,14 @@
 #include <vector>
 
 namespace porter {
-inline constexpr DWORD editCapacity=4096;
+inline constexpr DWORD editCapacity=6144;
 struct Edit { DWORD pos, skip, length; BYTE bytes[editCapacity]; };
 struct Change {
     const char* source;
     DWORD size;
     const char* result;
     DWORD length;
-    Edit edits[32];
+    Edit edits[40];
 };
 struct Plan {
     const char* profile;
@@ -26,7 +26,9 @@ enum class Mode { invalid, off, hood, vest, bandit, editor, room, swim };
 Mode settings(const wchar_t* file);
 bool digest(const BYTE* data, DWORD size, const char* expected);
 bool verifyFile(const wchar_t* path, const char* expected, DWORD length = 0);
-const Plan* choose(Mode mode, const BYTE* data, DWORD size);
+const Plan* choose(Mode mode, const BYTE* data, DWORD size, bool withScanner=false);
+const Change& scannerRecipe() noexcept;
+bool prepareScanner(const wchar_t* parent,const wchar_t* dir);
 bool transform(const Change& plan, const BYTE* data, DWORD size, std::vector<BYTE>& dst);
 struct File {
     HANDLE h;
@@ -46,6 +48,9 @@ struct Mapping {
 bool publish(const wchar_t* folder, const Change& plan, const Mapping& src, wchar_t (&path)[1024], bool table);
 bool readBlock(const wchar_t*,unsigned long long,DWORD,BYTE*,DWORD);
 bool fillStitches(BYTE*,DWORD);
+inline constexpr wchar_t skinName[]=L"c82c1f03f5504322f3426844ba7f0c188730810d7d4b4e2278c3dfb285ca1a42.stream";
+inline constexpr wchar_t panelsName[]=L"fragile-h3.bin";
+bool verifySkin(const wchar_t* dir);
 bool prepareLayers(const wchar_t* parent,const wchar_t* dir);
 bool transportRead(DWORD access,DWORD disp,DWORD flags);
 bool targetPath(const wchar_t* path,const wchar_t* game,const wchar_t* trike);

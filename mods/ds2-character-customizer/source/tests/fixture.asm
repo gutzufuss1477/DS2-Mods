@@ -106,6 +106,27 @@ complete:
     ret
 invokeIdle ENDP
 
+invokeWait PROC FRAME
+    push rsi
+    .pushreg rsi
+    sub rsp,30h
+    .allocstack 30h
+    .endprolog
+    mov rsi,rdx
+    movss dword ptr [rsp+20h],xmm2
+    movaps xmm0,xmm2
+    call rcx
+    seta al
+    movzx eax,al
+    comiss xmm0,dword ptr [rsp+20h]
+    je preserved
+    mov eax,2
+preserved:
+    add rsp,30h
+    pop rsi
+    ret
+invokeWait ENDP
+
 ; Simulate both original arguments at the secondary art call and observe
 ; RDI at the point where the native caller uses the camo subobject.
 invokeScene PROC FRAME

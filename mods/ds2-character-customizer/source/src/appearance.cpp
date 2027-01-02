@@ -1,4 +1,5 @@
 #include "editor.h"
+#include "telemetry.h"
 #include <cstring>
 namespace wardrobe {
 State state;
@@ -22,9 +23,13 @@ void WearCycle::sample(unsigned slot,BYTE show) noexcept {
         if (!(pending.load()&4)) pending.fetch_or(4);
     } else if (show) pending.fetch_or(1u<<slot);
 }
-Bits WearCycle::apply(Bits look,unsigned binding) const noexcept {
+Bits WearCycle::apply(Bits look,unsigned binding,bool soldier) const noexcept {
     if (!enabled || serial.load()!=binding) return look;
     const auto flags=stable.load();
+    if (soldier) {
+        // Only the full pack follows a drop. The independent belt stays worn.
+        return (flags&3)==3 && infantry::get(look,infantry::back)==2?look&~infantry::back:look;
+    }
     if ((flags&3)==3) look&=~(rack|extended);
     if (((flags>>2)&3)==3) look|=scanner;
     return look;
@@ -35,8 +40,9 @@ template<class T> T at(const BYTE* addr,size_t offset) noexcept {
     std::memcpy(&val,addr+offset,sizeof val);
     return val;
 }
-struct Body {BYTE* owner; BYTE* art; const DWORD* names; bool vest;bool bandit;bool fragile=false;bool powered=false;
-    Figure figure() const {return fragile?Figure::fragile:bandit?Figure::bandit:Figure::porter;}};
+struct Body {BYTE* owner; BYTE* art; const DWORD* names; bool vest;bool bandit;bool fragile=false;bool powered=false;bool soldier=false;
+    unsigned wearIndex() const {return soldier?2u:unsigned(bandit);}
+    Figure figure() const {return soldier?Figure::soldier:fragile?Figure::fragile:bandit?Figure::bandit:Figure::porter;}};
 // The two custom boot names are unique to our private 39986:3. Never cache
 // game pointers across updates, between the field and the menu, or on the UI thread.
 Body identify(const BYTE* component) {
@@ -46,6 +52,11 @@ Body identify(const BYTE* component) {
     auto resource=art?at<BYTE*>(art,0x30):nullptr;
     if (!resource) return {};
     const auto count=at<int>(resource,0x88);
+    if (state.combined && count==infantry::count) {
+        const auto keys=at<const DWORD*>(resource,0x90);
+        if (!keys || std::memcmp(keys,infantry::keys,sizeof(infantry::keys))) return {};
+        return {owner,art,keys,false,false,false,false,true};
+    }
     if (state.combined && count==79) {
         const auto k=at<const DWORD*>(resource,0x90);
         if (!k || k[0]!=0x6d95b8dd || k[3]!=0x67d79dff || k[7]!=0x7b853be6 ||
@@ -100,7 +111,7 @@ constexpr Part parts[]={
     {28,rack,0x303f1a91,0x303f1a91}
 };
 // Root 3 (53284:1899) carries the torso and both upper sleeves. Never
-// pass any required body part to the model visibility setter.
+// expose it through a gear flag. Only the guarded coat exchange can retire it.
 static_assert([] {
     for (const auto& p:parts)
         if (p.slot==0 || p.slot==2 || p.slot==3 || p.slot==12 || p.slot==39 ||
@@ -109,6 +120,36 @@ static_assert([] {
 }());
 // 3106:6 pairs each torso with a hand collar. 2542:187 also suppresses
 // the default collar alone. Keep slot 10 (boots and harness), hair and face intact.
+// No writes to the sixteen physics controllers or the lookup-only tail.
+constexpr Part soldierParts[]={
+    {0,infantry::head,infantry::keys[0],0},
+    {1,infantry::allowed,infantry::keys[1],0},
+    {2,infantry::allowed,infantry::keys[2],0},
+    {16,infantry::jacket,infantry::keys[16],0},
+    {17,infantry::vest,infantry::keys[17],0},
+    {18,infantry::trousers,infantry::keys[18],0},
+    {19,infantry::vest,infantry::keys[19],0},
+    {20,infantry::jacket,infantry::keys[20],0},
+    {21,infantry::jacket,infantry::keys[21],0},
+    {22,infantry::jacket,infantry::keys[22],0},
+    {23,infantry::trousers,infantry::keys[23],0},
+    {24,infantry::jacket,infantry::keys[24],0},
+    {28,infantry::trousers,infantry::keys[28],0},
+    {29,infantry::trousers,infantry::keys[29],0},
+    {30,infantry::scarf,infantry::keys[30],0},
+    {31,infantry::scarf,infantry::keys[31],0},
+    {32,infantry::scarf,infantry::keys[32],0},
+    {33,infantry::scarf,infantry::keys[33],0},
+    {34,infantry::scarf,infantry::keys[34],0},
+    {35,infantry::jacket,infantry::keys[35],0},
+    {36,infantry::vest,infantry::keys[36],0},
+    {37,infantry::head,infantry::keys[37],0},
+    {38,infantry::patches,infantry::keys[38],0},
+    {39,infantry::head,infantry::keys[39],0},
+    {40,infantry::scarf,infantry::keys[40],0},
+    {41,infantry::back,infantry::keys[41],0},
+    {42,infantry::back,infantry::keys[42],0}
+};
 constexpr Part fragileParts[]={
     {0,story::relaxed,0x6d95b8dd,0},{2,story::relaxed,0x7ae92fa8,0},
     {8,story::relaxed,0x0cb2d927,0},{9,story::relaxed,0x025fdbb7,0},
@@ -159,9 +200,84 @@ static_assert([] {
     return true;
 }());
 static_assert(std::size(banditParts)>=std::size(parts));
+void mark(std::atomic<Bits>& bits,Bits b);
+// The stock 53297 variation references 53284 slots 22,11,8. In our combined
+// graph these hold the folded hood, animation parent and thigh straps.
+// coat_links.py restores their mesh + bounds pairs at 31,32,33 respectively.
+struct CoatRoot { unsigned slot; DWORD key; };
+constexpr CoatRoot coatRoots[]={
+    {3,0x4967be10}, {23,0x3cc45148}, {24,0x6ebda870}, {25,0x2b855e97},
+    {31,0x4f151dc6}, {32,0x0c496803}, {33,0x605363ae}
+};
+static_assert([] {
+    for (auto r:coatRoots) {
+        if (r.slot==0 || r.slot==2 || r.slot==12 || r.slot==39) return false;
+        for (auto p:parts) if (r.slot==p.slot) return false;
+    }
+    return true;
+}());
+struct CoatExchange {
+    BYTE* node[std::size(coatRoots)]{};
+    bool inspect(const Body& b,BYTE* table,int count) {
+        // Only the verified combined Porter. Every root is a leaf of the
+        // same model. Reject duplicate indices, including aliases of boots.
+        for (size_t i=0;i<std::size(coatRoots);++i) {
+            const auto [slot,key]=coatRoots[i];
+            auto c=table+slot*0x30;
+            const auto p=at<const BYTE*>(c,0);
+            if (b.names[slot]!=key || !p || at<DWORD>(p,0xd0)!=key || at<BYTE*>(c,8)!=b.owner ||
+                at<BYTE*>(c,0x10) || at<int>(c,0x18) || c[0x2c]>1 || c[0x2d]>1) return false;
+            const int mesh=at<int>(c,0x28);
+            if (mesh<0 || mesh>=count) return false;
+            for (unsigned j=0;j<61;++j)
+                if (j!=slot && at<int>(table+0x30*j,0x28)==mesh) return false;
+            node[i]=c;
+        }
+        return true;
+    }
+    bool apply(BYTE* model,Bits look) const {
+        const bool on=(look&raincoat)!=0;
+        bool writing=false;
+        auto matches=[&](unsigned i,bool v) {
+            return node[i][0x2c]==BYTE(v) && node[i][0x2d]==BYTE(v);
+        };
+        auto set=[&](unsigned i,bool v) {
+            if (node[i][0x2c]==BYTE(v)) return;
+            if (!writing) {state.native.begin(model,1);writing=true;}
+            state.native.part(node[i],BYTE(v));
+        };
+        auto pieces=[&](bool v) {
+            for (unsigned i=1;i<=4;++i) set(i,v);
+            for (unsigned i=1;i<=4;++i) if (!matches(i,v)) return false;
+            return true;
+        };
+        // Never remove a torso on a pending request alone. At all times
+        // retain either the complete replacement or the original jacket.
+        bool ok=false;
+        if (on && pieces(true)) {
+            set(0,false);
+            ok=matches(0,false);
+        }
+        if (!ok) {
+            set(0,true);
+            if (matches(0,true)) ok=pieces(false) && !on;
+        }
+        const bool bag=on && ok && (look&bagR);
+        const bool back=on && ok && (look&vestRig);
+        set(5,bag);
+        set(6,back);
+        if (writing) {state.native.end(model);mark(state.changed,raincoat);}
+        return ok && matches(5,bag) && matches(6,back) && matches(0,!on) &&
+               matches(1,on) && matches(2,on) && matches(3,on) && matches(4,on);
+    }
+};
+
 Bits controls(const Part& p,bool bandit) {
     if (bandit && p.slot>=41 && p.slot<=48) return p.flag|armor::noTape;
-    if (!bandit && p.slot==58) return hips|vestRig;
+    if (!bandit && (p.slot==4 || p.slot==57 || p.slot==58)) return hips|vestRig|bagL|bagR|waistMode;
+    if (!bandit && (p.slot==17 || p.slot==18)) return hips|pouchMode;
+    if (!bandit && p.flag==headset) return headset|hood|autoHood|foldedHood;
+    if (bandit && p.flag==armor::helmet) return armor::helmet|armor::hoodSet|armor::collar|autoHood;
     return p.flag;
 }
 bool desired(const Part& p,Bits look,bool bandit) {
@@ -172,7 +288,16 @@ bool desired(const Part& p,Bits look,bool bandit) {
         // The long spanning faces in 36 are disabled in every stock variant.
         if (p.slot==36) return false;
         if (p.slot>=41 && p.slot<=48 && (look&armor::noTape)) return false;
-    } else if (p.slot==58) return (look&(hips|vestRig))!=0;
+        if (p.flag==armor::helmet && !equipment::uncovered(look,true)) return false;
+    } else {
+        // Coat sleeves already include the arm straps. Cargo still follows
+        // the user's arms flag. The coat has its own cross-body strap.
+        if ((look&raincoat) && (p.slot==9 || p.slot==10 || p.slot==20 || p.slot==21)) return false;
+        if (p.slot==4 || p.slot==57 || p.slot==58) return (equipment::waistSlot(look)&bit(p.slot))!=0;
+        if (p.slot==17 && (look&innerOnly)) return false;
+        if (p.slot==18 && (look&outerOnly)) return false;
+        if (p.flag==headset && !equipment::uncovered(look,false)) return false;
+    }
     // 27 and 28 are two poses of the same metal support.
     return (look&p.flag) && !(p.slot==(bandit?30u:28u) && (look&extended));
 }
@@ -180,17 +305,24 @@ void mark(std::atomic<Bits>& bits,Bits b) {
     if ((bits.load(std::memory_order_relaxed)&b)!=b) bits.fetch_or(b,std::memory_order_relaxed);
 }
 BYTE filter(BYTE* manager,unsigned id,BYTE visible,bool fieldEntity=false) {
-    if (id>19 || !(gear&bit(id))) return visible;
+    if (id>19 || (!(gear&bit(id)) && !(fieldEntity && visible && state.combined))) return visible;
     const auto body=identify(manager);
     if (!body.art) return visible;
     const bool room=state.room.matches(body.figure());
-    if (!room && fieldEntity && !body.fragile && state.worn[body.bandit].enabled &&
-        (!state.sceneClass || at<uintptr_t>(body.owner,0)!=state.sceneClass))
-        state.worn[body.bandit].sample(id,visible);
-    const bool blocked=room || (state.appearance(body.figure())&bit(id))!=0;
+    const bool managed=(gear&bit(id))!=0;
+    const bool blocked=managed && (room || (state.appearance(body.figure())&bit(id))!=0);
+    if (!room && fieldEntity && !body.fragile && state.worn[body.wearIndex()].enabled &&
+        (!state.sceneClass || at<uintptr_t>(body.owner,0)!=state.sceneClass)) {
+        auto& wear=state.worn[body.wearIndex()];
+        if (managed) wear.sample(id,visible);
+        const auto frame=wear.stable.load(std::memory_order_relaxed)&3;
+        if (visible && (frame==1 || frame==3))
+            state.noteRoute(body.figure(),frame==3?1:0,id,id==0 || !blocked);
+    }
+    if (!managed) return visible;
     const unsigned char decision=!visible?1:blocked?3:2;
     state.signal[id].store(decision,std::memory_order_relaxed);
-    if (!room && id==19 && !body.fragile && state.sceneClass && at<uintptr_t>(body.owner,0)!=state.sceneClass)
+    if (!room && id==19 && !body.fragile && !body.soldier && state.sceneClass && at<uintptr_t>(body.owner,0)!=state.sceneClass)
         state.exoState[body.bandit].store(decision,std::memory_order_relaxed);
     if (!visible) return visible;
     mark(state.seen,bit(id));
@@ -261,6 +393,9 @@ void onSceneEquipment(void* item,BYTE show,const DWORD* tag,uintptr_t packed) {
                 state.view.parts.fetch_or(1u<<i,std::memory_order_relaxed);
                 show=0;
             }
+            const auto actor=(view&GameView::isSoldier)?Figure::soldier:
+                (view&GameView::isFragile)?Figure::fragile:(view&GameView::isBandit)?Figure::bandit:Figure::porter;
+            state.noteRoute(actor,2,i,show!=0);
         } else if (!state.view.filtering()) {
             state.view.normalGear.fetch_or(1u<<i,std::memory_order_relaxed);
         }
@@ -280,6 +415,12 @@ bool fixedModelPart(bool bandit,unsigned slot) {
     return !(bandit && slot==84) && !modelPart(bandit,slot);
 }
 bool modelVisible(bool bandit,unsigned slot,Bits look) {
+    if (!bandit) {
+        if (slot==3) return !(look&raincoat);
+        if (slot==23 || slot==24 || slot==25 || slot==31) return (look&raincoat)!=0;
+        if (slot==32) return (look&(raincoat|bagR))==(raincoat|bagR);
+        if (slot==33) return (look&(raincoat|vestRig))==(raincoat|vestRig);
+    }
     if (bandit && slot==84) return !(look&armor::respirator);
     const Part* part=modelPart(bandit,slot);
     return !part || desired(*part,look,bandit);
@@ -343,6 +484,120 @@ void updateCylinder(BYTE* manager,const Body& body) {
     const unsigned status=(hide?now:pending)?5:hide?6:7;
     if (view.report.load(std::memory_order_relaxed)!=status) view.report.store(status,std::memory_order_relaxed);
 }
+// Field equipment slot 1 is the *arm's visibility component*, not the head.
+// Validate both cached component links against the current owners. Do not retain
+// the entity, create a new attachment, or alter scan, light or sound events.
+unsigned syncScanner(BYTE* manager,BYTE* visibility,BYTE show) {
+    auto& v=state.scan;
+    const auto lookup=state.cylinder.lookup;
+    if (!manager || !visibility || !state.combined || !state.enabled ||
+        !lookup || !v.armType || !v.bodyType) return 1;
+    auto player=at<BYTE*>(manager,0x48);
+    if (!player || player!=at<BYTE*>(manager,0xb78) ||
+        (state.sceneClass && at<uintptr_t>(player,0)==state.sceneClass)) return 2;
+    const auto b=identify(manager);
+    const bool porter=b.powered && !b.vest && b.figure()==Figure::porter;
+    auto previous=v.hidden.load(std::memory_order_relaxed);
+    const bool selected=porter && (state.appearance(Figure::porter)&(scanner|npcHead))==npcHead;
+    const bool want=selected && show && !state.room.matches(Figure::porter);
+    // Ignore a failed handoff for this validated head until a change of
+    // mode or head. Transient arm visibility changes must not force retries.
+    const bool cleared=!selected && v.rejected.load(std::memory_order_relaxed);
+    if (cleared) v.rejected.store(0,std::memory_order_relaxed);
+    if (!want && !previous) return cleared?14:0;
+    const auto ref=at<BYTE*>(manager,0x78);
+    if (!ref || at<BYTE*>(visibility,0x48)!=ref-0x20) return 3;
+    const auto arm=at<BYTE*>(manager,0xb90);
+    if (!arm || lookup(ref+0x80,v.armType)!=arm || at<BYTE*>(arm,0x48)!=ref-0x20) return 4;
+    auto component=at<BYTE*>(arm,0xf8);
+    auto head=component?at<BYTE*>(component,0x48):nullptr;
+    if (!head || lookup(head+0xa0,v.bodyType)!=component) return 5;
+    auto art=at<BYTE*>(head,0xd8);
+    auto model=at<BYTE*>(head,0xc8);
+    auto resource=art?at<BYTE*>(art,0x30):nullptr;
+    auto table=art?at<BYTE*>(art,0x58):nullptr;
+    if (!resource || !table || !model || at<BYTE*>(model,0x48)!=head ||
+        at<int>(art,0x50)!=12 || at<int>(resource,0x88)!=12 ||
+        at<int>(model,0x58)<7 || at<int>(model,0x58)>8 || !at<BYTE*>(model,0x60)) return 6;
+    constexpr DWORD keys[]{0x6f9932b4,0x40708198,0x27e59bb3,0x68faff46,0x1c3444d3,0x034fb93f,0x4f7613ad,
+                           0x73797394,0x0869fc9c,0x1b390f68,0x69528c6b,0x4ff36b83};
+    auto names=at<const DWORD*>(resource,0x90);
+    const auto ctl=[table](unsigned i){return table+i*0x30;};
+    const auto mask=[&](int offset,unsigned start,unsigned count){
+        unsigned value=0;
+        for (unsigned i=0;i<count;++i) value|=unsigned(ctl(start+i)[offset])<<i;
+        return value;
+    };
+    auto gate=ctl(7);
+    auto links=at<BYTE* const*>(gate,0x20);
+    auto child=at<BYTE*>(ctl(8),8);
+    if (!names || !links || !child || child==head || at<int>(gate,0x18)!=4 ||
+        at<int>(gate,0x28)>=0) return 7;
+    unsigned meshes[2]{};
+    for (unsigned i=0;i<12;++i) {
+        auto row=ctl(i);
+        auto node=at<const BYTE*>(row,0);
+        if (!node || names[i]!=keys[i] || at<DWORD>(node,0xd0)!=keys[i] ||
+            at<BYTE*>(row,8)!=(i<8?head:child) || row[0x2c]>1 || row[0x2d]>1 ||
+            at<BYTE*>(row,0x10)!=(i<8?nullptr:gate) || (i!=7 && at<int>(row,0x18))) return 8;
+        if (i==7) continue;
+        if (i>=8 && row!=links[0] && row!=links[1] && row!=links[2] && row!=links[3]) return 9;
+        auto& seen=meshes[i>=8];
+        const auto mesh=at<unsigned>(row,0x28);
+        if (mesh>=(i>=8?4u:unsigned(at<int>(model,0x58))) || (seen&(1u<<mesh))) return 10;
+        seen|=1u<<mesh;
+    }
+    auto cover=at<BYTE*>(child,0xc8);
+    if (!cover || at<BYTE*>(cover,0x48)!=child || !at<BYTE*>(cover,0x60) ||
+        at<int>(cover,0x58)!=4 || cover==model) return 11;
+    const Bits token=(Bits(uintptr_t(table))^(Bits(uintptr_t(head))<<9)^(Bits(uintptr_t(player))<<17))<<7;
+    const bool rejected=v.rejected.load(std::memory_order_relaxed)==(token|1);
+    if (want && rejected && !previous) return 15;
+    const unsigned owned=(previous&~Bits(127))==token?unsigned(previous&127):0;
+    const unsigned active=mask(0x2c,0,7);
+    const auto roots=[&](unsigned change,BYTE value){
+        if (!change) return;
+        state.native.begin(model,1);
+        for (unsigned i=0;i<7;++i) if (change&(1u<<i)) state.native.part(ctl(i),value);
+        state.native.end(model);
+    };
+    const auto gateOn=[&](BYTE value){
+        if (gate[0x2c]==value && gate[0x2d]==value &&
+            mask(0x2d,8,4)==(value?15u:0u)) return;
+        state.native.begin(cover,1);
+        if (value) {
+            for (unsigned i=8;i<12;++i) if (!ctl(i)[0x2c]) state.native.part(ctl(i),1);
+        }
+        state.native.part(gate,value);
+        state.native.end(cover);
+    };
+    // Read back all four NPC parts before suppressing even one player root.
+    // Never fabricate a visible scanner if the native head is completely off.
+    unsigned rollback=owned;
+    if (want && !rejected && (active || owned)) {
+        gateOn(1);
+        if (gate[0x2c] && gate[0x2d] && mask(0x2d,8,4)==15) {
+            roots(active,0);
+            rollback|=active;
+            if (!mask(0x2c,0,7) && !mask(0x2d,0,7)) {
+                v.rejected.store(0,std::memory_order_relaxed);
+                if (!owned) ++v.switches;
+                v.hidden.store(token|rollback,std::memory_order_relaxed);
+                return 12;
+            }
+        }
+        v.rejected.store(token|1,std::memory_order_relaxed);
+        ++v.failures;
+    }
+    roots(rollback&~mask(0x2c,0,7),1);
+    const auto pending=rollback&~(mask(0x2c,0,7)&mask(0x2d,0,7));
+    if (!pending) gateOn(0);
+    const bool stuck=gate[0x2c] || gate[0x2d] || mask(0x2d,8,4);
+    v.hidden.store(pending?token|pending:stuck?token:0,std::memory_order_relaxed);
+    if (pending || stuck) return 13;
+    if (owned) ++v.restores;
+    return !want?14:(rejected||active||owned)?15:16;
+}
 }
 void onEntity(void* entity,BYTE visible,const DWORD* reason,uintptr_t packed) {
     const auto key=static_cast<unsigned>(packed&255);
@@ -356,6 +611,11 @@ void onEntity(void* entity,BYTE visible,const DWORD* reason,uintptr_t packed) {
         const auto filtered=filter(manager,key,visible,true);
         if (key!=0) visible=filtered; // Slot 0 is only a wear sample here.
     }
+    if (key==1 && state.scan.enabled && reason && *reason==0x4f95cc78) {
+        const unsigned status=syncScanner(manager,static_cast<BYTE*>(entity),visible);
+        if (status && state.scan.report.load(std::memory_order_relaxed)!=status)
+            state.scan.report.store(status,std::memory_order_relaxed);
+    }
     state.native.entity(entity,visible,reason);
 }
 void onSlot(const BYTE* slot,BYTE visible,DWORD reason,BYTE* manager) {
@@ -363,9 +623,9 @@ void onSlot(const BYTE* slot,BYTE visible,DWORD reason,BYTE* manager) {
     const bool room=body.art && state.room.matches(body.figure());
     if (!room && slot && *slot==4 && reason==0x07ed221b) updateCylinder(manager,body);
     if (body.art) {
-        if (!room && *slot==4 && !body.fragile && state.worn[body.bandit].enabled &&
+        if (!room && *slot==4 && !body.fragile && state.worn[body.wearIndex()].enabled &&
             (!state.sceneClass || at<uintptr_t>(body.owner,0)!=state.sceneClass))
-            state.worn[body.bandit].begin(state.selections.load());
+            state.worn[body.wearIndex()].begin(state.selections.load());
         const bool show=!room && (state.appearance(body.figure())&(*slot<6?arms:legs));
         state.cargoSignals[*slot-4].store(!visible?1:show?2:3,std::memory_order_relaxed);
         if (!show) visible=0;
@@ -380,11 +640,11 @@ BYTE* const* editorUnits(const BYTE* variant,int originalSize) noexcept {
         auto art=at<const BYTE*>(unit,0x28);
         return art && at<int>(art,0x88)==size;
     };
-    // The same four references used by the independent archive round trip.
-    auto units=at<int>(variant,0x28)==4?at<BYTE* const*>(variant,0x30):nullptr;
+    // The same five references used by the independent archive round trip.
+    auto units=at<int>(variant,0x28)==5?at<BYTE* const*>(variant,0x30):nullptr;
     if (!units || !valid(units[0],0x397d961c,originalSize) ||
         !valid(units[1],0x1b7204ff,suitCount(true)) || !valid(units[2],0x346d2555,suitCount(false)) ||
-        !valid(units[3],0x05e326cb,79)) return nullptr;
+        !valid(units[3],0x05e326cb,79) || !valid(units[4],infantry::unitKey,infantry::count)) return nullptr;
     return units;
 }
 BYTE* const* suitUnits(const BYTE* variant) noexcept {return editorUnits(variant,164);}
@@ -415,7 +675,7 @@ BYTE* roomBody(BYTE* original,const BYTE* variant) noexcept {
     constexpr DWORD required[]={0x7b853be6,0x0c496803,0x29c63061,0x14e3a140,0x6f02f3f9};
     // In Fragile's 79-part layout slots 62 and 63 belong to the wet
     // haircut. Her face follows them, even with dry hair selected.
-    constexpr unsigned slots[][5]={{35,64,90,66,67},{40,32,70,34,35},{7,47,64,49,50}};
+    constexpr unsigned slots[][5]={{35,64,90,66,67},{40,32,70,34,35},{7,47,64,49,50},{72,57,73,59,60}};
     auto target=units[unitIndex(saved)];
     const auto roomKeys=at<const DWORD*>(at<const BYTE*>(target,0x28),0x90);
     if (!roomKeys) return finish(original,Figure::sam,4);
@@ -431,8 +691,8 @@ bool settled() noexcept {
 }
 // Called only on the game's locked equal-type branch. The old resource must
 // be the private Suit. Ref handles can survive release with their flags clear.
-unsigned checkStream(const BYTE* stream) noexcept {
-    if (!stream || at<int>(stream,0x68)!=0 || stream[0x6c] || stream[0x6d]) return 1;
+unsigned checkStream(const BYTE* stream,int phase=0) noexcept {
+    if (!stream || at<int>(stream,0x68)!=phase || stream[0x6c] || stream[0x6d]) return 1;
     if (stream[0x6e]!=9 || stream[0x70]!=9 || stream[0x9d]) return 2;
     if (!at<const BYTE*>(stream,0x48) || !at<const BYTE*>(stream,0x58)) return 3;
     auto pending=at<const BYTE*>(stream,0x80);
@@ -451,10 +711,43 @@ unsigned checkStream(const BYTE* stream) noexcept {
 }
 }
 
+// This comparison runs only in the post-bind wait with the game lock held.
+// Let the engine finish the transition itself. Never touch its timer, handles,
+// readiness flags or global background loading. New work still goes through
+// the ordinary idle branch and all its independent validation.
+extern "C" float suitWait(const BYTE* stream,float seconds) noexcept {
+    constexpr float stock=120.f;
+    const unsigned seq=state.ownBind.load();
+    if (!seq || seq!=state.selections.load() || !settled() || state.publishing || !state.view.enabled ||
+        !(seconds>=0.f && seconds<=stock)) return stock;
+    auto& v=state.view;
+    const auto now=GetTickCount64();
+    auto ticket=state.ticket.load();
+    const auto want=v.intent.load();
+    const auto bound=state.bound.load();
+    const auto next=state.request.load();
+    const bool save=ticket && now<(ticket>>3) && (ticket&7)==unsigned(next) && next!=bound;
+    const bool preview=want && ((want>>3)&3)==unsigned(View::costume) && now>=(want>>5) &&
+        want!=v.tried.load() && (want&7)!=GameView::code(v.shown());
+    const bool restore=!want && !ticket && v.alternate && v.tried;
+    if (!(save || preview || restore) || v.claim || v.recent(now,600)!=View::costume) return stock;
+    if (checkStream(stream,3)) return stock;
+    ++state.postCalls;
+    state.postWaitMs=unsigned(seconds*1000.f);
+    // Sam has no NPC part report. For him use the dual bind plus menu ticks.
+    if ((!state.postSeen && v.shown()!=Figure::sam) || v.frames[1].load()-state.postFrames.load()<12 ||
+        now<state.selectedAt.load()+850 || (seconds<.45f && now<state.selectedAt.load()+1800) ||
+        state.ownBind!=seq ||
+        state.publishing || v.intent!=want || state.ticket!=ticket) return stock;
+    ++state.postReady;
+    // The menu can pause world time even while the preview keeps rendering.
+    return -1.f;
+}
+
 bool State::armRefresh(ULONGLONG now) noexcept {
     const auto target=request.load();
     if (!settled() || target==bound.load()) return false;
-    ticket.store(((now+15000)<<2)|static_cast<unsigned>(target));
+    ticket.store(((now+refreshWindow)<<3)|static_cast<unsigned>(target));
     return true;
 }
 
@@ -462,6 +755,7 @@ bool State::armRefresh(ULONGLONG now) noexcept {
 // thread consumes it once, even on a failed check. Never write a fake type,
 // release references, log to disk or wait for the editor under the game lock.
 extern "C" bool shouldRefresh(const BYTE* stream) noexcept {
+    if (state.publishing.load()) return false;
     auto ticket=state.ticket.load();
     if (!ticket) {
         auto& v=state.view;
@@ -472,23 +766,32 @@ extern "C" bool shouldRefresh(const BYTE* stream) noexcept {
         if (want && (now<(want>>5) || v.recent(now,650)!=static_cast<View>((want>>3)&3))) return false;
         const auto destination=want?static_cast<Figure>((want&7)-1):state.bound.load();
         if (destination==v.shown()) {v.tried=want;return false;}
-        // Do not let an uncommitted preview apply a postponed field switch.
-        if (!settled() || state.request.load()!=state.bound.load()) return false;
+        // A postponed save must not lock all subsequent previews. A scene
+        // claim pins the first actor to the live field unit in chooseBody.
+        if (!settled()) return false;
         const unsigned guard=checkStream(stream);
-        if (v.intent.load()!=want || state.ticket.load()) return false;
+        if (v.intent.load()!=want || state.ticket.load() || state.publishing.load()) return false;
         v.tried=want;
         if (guard) {v.refused=guard;return false;}
-        v.claim=want;
+        v.claim=want?want:state.request.load()!=state.bound.load()?GameView::restoreOnly:0;
+        if (state.publishing.load() || state.ticket.load() || v.intent.load()!=want) {
+            v.claim=0;return false;
+        }
+        state.ownNext.store(state.selections.load()+1);
         state.issuedFor.store(state.selections.load()+1);
         return true;
     }
     const auto target=state.request.load();
-    unsigned reason=GetTickCount64()>=(ticket>>2)?9u:
-        !settled() || (ticket&3)!=static_cast<unsigned>(target) || target==state.bound.load()?10u:
+    unsigned reason=GetTickCount64()>=(ticket>>3)?9u:
+        !settled() || (ticket&7)!=static_cast<unsigned>(target) || target==state.bound.load()?10u:
         checkStream(stream);
     if (!state.ticket.compare_exchange_strong(ticket,0)) return false;
     if (reason) {state.declined.store(reason);return false;}
+    // This refresh will restore both actors. Never issue a competing
+    // scene restore between accepting the save and binding its first unit.
     state.view.claim=0;
+    if (!state.view.intent.load()) state.view.tried=0;
+    state.ownNext.store(state.selections.load()+1);
     state.issuedFor.store(state.selections.load()+1);
     return true;
 }
@@ -557,7 +860,13 @@ static BYTE* showerBody(BYTE* original,const BYTE* variant,bool fromRoom) noexce
 // stream handles. A standalone type 5 request must always keep its original.
 extern "C" BYTE* chooseBody(BYTE* original,const BYTE* variant,unsigned type) noexcept {
     if (!state.combined) return original;
-    state.ticket.store(0);
+    const auto sceneClaim=state.view.claim.load();
+    // A save has priority over an earlier preview callback. A claim pins
+    // the field only while it still owns the current preview or its restore.
+    const bool previewOnly=sceneClaim && !state.publishing.load() && !state.ticket.load() &&
+        (sceneClaim==GameView::restoreOnly || sceneClaim==state.view.intent.load());
+    if (!previewOnly || type!=0) state.ticket.store(0);
+    if (!previewOnly || sceneClaim==GameView::restoreOnly) state.view.claim=0;
     if (state.view.alternate.exchange(0)) ++state.view.returned;
     const bool fromRoom=state.room.swim && state.room.active.load()==Figure::fragile &&
                         state.room.guard.load()==0 && (state.room.observed.load()&1u)!=0 &&
@@ -565,6 +874,7 @@ extern "C" BYTE* chooseBody(BYTE* original,const BYTE* variant,unsigned type) no
     if (type!=5 && state.room.showerActive.exchange(false)) state.room.fade.reset();
     if (state.room.enabled && type!=2) state.room.active=Figure::sam;
     if (type!=0 || !original || !variant) {
+        state.ownNext=0;state.ownBind=0;
         state.view.claim=0;
         if (type==5 && state.room.swim)
             return showerBody(original,variant,fromRoom || state.room.showerActive.load());
@@ -576,13 +886,19 @@ extern "C" BYTE* chooseBody(BYTE* original,const BYTE* variant,unsigned type) no
         ++state.rejected;
         return original;
     }
-    const auto pick=state.request.load(std::memory_order_acquire);
+    const auto pick=previewOnly?state.bound.load():state.request.load(std::memory_order_acquire);
     const bool same=pick==state.bound.load() && state.selections.load() && state.lastType[0]==0 && state.lastType[1]==0;
     const unsigned index=unitIndex(pick);
     state.selectedAt.store(GetTickCount64());
     state.bound.store(pick);
     state.waiting.store(!same && pick!=Figure::sam);
-    state.selections.fetch_add(1,std::memory_order_release);
+    const unsigned seq=state.selections.fetch_add(1,std::memory_order_release)+1;
+    state.ownBind=0;
+    if (state.ownNext.exchange(0)==seq && state.view.enabled) {
+        state.postFrames=state.view.frames[1].load();
+        state.postSeen=false;
+        state.ownBind=seq;
+    }
     return units[index];
 }
 // Keep plain click/confirm and every other native item on the original path.
@@ -666,22 +982,26 @@ void previewSamFeet(BYTE* component) noexcept {
     if (!owner || at<uintptr_t>(owner,0)!=state.sceneClass) return;
     auto art=at<BYTE*>(owner,0xd8);
     auto model=at<BYTE*>(owner,0xc8);
+    // 39987:1455 has 53 controllers, but 17,18,30,33,45 are grouping
+    // nodes. Only the 48 mesh or physics entries receive model indices.
     if (!art || !model || at<BYTE*>(model,0x48)!=owner || !at<BYTE*>(model,0x60) ||
-        at<int>(art,0x50)!=164 || at<int>(model,0x58)!=53) return;
+        at<int>(art,0x50)!=164 || at<int>(model,0x58)!=48) return;
     auto data=at<const BYTE*>(art,0x30);
     auto table=at<BYTE*>(art,0x58);
     if (!data || !table || at<int>(data,0x88)!=164) return;
     auto keys=at<const DWORD*>(data,0x90);
     auto root=table+18*0x30;
     if (!keys || keys[17]!=0x7b853be6 || keys[18]!=0x0c496803 || keys[19]!=0x6d95b8dd ||
-        at<BYTE*>(root,8)!=owner || !root[0x2d]) return;
+        at<BYTE*>(root,8)!=owner || at<BYTE*>(root,0x10) || !root[0x2c] || !root[0x2d]) return;
+    // Two grouping nodes precede the feet. The native setter accepts the
+    // controller itself, so only the model index check uses the offset.
     constexpr DWORD feet[]{0x4ecb5641,0x75fafed9,0x49dc8691,0x72ed2e09};
     for (int i=0;i<4;++i) {
         auto c=table+(24+i)*0x30;
         auto node=at<const BYTE*>(c,0);
         if (keys[24+i]!=feet[i] || !node || at<DWORD>(node,0xd0)!=feet[i] ||
             at<BYTE*>(c,8)!=owner || at<BYTE*>(c,0x10)!=root || at<int>(c,0x18) ||
-            at<int>(c,0x28)!=24+i || c[0x2c] || c[0x2d]) return;
+            at<int>(c,0x28)!=22+i || c[0x2c] || c[0x2d]) return;
     }
     state.native.begin(model,1);
     state.native.part(table+24*0x30,1);
@@ -898,6 +1218,8 @@ static void observeShower(const BYTE* sequence,const BYTE* wetBinding,ULONGLONG 
     int length=0;
     DWORD key=sequence?showerKey(sequence,length):0;
     const int current=sequence?at<int>(sequence,0x34c):-1;
+    if (state.room.traceShower)
+        diag::publish(state.room.showers.load(),key,length,current,now,wetBinding!=nullptr);
     // The linked sequence can expose a parent resource during startup.
     // Only actor 2816:50 belongs to the hands take. Check its full UUID
     // as well as its duration since 2816:47 also runs for 765 frames.
@@ -990,16 +1312,16 @@ void onModel(BYTE* component) {
     const bool room=state.room.matches(b.figure()) && component[0x50]==2;
     const auto sceneDraft=inScene && !room?state.view.current(b.figure()):0;
     const auto field=state.appearance(b.figure());
-    const auto requested=room?baseOutfit(b.figure(),field):sceneDraft?(sceneDraft&GameView::valueMask):field;
+    const auto requested=room?roomOutfit(b.figure(),field):sceneDraft?(sceneDraft&GameView::valueMask):field;
     auto resolved=!room && !inScene && !b.fragile?
-        state.worn[b.bandit].apply(requested,state.selections.load()):requested;
-    if (!inScene && state.combined && state.sceneClass && !b.fragile && !b.vest &&
+        state.worn[b.wearIndex()].apply(requested,state.selections.load(),b.soldier):requested;
+    if (!inScene && state.combined && state.sceneClass && !b.fragile && !b.soldier && !b.vest &&
         (resolved&autoHood) && (resolved&(b.bandit?armor::hoodSet:hood)))
         resolved=followHood(component,b.bandit,resolved);
     auto model=at<BYTE*>(b.owner,0xc8);
     auto table=at<BYTE*>(b.art,0x58);
     if (!model || at<BYTE*>(model,0x48)!=b.owner || !table ||
-        (b.fragile?at<int>(b.art,0x50)!=79:b.powered?
+        (b.soldier?at<int>(b.art,0x50)!=infantry::count:b.fragile?at<int>(b.art,0x50)!=79:b.powered?
             at<int>(b.art,0x50)!=suitCount(b.bandit):at<int>(b.art,0x50)<exoStart(b.bandit)) || !at<BYTE*>(model,0x60)) {
         mark(state.issues,1);return;
     }
@@ -1007,16 +1329,18 @@ void onModel(BYTE* component) {
     if (count<1 || count>1024) {mark(state.issues,2);return;}
     auto look=resolved;
     // Two passes avoid partially applying a selection to a loading model.
-    const auto active=b.fragile?fragileParts:b.bandit?banditParts:parts;
-    const auto visible=[&](const Part& p){return b.fragile?storyVisible(p,look,room):desired(p,look,b.bandit);};
+    const auto active=b.soldier?soldierParts:b.fragile?fragileParts:b.bandit?banditParts:parts;
+    const auto visible=[&](const Part& p){return b.soldier?infantry::visible(p.slot,look):b.fragile?storyVisible(p,look,room):desired(p,look,b.bandit);};
     const auto affected=[&](const Part& p) -> Bits {
+        if (b.soldier) return p.flag;
         if (!b.fragile) return controls(p,b.bandit);
         if (p.slot==6 || p.slot==14) return story::bareHands|story::altSkin;
         if (p.slot==13 || p.slot==32) return story::bracelet|story::bareHands;
         if (p.slot==2 || p.slot==8) return story::relaxed|story::hideCollar;
         return p.flag;
     };
-    const size_t size=b.fragile?std::size(fragileParts):b.bandit?std::size(banditParts):std::size(parts);
+    const size_t size=b.soldier?std::size(soldierParts):b.fragile?std::size(fragileParts):b.bandit?std::size(banditParts):std::size(parts);
+    static_assert(std::size(soldierParts)<=std::size(banditParts));
     BYTE* todo[std::size(banditParts)]{};
     Bits diffs=0;
     // The stock 54084 variants pair the facial balaclava with removal
@@ -1087,12 +1411,29 @@ void onModel(BYTE* component) {
         }
     }
     // No visibility calls until the whole main model has been checked.
+    const bool coatModel=b.powered && b.figure()==Figure::porter && !b.vest;
+    CoatExchange coat;
+    if (coatModel && !coat.inspect(b,table,count)) {
+        mark(state.issues,8);
+        if (sceneDraft) state.view.failures.store(raincoat);
+        return;
+    }
+    const bool coatFailed=coatModel?!coat.apply(model,look):
+        b.figure()==Figure::porter && (look&raincoat);
+    if (coatFailed) {
+        // Use the geometry that survived a refused write to choose straps.
+        // A missing optional bag must not put the jacket's sleeves on top.
+        if (coatModel && !coat.node[0][0x2d]) look|=raincoat;
+        else look&=~raincoat;
+    }
     if (b.powered) {
         const bool automatic=!inScene && state.sceneClass && !b.vest && (requested&autoHood) &&
             (requested&(b.bandit?armor::hoodSet:hood)) && state.hoodState[b.bandit]!=3;
         const auto status=animatedHood(b,component,table,automatic,resolved);
         const Bits hoodParts=b.bandit?armor::hoodSet|armor::collar:hood|foldedHood;
-        look=(look&~hoodParts)|(resolved&hoodParts);
+        const Bits headParts=hoodParts|(b.bandit?armor::helmet:headset);
+        resolved=equipment::duringMotion(resolved,b.bandit,status);
+        look=(look&~headParts)|(resolved&headParts);
         if (!inScene) state.hoodMotion[b.bandit].store(status,std::memory_order_relaxed);
     }
     for (size_t i=0;i<size;++i) {
@@ -1145,11 +1486,12 @@ void onModel(BYTE* component) {
     }
     // Read back the effective controller bit. This is not a pixel test.
     if (b.bandit && (look&armor::respirator)) setCover(0);
-    Bits failures=resolved^look;
-    if (!b.fragile) {
+    Bits failures=(resolved^look)|(coatFailed?raincoat:0);
+    if (!b.fragile && !b.soldier) {
         const auto pair=faceIndex(look);
-        const auto status=selectFace(table,b.names,b.bandit,at<int>(b.art,0x50),pair);
+        const auto status=selectFace(table,b.names,b.bandit,at<int>(b.art,0x50),pair,!b.bandit && (look&splitEyes));
         state.pairReport[inScene].store((b.bandit?0x200:0x100)|((pair+1)<<4)|status,std::memory_order_relaxed);
+        if (!b.bandit && (status>=9 || ((look&splitEyes) && status!=1))) failures|=splitEyes;
         if (pair && status!=1) failures|=faceMask;
     }
     if (cover && bool(at<BYTE>(cover,0x2d))==bool(look&armor::respirator)) failures|=armor::respirator;
@@ -1172,9 +1514,12 @@ void onModel(BYTE* component) {
         if (!(state.room.observed.load()&flag)) state.room.observed.fetch_or(flag);
         return;
     }
+    if (inScene && !failures && state.ownBind && state.view.shown()==b.figure()) state.postSeen=true;
     if (sceneDraft) {
         state.view.latest.store(requested);
-        if (!failures) state.view.observedBody.store(GameView::code(b.figure()));
+        if (!failures) {
+            state.view.observedBody.store(GameView::code(b.figure()));
+        }
         state.view.failures.store(failures);
         ++state.view.updates;
         return;

@@ -1,4 +1,5 @@
 #include "editor.h"
+#include "framing.h"
 #include <algorithm>
 #include <cmath>
 #include <cstring>
@@ -8,7 +9,10 @@ namespace {
 // The beginning and the two alternative tails of the same DS2 camera
 // update run on one thread. Never retain an actor or camera pointer.
 thread_local unsigned armedEpoch{};
-constexpr WORD outfitFull=Viewport::shots[0];
+constexpr WORD outfitFull=Viewport::outfitFull;
+thread_local bool armedRestore{};
+thread_local unsigned controlled{};
+thread_local float lastLens{};
 template<class T> T readAt(const BYTE* object,size_t offset) noexcept {
     T value;
     std::memcpy(&value,object+offset,sizeof value);
@@ -52,10 +56,14 @@ void Viewport::rotate(int yaw,int pitch) noexcept {
 // the same angle command and orientation space as that routine. No global
 // input state, direct transform edits or game-thread work on the UI thread.
 BYTE* onCamera(BYTE* component) {
-    armedEpoch=0;
+    armedEpoch=0;armedRestore=false;
     auto& p=state.view.viewport;
     auto cam=p.camera();
-    if (!p.drag || !cam || !component || !p.active() ||
+    const auto now=GetTickCount64();
+    const bool active=p.active();
+    const bool restore=!active && controlled && now<p.restoreBy.load() && state.enabled &&
+        state.view.recent(now,250)==View::costume && !p.lease.load();
+    if (!p.drag || !cam || !component || !(active || restore) ||
         readAt<uintptr_t>(component,0)!=p.cameraClass) return cam;
     auto owner=readAt<const BYTE*>(component,0x48);
     if (!owner || !state.sceneClass || readAt<uintptr_t>(owner,0)!=state.sceneClass) return cam;
@@ -63,15 +71,15 @@ BYTE* onCamera(BYTE* component) {
     if (!config || config[0x28]!=1) return cam;
     p.samples.fetch_add(1,std::memory_order_relaxed);
     const auto id=p.epoch.load();
-    if (p.closeup && (p.lease.load()&3)==static_cast<unsigned>(View::costume)) {
+    if (p.closeup && (restore || (p.lease.load()&3)==static_cast<unsigned>(View::costume))) {
         const auto param=readAt<WORD>(config,0x2a);
         p.lastParam.store(param,std::memory_order_relaxed);
-        const auto z=p.zoom.load();
-        if (z && z<std::size(p.shots) && p.known(param)) {
-            if (param==p.shots[z]) ++p.nearSeen;
-            armedEpoch=id;
+        if (param==outfitFull && (restore || p.framing.load() || controlled)) {
+            armedEpoch=id;armedRestore=restore;
+            if (controlled && std::abs(readAt<float>(cam,0x914)-lastLens)<.01f) ++p.nearSeen;
         }
     }
+    if (!active) return cam;
     const auto command=p.motion.exchange(0);
     if (!command || GetTickCount64()>=(command>>24)) return cam;
     const float pitch=readAt<float>(cam,0xf90),yaw=readAt<float>(cam,0xf94);
@@ -90,18 +98,38 @@ BYTE* onCamera(BYTE* component) {
     return cam;
 }
 namespace {
-// DS2 has already submitted its regular camera request. Substitute only this
-// frame's full-body outfit request. The game submits its own choice again on
-// the next tick. Keep shared presets, stored selections and cargo untouched.
+// Only the native outfit update writes this transient command buffer here.
+// Use the camera's own offset + FOV channels, leaving the world transform,
+// shared lens resources, distance and angle channels unchanged.
 void frameZoom(BYTE* cam,BYTE layer,DWORD source) {
     const auto id=armedEpoch;
     armedEpoch=0;
     auto& p=state.view.viewport;
-    const auto z=p.zoom.load();
-    if (!id || !cam || layer!=1 || source!=0x139c9546 || !p.closeup || !z || z>=std::size(p.shots) ||
-        id!=p.epoch.load() || !p.active() || (p.lease.load()&3)!=static_cast<unsigned>(View::costume) ||
-        readAt<BYTE>(cam,0x7e1) || readAt<WORD>(cam,0x792)!=outfitFull) return;
-    std::memcpy(cam+0x792,&p.shots[z],sizeof(WORD));
+    if (!id || !cam || layer!=1 || source!=0x139c9546 || !p.closeup ||
+        id!=p.epoch.load() || readAt<BYTE>(cam,0x7e1) || readAt<WORD>(cam,0x792)!=outfitFull) return;
+    if (armedRestore) {
+        if (p.lease || GetTickCount64()>=p.restoreBy.load()) return;
+    } else if (!p.active() || (p.lease.load()&3)!=unsigned(View::costume)) return;
+    const Bits target=armedRestore?0:p.framing.load();
+    if (!target && !controlled) return;
+    const auto frame=Framing::decode(target);
+    if (frame.scale<.799f || frame.scale>5.001f || std::abs(frame.x)>1.051f || std::abs(frame.z)>1.201f) {
+        ++p.invalid;return;
+    }
+    const DWORD flags=readAt<DWORD>(cam,0xdb0);
+    if (flags&6u) {++p.collisions;return;}
+    struct Command {float value,seconds;DWORD mode,source;};
+    static_assert(sizeof(Command)==16);
+    const float ease=target?.065f:.04f;
+    const float offset[]{frame.x,0.f,frame.z,0.f};
+    const Command slide{0.f,ease,5,0xffffffffu},lens{frame.fov(),ease,5,0xffffffffu};
+    DWORD pending=flags|6u;
+    std::memcpy(cam+0xdf0,offset,sizeof(offset));
+    std::memcpy(cam+0xe10,&slide,sizeof(slide));
+    std::memcpy(cam+0xe40,&lens,sizeof(lens));
+    std::memcpy(cam+0xdb0,&pending,sizeof(pending));
+    controlled=target?id:0;lastLens=lens.value;
+    if (!target) p.restoreBy=0;
     ++p.nearFrames;
 }
 }

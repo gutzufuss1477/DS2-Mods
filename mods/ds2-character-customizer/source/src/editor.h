@@ -4,6 +4,7 @@
 #include <atomic>
 #include "routes.h"
 #include "shower.h"
+#include "soldier.h"
 #include <cstdint>
 
 namespace wardrobe {
@@ -58,7 +59,14 @@ constexpr Bits vestBags=vestLarge|vestSmall|vestLeft|vestRight,headwear=hood|por
 constexpr Bits faceMask=Bits(7)<<43;
 constexpr unsigned faceIndex(Bits b) {return unsigned((b&faceMask)>>43);}
 constexpr Bits faceBits(unsigned i) {return Bits(i)<<43;}
-constexpr Bits all=thighStraps|autoHood|faceMask|gear|oldParts|extended|clips|legs|vestRig|vestBags|headwear;
+// Per-character preferences. Slots 41 and 42 are free on Porter only.
+constexpr Bits waistOn=bit(41),waistOff=bit(42),waistMode=waistOn|waistOff;
+constexpr Bits roomDetails=bit(47),manualShoulders=bit(48),splitEyes=bit(49);
+// The original hips bit alone continues to mean both pouches.
+constexpr Bits innerOnly=bit(50),outerOnly=bit(51),pouchMode=innerOnly|outerOnly;
+constexpr Bits porterV10=pouchMode|waistMode|roomDetails|manualShoulders|splitEyes;
+constexpr Bits raincoat=bit(52),npcHead=bit(53);
+constexpr Bits all=npcHead|raincoat|porterV10|thighStraps|autoHood|faceMask|gear|oldParts|extended|clips|legs|vestRig|vestBags|headwear;
 // Porter 545:20 uses the right-hand bag. Keep the mask and fixed footwear.
 constexpr Bits standard=hood|shoulder|arms|legs|rack|bagR|clips|(gear&~scanner);
 // Only the loaded figure's flags are passed to its validated controller table.
@@ -72,11 +80,12 @@ constexpr Bits hoodSet=bit(8),front=bit(17);
 constexpr Bits extras=armBelts|collar|pouches|offsetPouches|hoodSet|front|noTape;
 constexpr Bits respirator=bit(37),rearBag=bit(38),harness=bit(39),beltLeft=bit(40),beltRight=bit(41),wrist=bit(42);
 constexpr Bits details=respirator|rearBag|harness|beltLeft|beltRight|wrist;
-constexpr Bits allowed=autoHood|faceMask|gear|plates|arms|legs|rack|extended|extras|details;
+constexpr Bits rig=harness|rearBag|beltLeft|beltRight;
+constexpr Bits allowed=roomDetails|autoHood|faceMask|gear|plates|arms|legs|rack|extended|extras|details;
 constexpr Bits initial=(gear&~scanner)|rack|extended|collar|pouches|details;
 }
 constexpr Bits porterGear=pack|scanner|bottle|spare|exo;
-enum class Figure { porter,sam,bandit,fragile };
+enum class Figure { porter,sam,bandit,fragile,soldier };
 namespace story {
     constexpr Bits relaxed=bit(20),bareHands=bit(21),strap=bit(22),bracelet=bit(23),hideCollar=bit(24),altSkin=bit(25),wetHair=bit(26);
     constexpr Bits initial=gear|bracelet;
@@ -86,9 +95,35 @@ namespace story {
     // lacks the neck panel that slot 0 supplies. Preserve the user's hide choice.
     constexpr Bits wearable(Bits b) {return b&hideCollar?b&~relaxed:b;}
 }
-constexpr unsigned profileIndex(Figure f) {return f==Figure::fragile?2:f==Figure::bandit?1:0;}
-constexpr unsigned unitIndex(Figure f) {return f==Figure::fragile?3:f==Figure::bandit?1:f==Figure::porter?2:0;}
-constexpr const char* name(Figure f) {return f==Figure::fragile?"Fragile":f==Figure::sam?"Sam":f==Figure::bandit?"Bandit":"Porter";}
+constexpr unsigned profileIndex(Figure f) {return f==Figure::soldier?3:f==Figure::fragile?2:f==Figure::bandit?1:0;}
+constexpr unsigned unitIndex(Figure f) {return f==Figure::soldier?4:f==Figure::fragile?3:f==Figure::bandit?1:f==Figure::porter?2:0;}
+constexpr const char* name(Figure f) {return f==Figure::soldier?"Soldier":f==Figure::fragile?"Fragile":f==Figure::sam?"Sam":f==Figure::bandit?"Bandit":"Porter";}
+namespace equipment {
+// Preserve legacy mixed configurations, including a deliberate missing
+// shoulder fitting. The explicit flag pins a choice even when it agrees.
+constexpr bool pinned(Bits b) {
+    return (b&manualShoulders) || bool(b&arms)!=bool(b&shoulder);
+}
+constexpr Bits waistSlot(Bits b) {
+    if (b&waistOff) return 0;
+    if (b&bagL) return bit(4);
+    if (b&bagR) return bit(57);
+    return b&(hips|vestRig|waistOn)?bit(58):0;
+}
+constexpr Bits protectedRig(Bits b) {return b&armor::rig?b|armor::rig:b;}
+// A hat can stay under the hood. For an automatic hood, only restore the
+// headset or helmet after the folded piece is back and motion has ended.
+constexpr bool uncovered(Bits resolved,bool bandit) {
+    if (resolved&autoHood) return (resolved&(bandit?armor::collar:foldedHood))!=0;
+    // Manual helmet + fixed hood is an explicit experimental combination.
+    return bandit || !(resolved&hood);
+}
+constexpr Bits duringMotion(Bits look,bool bandit,unsigned status) {
+    if ((look&autoHood) && status>=0x80000002u && status<=0x80000004u)
+        look&=~(bandit?armor::helmet:headset);
+    return look;
+}
+}
 struct Looks {
     Figure figure=Figure::porter;
     Bits porter=standard;
@@ -96,32 +131,42 @@ struct Looks {
     bool porterExperimental{},banditExperimental{};
     bool preset{}; // True selects the character's original without overwriting the personal look.
     Bits fragile=story::initial;
+    Bits soldier=gear|infantry::variants[0];
     bool operator==(const Looks&) const = default;
     bool sam() const {return figure==Figure::sam;}
     bool isBandit() const {return figure==Figure::bandit;}
+    bool isSoldier() const {return figure==Figure::soldier;}
     bool isFragile() const {return figure==Figure::fragile;}
-    Bits initial() const {return isFragile()?story::initial:isBandit()?armor::initial:standard;}
-    bool experimental() const {return !preset && !isFragile() && (isBandit()?banditExperimental:!sam() && porterExperimental);}
+    Bits initial() const {return isSoldier()?(gear|infantry::variants[0]):isFragile()?story::initial:isBandit()?armor::initial:standard;}
+    bool experimental() const {return !preset && !isSoldier() && !isFragile() && (isBandit()?banditExperimental:!sam() && porterExperimental);}
     Bits effective(Figure model) const {
         if (model==figure && preset && !sam()) return initial();
+        if (model==Figure::soldier) return soldier;
         if (model==Figure::fragile) return story::wearable(fragile);
         if (model==Figure::bandit) {
             if (banditExperimental) return bandit;
             auto b=(bandit|(gear&~(scanner|exo)))&~(arms|legs|armor::armBelts);
             if (!(b&armor::thighPlates)) b&=~armor::front;
+            // Keep the helmet preference across off -> raised -> automatic.
+            if ((b&armor::hoodSet) && !(b&autoHood)) b&=~armor::helmet;
+            return equipment::protectedRig(b);
+        }
+        if (model==Figure::porter) {
+            auto b=porterExperimental?porter:porter|(gear&~porterGear)|((porter&rack)?pack:0);
+            // 53297 only has a right-hand strap and no radio. Keep the
+            // original preferences intact when switching back to the jacket.
+            if (b&raincoat) b&=~(clips|bagL);
             return b;
         }
-        if (model==Figure::porter)
-            return porterExperimental?porter:porter|(gear&~porterGear)|((porter&rack)?pack:0);
         return 0;
     }
     Bits visual() const {return effective(figure);}
-    Bits& currentLook() {return isFragile()?fragile:isBandit()?bandit:porter;}
+    Bits& currentLook() {return isSoldier()?soldier:isFragile()?fragile:isBandit()?bandit:porter;}
     void customize() {
         if (!preset || sam()) return;
         currentLook()=initial();
         if (isBandit()) banditExperimental=false;
-        else if (!isFragile()) porterExperimental=false;
+        else if (figure==Figure::porter) porterExperimental=false;
         preset=0;
     }
 };
@@ -130,17 +175,17 @@ bool readLooks(const wchar_t*,Looks&);
 bool readStartup(const wchar_t*,Looks&,bool legacy=false);
 bool readLegacy(const wchar_t*,Looks&);
 bool saveLooks(const wchar_t*,const Looks&);
-enum class Field { character,switchPart,bag,frame,cargo,experimental,leftLeg,rightLeg,head,vestCenter,tape,portrait };
+enum class Field { character,switchPart,bag,frame,cargo,experimental,leftLeg,rightLeg,head,vestCenter,tape,portrait,waist,hipBags,shoulders };
 struct Entry {const wchar_t* label; Field field; Bits mask; const wchar_t* detail;};
 inline constexpr Entry portraitChoice{L"Gesicht und Augen",Field::portrait,faceMask,L"Die Maske gehört zum Kopf. Mit dem Mausrad kannst du die Augen aus der Nähe vergleichen."};
 inline constexpr Entry entries[]={
     {L"Charakter",Field::character,0,L"Wähle eine Figur mit den Pfeilen. M lädt deinen gespeicherten Look."},
-    {L"Kopfbedeckung",Field::head,headwear,L"Die Maske gehört zum Kopf. Kapuze, Schirmmütze und Headset lassen sich einzeln auswählen."},
+    {L"Kapuze",Field::head,hood|autoHood|foldedHood,L"Bei Regen geht die automatische Kapuze hoch. Die Schirmmütze bleibt darunter."},
     {L"Umhängetasche",Field::bag,bagL|bagR,L"Große Tasche mit diagonalem Gurt. Ersetzt die Trageweste. Seiten gelten aus Sicht der Figur."},
-    {L"Hüfttaschen links",Field::switchPart,hips,L"Die kleinen gelben Taschen am linken Oberschenkel ersetzen die linke Umhängetasche."},
+    {L"Hüfttaschen links",Field::hipBags,hips,L"Nur innen lässt mehr Platz für die Hand. Die Taschen ersetzen die linke Umhängetasche."},
     {L"Rückengestell mit Bügel",Field::frame,rack|extended,L"Ersetzt Sams Rucksack im normalen Modus. Beim Ablegen des Rucksacks verschwindet das Gestell am Körper."},
-    {L"Aufsatz am Brustgurt",Field::switchPart,clips,L"Aufsatz und Kabel vorne am linken Gurt. Die Schultergurte gehören fest zur Jacke."},
-    {L"Schulteraufsätze",Field::switchPart,shoulder,L"Die beiden Aufsätze außen auf den Schultern. Jacke und Oberarme bleiben bedeckt."},
+    {L"Modul am Brustgurt",Field::switchPart,clips,L"Aufsatz und Kabel vorne am linken Gurt. Die Schultergurte gehören fest zur Jacke."},
+    {L"Schulteraufsätze",Field::shoulders,shoulder,L"Folgt den Armhaltern oder bleibt unabhängig davon sichtbar oder ausgeblendet."},
     {L"Halter und Fracht",Field::cargo,arms|legs,L"Armhalter und Pakete an Armen und Beinen. Gewicht und Inventar bleiben gleich. Fracht in der Hand bleibt sichtbar."},
     {L"Rucksack von Sam",Field::switchPart,pack,L"Wie im Spiel zeigt Sams angelegten Rucksack. Im normalen Modus weicht dafür das NPC-Gestell."},
     {L"Trinkflasche",Field::switchPart,bottle,L"Die Flasche an der linken Taille. Die gelben Hüfttaschen gehören zum Porter-Outfit."},
@@ -168,6 +213,22 @@ inline constexpr Entry vestOptions[]={
     {L"Doppeltasche links",Field::switchPart,vestLeft,L"Zwei Taschen links an den Rippen. Aktiviert die Trageweste."},
     {L"Doppeltasche rechts",Field::switchPart,vestRight,L"Zwei Taschen rechts an den Rippen. Aktiviert die Trageweste."}
 };
+inline constexpr Entry roomChoice{L"Privatraum",Field::switchPart,roomDetails,L"Optional auch im Zimmer Taschen und Gurte tragen. Fracht und Panzerung bleiben draußen."};
+inline constexpr Entry porterMain[]={
+    entries[0],portraitChoice,entries[1],
+    {L"Sturmhaube",Field::switchPart,splitEyes,L"Ein gemeinsamer Augenausschnitt oder zwei einzelne Öffnungen. Die Augen bleiben gleich."},
+    {L"Schirmmütze",Field::switchPart,porterHat,L"Bleibt auch unter der Kapuze sichtbar. Lässt sich mit Kopfhörern kombinieren."},
+    {L"Kopfhörer",Field::switchPart,headset,L"Bei hochgezogener Kapuze verschwinden die Kopfhörer. Deine Auswahl bleibt erhalten."},
+    entries[2],entries[3],
+    {L"Jacke",Field::switchPart,raincoat,L"Der Regenmantel hat eigene Ärmel. Linke Umhängetasche und Brustmodul pausieren. Die Kapuze bleibt frei wählbar."},
+    experiment
+};
+inline constexpr Entry porterDetails[]={
+    vestOptions[0],vestOptions[1],vestOptions[2],vestOptions[3],entries[5],
+    {L"Hüftplatten",Field::waist,waistMode,L"„Mit Taschen“ zeigt die Sechsecke nur zusammen mit Taschen oder Weste."},
+    entries[6],entries[7],strapsEntry,
+    {L"Privatraum",Field::switchPart,roomDetails,L"Mit Zubehör bleiben Weste, Brusttasche und Gurte sichtbar. Hüft- und Doppeltaschen bleiben draußen."}
+};
 inline constexpr Entry banditExperiment={L"Experimentell",Field::experimental,0,L"Fracht am Körper, Armriemen und Sams Ausrüstung freischalten. Fracht kann die Panzerung durchdringen."};
 inline constexpr Entry banditOutfit[]={
     {L"Charakter",Field::character,0,L"Wähle eine Figur mit den Pfeilen. M lädt deinen gespeicherten Look."},
@@ -181,7 +242,7 @@ inline constexpr Entry banditOutfit[]={
     {L"Fracht am Körper",Field::cargo,arms|legs,L"Pakete an Armen und Beinen in der Spielwelt. Das Frachtmenü zeigt die Beladung weiterhin an."},
 };
 inline constexpr Entry banditArmor[]={
-    {L"Helm und Visier",Field::switchPart,armor::helmet,L"Helm mit beiden Augenaufsätzen. Er ersetzt im normalen Modus die Kapuze."},
+    {L"Helm und Visier",Field::switchPart,armor::helmet,L"Bei automatischer Kapuze setzt der Bandit den Helm im Trockenen wieder auf."},
     {L"Brustpanzer",Field::switchPart,armor::chestPlate,L"Die äußere Platte mit den beiden seitlichen Verbindungen. Die flache Weste findest du unter Details."},
     {L"Schulterpanzer",Field::switchPart,armor::pauldrons,L"Die großen Schulterplatten. Die kleinen Armriemen gibt es nur unter Experimentell."},
     {L"Beinpanzer",Field::switchPart,armor::thighPlates,L"Platten vorne an den Oberschenkeln. Die seitlichen Taschen findest du unter Outfit."},
@@ -195,10 +256,17 @@ inline constexpr Entry banditDetails[]={
     {L"Brustweste",Field::switchPart,armor::harness,L"Flache Weste mit Gurten und Verschlüssen. Der äußere Brustpanzer ist separat wählbar."},
     {L"Gürteltasche links",Field::switchPart,armor::beltLeft,L"Kleine Tasche vorne links mit beiden seitlichen Gurtenden. Beintaschen unter Outfit."},
     {L"Gürteltasche rechts",Field::switchPart,armor::beltRight,L"Kleine Tasche vorne rechts mit beiden seitlichen Gurtenden. Beintaschen unter Outfit."},
-    {L"Gerät am linken Arm",Field::switchPart,armor::wrist,L"Gerät und Abdeckung am linken Unterarm. Die Handschuhe bleiben am Anzug."},
+    {L"Fach am Unterarm",Field::switchPart,armor::wrist,L"Fach mit Abdeckung am linken Unterarm. Die Handschuhe bleiben am Anzug."},
     {L"Rückentasche",Field::switchPart,armor::rearBag,L"Tasche mit Trageriemen hinten am Gesäß. Das Rückengestell unter Outfit bleibt unverändert."},
     {L"Odradek und Halter",Field::switchPart,scanner,L"Sams Scanner mit NPC-Halterung. Die Halterung folgt der Spielanzeige. Scannen bleibt auch ausgeblendet möglich."}
 };
+inline constexpr Entry safeDetails[]={
+    banditDetails[0],
+    {L"Gurtzeug mit Taschen",Field::switchPart,armor::rig,L"Weste, Gürtel- und Rückentaschen bleiben zusammen. Einzeln nur unter Experimentell."},
+    banditDetails[4],banditDetails[6],entries[15],roomChoice
+};
+static_assert(std::size(porterMain)<=10 && std::size(porterDetails)<=10 &&
+              std::size(banditDetails)+1<=10 && std::size(safeDetails)<=10);
 constexpr Entry sharedGear(int i,bool bandit) {
     Entry e=entries[i];
     if (!bandit) return e;
@@ -212,6 +280,17 @@ constexpr Entry sharedGear(int i,bool bandit) {
     if (e.mask==balloon) e.detail=L"Aufblasbare Polster von Sam am Hals. Den Kragen des Banditen findest du unter Outfit.";
     return e;
 }
+inline constexpr Entry soldierOutfit[]={
+    entries[0],
+    {L"Uniform",Field::switchPart,0,L"Original oder eine von zwölf Spielvarianten. Ein Wechsel ersetzt alle Teile der Uniform."},
+    {L"Kopfbedeckung",Field::switchPart,infantry::head,L"Helm, Kappe oder Strickmütze. Der Kopf bleibt gleich."},
+    {L"Jacke",Field::switchPart,infantry::jacket,L"Der Schal folgt dem Schnitt. Jacken 2 und 5 haben ein separates Schulterteil."},
+    {L"Hose",Field::switchPart,infantry::trousers,L"Vier Hosen zur Auswahl. Die Stiefel gehören zum Grundkörper."},
+    {L"Weste",Field::switchPart,infantry::vest,L"Drei Westen zur Auswahl. Ohne Weste bleibt die Jacke sichtbar."},
+    {L"Schal",Field::switchPart,infantry::scarf,L"Verwendet den passenden Schal zur aktuellen Jacke."},
+    {L"Rückenausrüstung",Field::switchPart,infantry::back,L"Das Gurtzeug deckt den Rücken ab. Beim Absetzen ersetzt es den Rucksack."},
+    {L"Schulterteil",Field::switchPart,infantry::patches,L"Dieses Teil passt zu Jacke 2 und 5."}
+};
 inline constexpr Entry fragileOutfit[]={
     banditOutfit[0],
     {L"Oberteil",Field::switchPart,story::relaxed,L"Das offene Oberteil braucht den Handkragen. Beim Wechsel wird er automatisch eingeblendet."},
@@ -225,21 +304,25 @@ struct Session {
     Looks running{},saved{},draft{};
     int current{};
     bool deferred() const {return draft.figure!=running.figure;}
-    int pageCount() const {return draft.sam() || draft.isFragile()?1:draft.isBandit()?(draft.experimental()?5:3):draft.experimental()?4:3;}
+    int pageCount() const {return draft.sam() || draft.isSoldier() || draft.isFragile()?1:draft.isBandit()?(draft.experimental()?5:3):draft.experimental()?4:3;}
     int start(int tab) const {
         if (!tab) return 0;
         if (draft.sam()) return 1;
+        if (draft.isSoldier()) return int(std::size(soldierOutfit))-int(!infantry::hasPatches(draft.visual()));
         if (draft.isFragile()) return int(std::size(fragileOutfit));
         if (draft.isBandit()) {
             const int first=draft.experimental()?10:8;
             if (tab==1) return first;
             const int detail=first+int(std::size(banditArmor));
             if (tab==2) return detail;
-            // Normal mode gets the equipped exoskeleton on Details. The
-            // experimental equipment tab already contains that control.
-            return detail+int(std::size(banditDetails))+(tab==3?(draft.experimental()?0:1):tab==4?9:16);
+            if (!draft.experimental()) return detail+int(std::size(safeDetails));
+            return detail+int(std::size(banditDetails))+1+(tab==3?0:tab==4?9:16);
         }
-        return tab==1?10:tab==2?14:tab==3?(draft.experimental()?23:20):32;
+        const int mainEnd=int(std::size(porterMain));
+        const int detailEnd=mainEnd+int(std::size(porterDetails));
+        if (tab==1) return mainEnd;
+        if (tab==2) return detailEnd;
+        return detailEnd+(tab==3?(draft.experimental()?10:6):18);
     }
     int count() const {return start(pageCount());}
     int section() const {
@@ -248,26 +331,27 @@ struct Session {
         return tab;
     }
     Entry entry(int i) const {
+        if (draft.isSoldier()) return soldierOutfit[i];
         if (draft.isFragile()) return fragileOutfit[i];
         if (i<start(1)) {
-            if (i==1) return portraitChoice;
-            const int index=i?i-1:0;
-            if (draft.isBandit()) return banditOutfit[index];
-            return index==8?experiment:entries[index];
+            if (!draft.isBandit()) return porterMain[i];
+            return i==1?portraitChoice:banditOutfit[i?i-1:0];
         }
         if (draft.isBandit()) {
             if (i<start(2)) return banditArmor[i-start(1)];
             if (i<start(3)) {
                 const int n=i-start(2);
-                return n==int(std::size(banditDetails))?entries[15]:banditDetails[n];
+                if (!draft.experimental()) return safeDetails[n];
+                return n==int(std::size(banditDetails))?roomChoice:banditDetails[n];
             }
             // Scanner lives in Details in both modes.
             return sharedGear(i-start(3)+(i<start(4)?8:9),true);
         }
-        if (i<start(2)) return vestOptions[i-start(1)];
-        if (i==count()-1) return strapsEntry;
+        if (i<start(2)) return porterDetails[i-start(1)];
         constexpr int basic[]={8,9,14,17,15};
-        return draft.experimental()?sharedGear(i-start(2)+8,false):entries[basic[i-start(2)]];
+        const auto rackRow=start(3)-1;
+        if (i==rackRow) return entries[4];
+        return draft.experimental()?sharedGear(i-start(2)+8-int(i>rackRow),false):entries[basic[i-start(2)]];
     }
     void selectFigure(Figure target) {
         draft=saved;
@@ -308,13 +392,10 @@ struct Viewport {
     SetAngles angles{};
     uintptr_t cameraClass{};
     bool clean{},drag{},closeup{};
-    // Whole figure, torso, upper body, head. Native outfit requests only.
-    static constexpr WORD shots[]={283,223,214,284};
-    std::atomic<unsigned> zoom{};
-    bool known(WORD id) const {
-        for (auto shot:shots) if (id==shot) return true;
-        return false;
-    }
+    static constexpr WORD outfitFull=283;
+    std::atomic<Bits> framing{};
+    std::atomic<ULONGLONG> restoreBy{};
+    std::atomic<unsigned> collisions{};
     std::atomic<unsigned> nearFrames{},nearSeen{},lastParam{};
     std::atomic<Bits> lease{},motion{};
     std::atomic<unsigned> hidden{},samples{},requests{},applied{},invalid{};
@@ -324,7 +405,10 @@ struct Viewport {
     float homePitch{},homeYaw{};
     bool active() const noexcept;
     void release() noexcept {
-        lease=0;motion=0;zoom=0;++epoch;
+        const auto previous=lease.exchange(0);
+        if ((previous&3)==unsigned(View::costume) && framing.load())
+            restoreBy=GetTickCount64()+1000;
+        motion=0;framing=0;++epoch;
     }
     void renew(View source,ULONGLONG now) noexcept {
         lease=source==View::none?0:((now+650)<<2)|static_cast<unsigned>(source);
@@ -349,14 +433,14 @@ struct GameView {
     std::atomic<unsigned> frames[2]{},parts{},packages{},matches{},updates{};
     std::atomic<Bits> latest{},failures{};
     std::atomic<unsigned> normalGear{},normalCargo{},samFeet{};
-    static constexpr Bits signature=bit(59),isBandit=bit(58),isFragile=bit(57),valueMask=bit(47)-1;
+    static constexpr Bits signature=bit(59),isBandit=bit(58),isFragile=bit(57),isSoldier=bit(56),valueMask=bit(54)-1;
     static constexpr Bits marker(Figure f) {
-        return f==Figure::fragile?isFragile:f==Figure::bandit?isBandit:0;
+        return f==Figure::soldier?isSoldier:f==Figure::fragile?isFragile:f==Figure::bandit?isBandit:0;
     }
     static bool matchesBody(Bits value,Figure f) {
-        return f!=Figure::sam && (value&(signature|isFragile|isBandit))==(signature|marker(f));
+        return f!=Figure::sam && (value&(signature|isSoldier|isFragile|isBandit))==(signature|marker(f));
     }
-    static_assert(((all|armor::allowed|story::allowed)&~valueMask)==0);
+    static_assert(((all|armor::allowed|story::allowed|infantry::allowed)&~valueMask)==0);
     static Bits encode(View kind,const Looks& style) noexcept {
         return kind==View::none || style.sam()?0:
             (static_cast<Bits>(kind)<<60)|signature|marker(style.figure)|style.visual();
@@ -369,6 +453,9 @@ struct GameView {
     }
     // Menu-only request. A change of body is debounced independently of gear edits.
     // Zero means the original field binding. Only numbers cross the thread boundary.
+    // Reserved claim for restoring the scene to the live actor when a saved
+    // switch is still pending. Real claims always include a menu kind and time.
+    static constexpr Bits restoreOnly=7;
     std::atomic<Bits> intent{},tried{},claim{};
     std::atomic<unsigned> alternate{},swaps{},returned{},refused{},bindFailure{};
     std::atomic<unsigned> terminalFrame{};
@@ -392,7 +479,7 @@ inline constexpr DWORD cargoTable=0x32cd9e8,costumeTable=0x32c0280,
     sceneTable=0x324ef08,equipmentTable=0x324f020,cargoStep=0x156d930,costumeStep=0x1496ee0;
 void onCargoTick(BYTE*,float);
 void onCostumeTick(BYTE*,float);
-unsigned selectFace(BYTE*,const DWORD*,bool,int,unsigned);
+unsigned selectFace(BYTE*,const DWORD*,bool,int,unsigned,bool split=false);
 void onSceneEquipment(void*,BYTE,const DWORD*,uintptr_t);
 void onSceneCargo(const BYTE*,BYTE,DWORD,BYTE*);
 inline constexpr DWORD listFinishCall=0x15066af,trimList=0x232b810;
@@ -438,7 +525,15 @@ struct WearCycle {
     std::atomic<unsigned> pending{},stable{},serial{};
     void begin(unsigned binding) noexcept;
     void sample(unsigned slot,BYTE show) noexcept;
-    Bits apply(Bits look,unsigned binding) const noexcept;
+    Bits apply(Bits look,unsigned binding,bool soldier=false) const noexcept;
+};
+struct ScannerView {
+    bool enabled{};
+    const BYTE* armType{};
+    const BYTE* bodyType{};
+    // Packed identity token and seven root requests. Never dereference across callbacks.
+    std::atomic<Bits> hidden{},rejected{};
+    std::atomic<unsigned> report{},switches{},restores{},failures{};
 };
 struct CylinderView {
     using Lookup=BYTE*(*)(BYTE*,const BYTE*);
@@ -449,13 +544,33 @@ struct CylinderView {
     std::atomic<unsigned> report{};
 };
 constexpr Bits baseOutfit(Figure f,Bits field) noexcept {
+    if (f==Figure::soldier) return infantry::basic(field);
     return f==Figure::fragile?(story::basic|(field&story::wetHair)):gear|(field&faceMask);
+}
+// Opt in to attached cloth and small accessories. Never propagate inventory,
+// weather, hard armor, cargo or the backpack into the room-only model.
+constexpr Bits roomOutfit(Figure f,Bits field) noexcept {
+    const Bits base=baseOutfit(f,field)|(f==Figure::porter?(field&splitEyes):0);
+    if (!(field&roomDetails)) return base;
+    if (f==Figure::porter) {
+        // Seated forearms cross the left hip and both side pouches on the vest.
+        // Keep the selected center pouch and straps only on the room copy of the vest.
+        constexpr Bits roomVest=vestRig|vestLarge|vestSmall;
+        Bits room=base|(field&(clips|bagL|bagR|waistMode|thighStraps|roomVest));
+        // Preserve automatic waist plates even when only the hip pouches enabled them.
+        if (equipment::waistSlot(field) && !equipment::waistSlot(room)) room|=waistOn;
+        return room;
+    }
+    if (f==Figure::bandit)
+        return base|equipment::protectedRig(field&(armor::rig|armor::wrist|armor::pouches));
+    return base;
 }
 // Room selections are transient. No resource pointers survive the game call.
 struct RoomSkin {
     bool enabled{};
     bool swim{};
     bool quickShower{};
+    bool traceShower{};
     using ContinueSkip=bool(*)(BYTE*);
     ContinueSkip continueSkip{};
     std::atomic<unsigned> quickRequests{},quickFrame{};
@@ -476,21 +591,48 @@ struct RoomSkin {
 struct State {
     RoomSkin room{};
     CylinderView cylinder{};
-    WearCycle worn[2]{};
+    ScannerView scan{};
+    WearCycle worn[3]{};
+    // Unique positive requests, low 19 bits in, next 19 forwarded to DS2.
+    // Buckets: attached, detached, editor. No item references or per-frame I/O.
+    std::atomic<Bits> routes[4][3]{};
+    void noteRoute(Figure actor,unsigned bucket,unsigned slot,bool forwarded) noexcept {
+        if (actor==Figure::sam || bucket>=3 || slot>=19) return;
+        auto& recorded=routes[profileIndex(actor)][bucket];
+        const Bits pair=bit(slot)|(forwarded?bit(19+slot):0);
+        if ((recorded.load(std::memory_order_relaxed)&pair)!=pair)
+            recorded.fetch_or(pair,std::memory_order_relaxed);
+    }
     Terminal terminal{};
     GameView view{};
     // Written once at startup. Select only at an engine-initiated Suit rebuild.
-    bool combined{},terminalSwitch{},gamepad{},autoCamera{},confirmDiscard{};
+    bool combined{},terminalSwitch{},gamepad{},confirmDiscard{};
     // A short-lived ticket for one idle Suit refresh. No game pointers cross threads.
     std::atomic<unsigned> lastType[2]{9u,9u};
     std::atomic<ULONGLONG> ticket{};
+    std::atomic<bool> publishing{};
     std::atomic<unsigned> issuedFor{},declined{};
     // Static image address only. Never retain a live player or menu object.
     uintptr_t sceneClass{};
     std::atomic<unsigned> sceneTicks{},otherTicks{},sceneBinds{};
+    // Let the stock 120-second post-bind wait finish even on an unrecognised route.
+    static constexpr ULONGLONG refreshWindow=135000;
+    std::atomic<unsigned> ownNext{},ownBind{},postFrames{},postCalls{},postReady{},postWaitMs{};
+    std::atomic<bool> postSeen{};
     bool armRefresh(ULONGLONG now) noexcept;
+    void expireRefresh(ULONGLONG now) noexcept {
+        auto job=ticket.load();
+        if (job && now>=(job>>3) && ticket.compare_exchange_strong(job,0)) declined=9;
+    }
+    // A new, confirmed visit supersedes an unconsumed idle request. Preserve
+    // the saved target even if the user closes the new preview without saving.
+    void newVisit() noexcept {
+        ticket.store(0);
+        view.claim.store(0);
+        view.tried.store(0);
+    }
     std::atomic<Figure> request{Figure::sam},bound{Figure::sam};
-    std::atomic<Bits> privateLook[3]{};
+    std::atomic<Bits> privateLook[4]{};
     std::atomic<unsigned> selections{},rejected{},openFromTerminal{};
     std::atomic<unsigned long long> selectedAt{},readyAt{},bindAt[2]{},lastUpdate{},gap{};
     std::atomic<bool> waiting{},canOpen{};
@@ -503,6 +645,18 @@ struct State {
         ticket.store(0);
         if (!settings.sam()) privateLook[profileIndex(settings.figure)].store(settings.visual(),std::memory_order_release);
         request.store(settings.figure,std::memory_order_release);
+    }
+    // Close the draft and publish the saved actor before releasing focus,
+    // logging or making any other call that can let DS2 rebuild the suit.
+    bool finishVisit(const Looks* saved,bool direct,ULONGLONG now) noexcept {
+        publishing.store(true);
+        view.select(View::none,Figure::sam,0);
+        view.claim.store(0);
+        if (saved) choose(*saved);
+        const bool armed=direct && armRefresh(now);
+        if (armed) view.tried.store(0);
+        publishing.store(false);
+        return armed;
     }
     Native native{};
     RouteTrace trace{};
@@ -531,6 +685,9 @@ extern "C" void suitRelay();
 extern "C" BYTE* suitReturn;
 extern "C" bool shouldRefresh(const BYTE*) noexcept;
 extern "C" void equalRelay();
+inline constexpr DWORD suitTimer=0xe620a5;
+extern "C" float suitWait(const BYTE* stream,float seconds) noexcept;
+extern "C" void timerRelay();
 extern "C" BYTE* equalReturn;
 extern "C" BYTE* refreshReturn;
 // Last opcode byte of the six-byte JE. Only its displacement is replaceable.

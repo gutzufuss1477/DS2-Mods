@@ -2,6 +2,8 @@
 #include "../src/plugin.cpp"
 #include "../src/swimfit.h"
 #include <filesystem>
+#include <algorithm>
+#include <string>
 #include <fstream>
 #include <cstdlib>
 #define TEST(x) do { if(!(x)) {std::fprintf(stderr,"FAIL %d %s (error %lu)\n",__LINE__,#x,GetLastError());std::exit(1);} } while(false)
@@ -45,6 +47,10 @@ void loader(const wchar_t* mod,fs::path config) {
     checkSwimLayout();
     TEST(settings((config/"MaskedPorter.ini").c_str())==Mode::hood);
     TEST(verifyFile((config/"package.00.00.core").c_str(),selectorHash,selectorSize));
+    TEST(verifySkin(config.c_str()));
+    wardrobe::RoomSkin room{};
+    configureRoom(room,true,(config/"MaskedPorter.ini").c_str());
+    TEST(room.enabled && room.swim && !room.quickShower && !room.traceShower);
     TEST(!verifyFile(mod,selectorHash,selectorSize));
     TEST(!verifyFile(mod,steamHash));
     HMODULE lib=LoadLibraryW(mod);TEST(lib);
@@ -60,6 +66,18 @@ void loader(const wchar_t* mod,fs::path config) {
     TEST(targetPath(L"LocalCacheWinGame\\package\\streaming_graph.core",L"",L""));
     TEST(!targetPath(L"LocalCacheWinGame\\package\\streaming_links.stream",L"",L""));
     const auto temp=fs::absolute("settings-"+std::to_string(GetCurrentProcessId())+".ini");TEST(!fs::exists(temp));
+    {std::ofstream out(temp);out<<"[MaskedPorter]\nPrivateRoomSkin=1\nFragileSwim=1\n"
+        "FragileQuickShower=1\nFragileDiagnostics=1\n";}
+    room.quickShower=true;
+    configureRoom(room,true,temp.c_str());
+    TEST(room.enabled && room.swim && !room.quickShower && room.traceShower);
+    configureRoom(room,false,temp.c_str());
+    TEST(!room.enabled && !room.swim && !room.quickShower && !room.traceShower);
+    {std::ofstream out(temp);out<<"[MaskedPorter]\nPrivateRoomSkin=1\nFragileSwim=0\n"
+        "FragileQuickShower=1\nFragileDiagnostics=1\n";}
+    configureRoom(room,true,temp.c_str());
+    TEST(room.enabled && !room.swim && !room.quickShower && !room.traceShower);
+    puts("PASS  H3 full playback with 1.1.0 settings, original shower and optional diagnostics");
     for(const auto s:{"Vest","Hood","Bandit","madeup",""}) {
         {std::ofstream out(temp);out<<"[MaskedPorter]\nEnabled=1\nOutfit="<<s;}
         TEST(settings(temp.c_str())==(!strcmp(s,"Bandit")?Mode::bandit:!strcmp(s,"Vest") ? Mode::vest : !strcmp(s,"Hood") ? Mode::hood : Mode::invalid));
@@ -70,7 +88,7 @@ void loader(const wchar_t* mod,fs::path config) {
     TEST(settings(temp.c_str())==Mode::invalid);
     std::puts("PASS loader, switches, companion metadata, write, unrelated and missing path guards");
 }
-void graph(const fs::path& dir,bool trike) {
+void graph(const fs::path& dir,bool trike,const fs::path& config) {
     auto src=dir/"streaming_graph.core";
     auto links=dir/"streaming_links.stream";
     auto tmp=fs::absolute("host-"+std::to_string(GetCurrentProcessId()));
@@ -81,14 +99,38 @@ void graph(const fs::path& dir,bool trike) {
     TEST(fs::create_directory(tmp/"package"));
     wcscpy_s(packageFolder,(tmp/"package").c_str());
     if (!trike) {
+        const auto pkg=tmp/"package";
+        TEST(!verifySkin(packageFolder));
+        TEST(fs::copy_file(config/skinName,pkg/skinName));
+        TEST(verifySkin(packageFolder));
+        fs::resize_file(pkg/skinName,100);
+        TEST(!verifySkin(packageFolder));
+        TEST(fs::remove(pkg/skinName));
+        TEST(!prepareLayers(dir.c_str(),packageFolder));
+        TEST(fs::copy_file(config/panelsName,pkg/panelsName));
+        {std::fstream bad(pkg/panelsName,std::ios::in|std::ios::out|std::ios::binary);
+         const int first=bad.get();TEST(first!=EOF);bad.seekp(0);bad.put(char(first^1));}
+        TEST(!prepareLayers(dir.c_str(),packageFolder));
+        TEST(fs::remove(pkg/panelsName));
+        TEST(fs::copy_file(config/panelsName,pkg/panelsName));
         TEST(!prepareLayers(tmp.c_str(),packageFolder));
         TEST(prepareLayers(dir.c_str(),packageFolder));
+        TEST(fs::remove(pkg/panelsName));
         TEST(prepareLayers(tmp.c_str(),packageFolder));
         const auto layers=fs::directory_iterator(tmp/"package")->path();
-        TEST(fs::file_size(layers)>8000000);
+        TEST(verifyFile(layers.c_str(),"285dd47b49b06d7dc1a524b7b87c05f1e69be6ad7961b385d0eed3d972b33297",20240834));
         fs::resize_file(layers,100);
         TEST(!prepareLayers(dir.c_str(),packageFolder) && fs::file_size(layers)==100);
         TEST(fs::remove(layers));
+        TEST(!prepareScanner(tmp.c_str(),packageFolder));
+        TEST(prepareScanner(dir.c_str(),packageFolder));
+        const auto scanner=fs::directory_iterator(tmp/"package")->path();
+        TEST(scanner.filename()==std::string(scannerRecipe().result)+".core");
+        TEST(verifyFile(scanner.c_str(),scannerRecipe().result,scannerRecipe().length));
+        TEST(prepareScanner(tmp.c_str(),packageFolder));
+        fs::resize_file(scanner,100);
+        TEST(!prepareScanner(dir.c_str(),packageFolder) && fs::file_size(scanner)==100);
+        TEST(fs::remove(scanner));
     }
     auto& selectedTable=trike?trikeTable:gameTable;
     wcscpy_s(selectedTable,links.c_str());
@@ -116,6 +158,9 @@ void graph(const fs::path& dir,bool trike) {
     // exact graph and table from the specified previous releases.
     struct Cache {const wchar_t* variable;const char* version;const char* graph;const char* table;};
     const Cache prior[]={
+        {L"PORTER_TEST_CACHE_110","1.1.0",
+         trike?"37ba09e46f93ddb8d98af225f26b86fd2ee5a4f520ca326691dfbec2a20b5b84":"8efb770618d65b85e4fc7d83af5c19d0831b8af11dbf061f39cd9650a9a05574",
+         trike?"2d74d97833c548c3259ce69534d4066a897e11504208e6dee87d54150e1c3c58":"535ddbbed0e704bc1d40e7189999c703d003222de4e0a6c6e8f92c53ab6857d1"},
         {L"PORTER_TEST_CACHE_100","1.0",
          trike?"35dfbbd12f4e2b3cd646d822f6fcb6cb667a0f61a0c8908906fd5d62b7efcb25":"bc01cff25ef0fab689479cfee213eb96d647fa097731a32af458cddc75093e73",
          trike?"20846c9a7a980392c9550e5f0db445fef27958ce5b970ce034da0dc595906683":"26c071f659bd67a1af40db9e791822953f26ccfc1ea803366bb4f9e9acc5277d"},
@@ -147,16 +192,20 @@ void graph(const fs::path& dir,bool trike) {
         }
     };
     previousCaches(true);
-    for (Mode testMode:{Mode::hood,Mode::vest,Mode::bandit,Mode::room,Mode::swim,Mode::editor}) {
+    for (bool withScanner:{false,true}) for (Mode testMode:{Mode::hood,Mode::vest,Mode::bandit,Mode::room,Mode::swim,Mode::editor}) {
         mode=testMode;
-        const auto chosen=choose(mode,m.data,m.size);
+        wardrobe::state.scan.enabled=withScanner;
+        const auto chosen=choose(mode,m.data,m.size,withScanner);
+        if (withScanner && (mode==Mode::hood || mode==Mode::vest || mode==Mode::bandit)) {
+            TEST(!chosen);continue;
+        }
         TEST(chosen && !strcmp(chosen->profile,trike?"Trike10":"Steam"));
         TEST(!strcmp(chosen->outfit,testMode==Mode::swim?"Swim":testMode==Mode::room?"Room":testMode==Mode::editor?"Editor":
                      testMode==Mode::bandit?"Bandit":testMode==Mode::vest?"Vest":"Hood"));
-        TEST(!choose(mode,m.data,m.size-1));
+        TEST(!choose(mode,m.data,m.size-1,withScanner));
         std::vector<BYTE> out;
         TEST(transform(chosen->graph,m.data,m.size,out));
-        TEST(!choose(mode,out.data(),static_cast<DWORD>(out.size())));
+        TEST(!choose(mode,out.data(),static_cast<DWORD>(out.size()),withScanner));
         auto broken=chosen->graph;
         broken.edits[1].pos=broken.size+1;
         TEST(!transform(broken,m.data,m.size,out));
@@ -181,6 +230,20 @@ void graph(const fs::path& dir,bool trike) {
                                    : (*a)(src.string().c_str(),readOnly,sharing,nullptr,OPEN_EXISTING,0,nullptr));
             Mapping check(returned.h);
             TEST(applied && check.size==chosen->graph.length && digest(check.data,check.size,chosen->graph.result));
+            // A self-consistent graph digest can still point at an old
+            // stream. Verify the private path against the actual chosen table.
+            const std::string path="cache:package/masked_porter/"+std::string(chosen->table.result)+".stream";
+            TEST(std::search(check.data,check.data+check.size,path.begin(),path.end())!=check.data+check.size);
+            const std::string head="cache:package/masked_porter/"+std::string(scannerRecipe().result)+".core";
+            TEST((std::search(check.data,check.data+check.size,head.begin(),head.end())!=check.data+check.size)==withScanner);
+            const std::string skin="cache:package/masked_porter/c82c1f03f5504322f3426844ba7f0c188730810d7d4b4e2278c3dfb285ca1a42.stream";
+            auto skinRef=std::search(check.data,check.data+check.size,skin.begin(),skin.end());
+            TEST((skinRef!=check.data+check.size)==(mode==Mode::swim));
+            if (skinRef!=check.data+check.size) {
+                TEST(std::search(skinRef+skin.size(),check.data+check.size,skin.begin(),skin.end())==check.data+check.size);
+                if (withScanner)
+                    TEST(skinRef<std::search(check.data,check.data+check.size,head.begin(),head.end()));
+            }
             LARGE_INTEGER zero{},at{};
             TEST(SetFilePointerEx(returned.h,zero,&at,FILE_CURRENT) && at.QuadPart==0);
             TEST(verifyFile(cached.c_str(),chosen->graph.result));
@@ -198,8 +261,8 @@ void graph(const fs::path& dir,bool trike) {
         TEST(fs::remove(cached));
         TEST(verifyFile(src.c_str(),chosen->graph.source));
         TEST(verifyFile(selectedTable,chosen->table.source));
-        std::printf("PASS %s %s, original preserved, W build, A reuse, damaged cache fallback, output SHA-256\n",
-            chosen->profile,chosen->outfit);
+        std::printf("PASS %s %s scanner=%u, original preserved, W build, A reuse, damaged cache fallback, output SHA-256\n",
+            chosen->profile,chosen->outfit,unsigned(withScanner));
     }
     TEST(VirtualFree(image,0,MEM_RELEASE));
     previousCaches(false);
@@ -208,7 +271,38 @@ void graph(const fs::path& dir,bool trike) {
 }
 }
 int wmain(int argc,wchar_t** argv) {
+    if (argc==5 && !wcscmp(argv[1],L"graph")) {
+        graph(argv[2],!wcscmp(argv[3],L"Trike10"),argv[4]);
+        return 0;
+    }
     if (argc!=4) return 2;
+    if (!wcscmp(argv[1],L"upgrade-profile")) {
+        TEST(fs::is_regular_file(argv[2]) && !fs::exists(argv[3]));
+        wardrobe::Looks previous,loaded,check;
+        TEST(wardrobe::readLooks(argv[2],previous));
+        TEST(wardrobe::readStartup(argv[2],loaded) && loaded.sam() && !loaded.preset);
+        previous.figure=wardrobe::Figure::sam;
+        previous.preset=false;
+        TEST(loaded==previous);
+        TEST(wardrobe::saveLooks(argv[3],loaded));
+        TEST(wardrobe::readStartup(argv[3],check) && loaded==check);
+        return 0;
+    }
+    if (!wcscmp(argv[1],L"test-profile")) {
+        wardrobe::Looks look,loaded;
+        TEST(!fs::exists(argv[3]));
+        look.porter|=wardrobe::raincoat|wardrobe::npcHead;
+        if (!fs::exists(argv[2])) {
+            TEST(wardrobe::readStartup(argv[2],loaded) && loaded.sam());
+        } else {
+            TEST(wardrobe::readStartup(argv[2],loaded) && loaded.sam());
+            loaded.figure=wardrobe::Figure::porter;
+            TEST(loaded==look);
+        }
+        TEST(wardrobe::saveLooks(argv[3],look));
+        TEST(wardrobe::readStartup(argv[3],loaded) && loaded==look);
+        return 0;
+    }
     if (!wcscmp(argv[1],L"stage-bandit")) {
         TEST(fs::is_regular_file(argv[2]) && !fs::exists(argv[3]));
         wardrobe::Looks previous,check;
@@ -221,5 +315,5 @@ int wmain(int argc,wchar_t** argv) {
         return 0;
     }
     if (!wcscmp(argv[1],L"loader")) loader(argv[2],argv[3]);
-    else graph(argv[2],!wcscmp(argv[3],L"Trike10"));
+    else return 2;
 }

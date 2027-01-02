@@ -33,6 +33,24 @@ unchanged:
     jmp qword ptr [equalReturn]
 equalRelay ENDP
 
+; The stock JA following the comparison reads only flags. The wait path
+; still adds XMM6 to the original XMM0. No volatile GPR is live after it.
+EXTERN suitWait:PROC
+timerRelay PROC FRAME
+    sub rsp,38h
+    .allocstack 38h
+    .endprolog
+    movss dword ptr [rsp+20h],xmm0
+    movaps xmm1,xmm0
+    mov rcx,rsi
+    call suitWait
+    movaps xmm1,xmm0
+    movss xmm0,dword ptr [rsp+20h]
+    add rsp,38h
+    comiss xmm0,xmm1
+    ret
+timerRelay ENDP
+
 ; Original CALL at e6227a. RDI already addresses the field unit's camouflage
 ; (+38h). Return the matching pair only for the dedicated menu actor.
 EXTERN chooseSceneUnit:PROC

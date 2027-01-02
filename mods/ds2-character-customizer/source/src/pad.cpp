@@ -1,8 +1,10 @@
 #include "pad.h"
+#include "steam_image.h"
 #include <cstring>
 namespace wardrobe {
 namespace {
 bool inImage(const BYTE* image,DWORD offset,size_t length,DWORD access) {
+    if (!image || !steam_image::image.contains(offset,length)) return false;
     MEMORY_BASIC_INFORMATION page{};
     const auto p=image+offset;
     return VirtualQuery(p,&page,sizeof(page)) && page.AllocationBase==image &&

@@ -1,6 +1,6 @@
 #include "editor.h"
+#include "telemetry.h"
 #include "framing.h"
-#include "fade_window.h"
 #include "pad.h"
 #include "language.h"
 #include "zoom.h"
@@ -16,7 +16,7 @@ constexpr int width=536,height=734,top=166,rowHeight=43;
 constexpr int tabX=19,tabArea=498,tabY=65,tabH=42;
 constexpr COLORREF base=RGB(9,19,30),panel=RGB(18,35,49),selected=RGB(19,65,86),
     white=RGB(234,245,253),blue=RGB(112,224,250),sub=RGB(166,191,208),warn=RGB(255,205,129);
-constexpr const wchar_t* pageNames[]={L"Outfit",L"Trageweste",L"Ausrüstung",L"Zubehör"};
+constexpr const wchar_t* pageNames[]={L"Outfit",L"Details",L"Ausrüstung",L"Zubehör"};
 constexpr const wchar_t* banditPageNames[]={L"Outfit",L"Panzerung",L"Details",L"Geräte",L"Zubehör"};
 struct Layout {
     int x,y,w,h;
@@ -51,28 +51,25 @@ struct Menu {
             if (pad) InvalidateRect(pad,nullptr,FALSE);
         }
     }
-    int wheelRemainder{};
-    void nativeWheel(int delta) {
-        if (!canPortrait()) return;
-        auto& p=state.view.viewport;
-        if ((wheelRemainder<0 && delta>0) || (wheelRemainder>0 && delta<0)) wheelRemainder=0;
-        wheelRemainder+=std::clamp(delta,-8*WHEEL_DELTA,8*WHEEL_DELTA);
-        const int steps=wheelRemainder/WHEEL_DELTA;
-        wheelRemainder%=WHEEL_DELTA;
-        if (!steps) return;
-        manualCamera();
-        const auto next=unsigned(std::clamp(int(p.zoom.load())+steps,0,int(std::size(p.shots))-1));
-        if (next==p.zoom.exchange(next)) return;
+    Framing framing{},panOrigin{};
+    POINT panPoint{};
+    void submitFrame() {
+        state.view.viewport.framing.store(framing.encode());
         if (pad) InvalidateRect(pad,nullptr,FALSE);
-        if (log) {
-            char report[72]{};
-            sprintf_s(report,"CAMERA | zoom step=%u request=%u",next,unsigned(p.shots[next]));
-            log(report);
-        }
+    }
+    void nativeWheel(int delta,float dx=0.f,float dy=0.f) {
+        if (!canPortrait() || !delta || discard || suspended || lens.panning) return;
+        framing.zoomBy(float(std::clamp(delta,-960,960))*(.125f/WHEEL_DELTA),dx,dy);
+        submitFrame();
     }
     bool wheelScene(POINT pt,int delta) {
         if (!dragEnabled() || !game || !ScreenToClient(game,&pt) || !PtInRect(&lens.area,pt)) return false;
-        if (canPortrait()) {nativeWheel(delta);return true;}
+        if (canPortrait()) {
+            const auto& a=lens.area;
+            const float h=float(std::max(1L,a.bottom-a.top));
+            nativeWheel(delta,(pt.x-(a.left+a.right)*.5f)/h,((a.top+a.bottom)*.5f-pt.y)/h);
+            return true;
+        }
         if (lens.blocked || orbiting || lens.panning) return true;
         const auto& r=lens.area;
         lens.crop.wheel(delta,double(pt.x-r.left)/(r.right-r.left),double(pt.y-r.top)/(r.bottom-r.top));
@@ -95,7 +92,7 @@ struct Menu {
     }
     void pauseViewport() {
         endDrag();
-        lens.reset();lens.blocked=false;wheelRemainder=0;
+        lens.reset();lens.blocked=false;framing={};
         state.view.viewport.release();
         if (pad) ShowWindow(pad,SW_HIDE);
         yaw=0;tilt=0;
@@ -105,9 +102,9 @@ struct Menu {
         return view==View::costume && dragEnabled() && state.view.viewport.closeup;
     }
     void resetFraming() {
-        endDrag();lens.reset();manual=false;frameAt=0;
+        endDrag();lens.reset();
         if (yaw!=0.f || tilt!=0.f) turn(0,0);
-        state.view.viewport.zoom=0;wheelRemainder=0;
+        framing={};submitFrame();
         if (pad) InvalidateRect(pad,nullptr,FALSE);
     }
     void turn(float horizontal,float vertical) {
@@ -124,6 +121,19 @@ struct Menu {
             resetFraming();
             return;
         }
+        if (canPortrait() && !orbiting && m==WM_RBUTTONDOWN && PtInRect(&lens.area,{x,y})) {
+            inputMode(false);panPoint={x,y};panOrigin=framing;lens.panning=true;
+            if (shield) SetCapture(shield);
+            return;
+        }
+        if (canPortrait() && lens.panning) {
+            if (m==WM_MOUSEMOVE && (keys&MK_RBUTTON)) {
+                framing=panOrigin;
+                framing.moveSubject(float(x-panPoint.x)/h,float(panPoint.y-y)/h);
+                submitFrame();
+            } else if (m==WM_RBUTTONUP || !(keys&MK_RBUTTON)) endDrag();
+            return;
+        }
         if (m==WM_RBUTTONDOWN && !orbiting && lens.handle && PtInRect(&lens.area,{x,y})) {
             lens.start({x,y});SetCapture(shield);return;
         }
@@ -133,7 +143,7 @@ struct Menu {
             return;
         }
         if (m==WM_LBUTTONDOWN) {
-            manualCamera();orbitPos={x,y};startYaw=yaw;startTilt=tilt;orbiting=true;
+            orbitPos={x,y};startYaw=yaw;startTilt=tilt;orbiting=true;
             if (shield) SetCapture(shield);
         } else if (orbiting && (m==WM_MOUSEMOVE || m==WM_LBUTTONUP)) {
             if (m==WM_MOUSEMOVE && !(keys&MK_LBUTTON)) {endDrag();return;}
@@ -158,8 +168,8 @@ struct Menu {
         SetBkMode(dc,TRANSPARENT);SelectObject(dc,fonts[0]);
         wchar_t zoomText[32]{};
         if (canPortrait()) {
-            constexpr const wchar_t* labels[]={L"Mausrad · Zoom",L"Torso · Reset",L"Schultern · Reset",L"Kopf · Reset"};
-            wcscpy_s(zoomText,padMode && !state.view.viewport.zoom?L"LT / RT · Zoom":labels[std::min(3u,state.view.viewport.zoom.load())]);
+            if (framing.encode()) swprintf_s(zoomText,L"%d %%  ·  Reset",int(framing.scale*100+.5f));
+            else wcscpy_s(zoomText,padMode?L"LT / RT · Zoom":L"Mausrad · Zoom");
         }
         else if (lens.blocked) wcscpy_s(zoomText,L"Ziehen zum Drehen");
         else if (lens.handle) swprintf_s(zoomText,L"%d %%  ·  Reset",int(lens.crop.scale*100+.5));
@@ -186,16 +196,22 @@ struct Menu {
     bool suspended{};
     ULONGLONG resumeBy{};
     unsigned resumeFrame{},suspendVisit{};
+    // Inactive editor stays in the ordinary z-order over a visible game.
+    // Do not raise it over another app or leave it on a minimized desktop.
+    void hideIfMinimized() {
+        if (win && (!game || !IsWindowVisible(game) || IsIconic(game)) && IsWindowVisible(win))
+            ShowWindow(win,SW_HIDE);
+    }
     void suspend() {
         if (suspended || !usingGame()) return;
-        releasePort();frameAt=0;
+        releasePort();
         suspended=true;resumeBy=0;suspendVisit=state.terminal.back.visit.load();
         endDrag();pressed=false;finishKey=0;
         state.view.viewport.motion=0;lens.reset();
         if (pad) ShowWindow(pad,SW_HIDE);
         if (shield) ShowWindow(shield,SW_HIDE);
-        if (win) ShowWindow(win,SW_HIDE);
-        log("VIEW | suspended, draft retained");
+        hideIfMinimized();
+        log("VIEW | input paused, draft retained");
     }
     enum class Resume {wait,restore,discard};
     Resume checkResume(ULONGLONG now,bool foreground) {
@@ -208,15 +224,21 @@ struct Menu {
         if (!foreground) {resumeBy=0;return Resume::wait;}
         const auto frames=v.frames[view==View::costume?1:0].load();
         if (!resumeBy) {resumeBy=now+2300;resumeFrame=frames;}
-        if (now>=resumeBy) return Resume::discard;
-        return frames!=resumeFrame && pageNow==view && !state.lastType[0] && !state.lastType[1]?
-            Resume::restore:Resume::wait;
+        if (state.lastType[0] || state.lastType[1]) return Resume::discard;
+        if (frames!=resumeFrame && pageNow==view) return Resume::restore;
+        if (now<resumeBy) return Resume::wait;
+        // A slow foreground frame may delay the preview. A confirmed terminal
+        // visit can still edit the draft while waiting for fresh model ticks.
+        return viaTerminal && terminalVisit==suspendVisit && state.bound==data.running.figure?
+            Resume::restore:Resume::discard;
     }
     void returnFocus(ULONGLONG now,bool foreground) {
         const auto action=checkResume(now,foreground);
         if (action==Resume::wait) return;
-        if (action==Resume::restore && place(win,true) &&
-            (SetForegroundWindow(win) || GetForegroundWindow()==win)) {
+        if (action==Resume::restore) {
+            const auto active=GetForegroundWindow();
+            if ((active!=game && active!=win) || !place(win,true)) return;
+            if (active!=win && !SetForegroundWindow(win) && GetForegroundWindow()!=win) return;
             suspended=false;checkBy=now+3600;switchGrace=now+3600;
             SetFocus(win);publish();cover();log("VIEW | resumed, draft retained");
             return;
@@ -243,24 +265,25 @@ struct Menu {
     bool readyForOutfit(ULONGLONG now) const {
         return freshOutfit(now) && state.view.enabled && state.combined && state.enabled.load() &&
             !state.lastType[0].load() && !state.lastType[1].load() && !state.waiting.load() &&
-            !state.rejected.load() && state.selections.load() && !state.ticket.load();
+            !state.rejected.load() && state.selections.load();
     }
     void startView(ULONGLONG now) {
         auto& v=state.view;
         view=View::none;late=false;
         if (!readyForOutfit(now)) return;
+        state.newVisit();
         reportAt=0;switchGrace=0;v.draft.store(0);v.held=0;v.observedBody=0;v.select(View::none,Figure::sam,now);
         view=View::costume;
         {
             auto& p=v.viewport;
-            p.release();p.lastParam=0;p.nearFrames=0;p.nearSeen=0;p.hidden=0;p.samples=0;p.requests=0;p.applied=0;p.invalid=0;
+            p.release();p.collisions=0;p.lastParam=0;p.nearFrames=0;p.nearSeen=0;p.hidden=0;p.samples=0;p.requests=0;p.applied=0;p.invalid=0;
             v.parts=0;v.matches=0;v.packages=0;v.failures=0;v.latest=0;
             startUpdates=v.updates.load();checkBy=now+3600;
             lastReported=0;lastShown=v.shown();lastFigure=data.draft.figure;shownUpdates=startUpdates;
         }
     }
     void stopView(const char* reason) {
-        releasePort();discard=0;choice=-1;frameAt=0;manual=false;acceptDiscard=false;
+        releasePort();discard=0;choice=-1;acceptDiscard=false;
         suspended=false;resumeBy=0;
         pauseViewport();
         if (shield) ShowWindow(shield,SW_HIDE);
@@ -282,8 +305,8 @@ struct Menu {
                 p.hidden.load(),p.samples.load(),p.requests.load(),p.applied.load(),p.invalid.load());
             log(msg);
             if (view==View::costume && p.closeup) {
-                sprintf_s(msg,"CAMERA | outfit last=%u zoom requests=%u observed=%u",
-                    p.lastParam.load(),p.nearFrames.load(),p.nearSeen.load());
+                sprintf_s(msg,"CAMERA | outfit last=%u free=%u observed=%u busy=%u",
+                    p.lastParam.load(),p.nearFrames.load(),p.nearSeen.load(),p.collisions.load());
                 log(msg);
             }
         }
@@ -292,14 +315,15 @@ struct Menu {
     void checkView(ULONGLONG now) {
         if (view==View::none) return;
         const auto& v=state.view;
-        const bool expired=v.recent(now,1200)!=view || state.lastType[1].load()!=0 ||
-            state.lastType[0].load()!=0 || state.bound.load()!=data.running.figure;
-        // A suit reload may briefly suspend the entire menu. Do not close
-        // during that pause. Filtering still requires an actual recent tick.
-        if (expired && now<switchGrace && v.recent(now,1200)==View::none &&
-            state.lastType[0].load()==0 && state.lastType[1].load()==0 &&
-            state.bound.load()==data.running.figure) return;
-        if (expired) {
+        const auto page=v.recent(now,1200);
+        const bool sameBody=!state.lastType[0].load() && !state.lastType[1].load() &&
+            state.bound.load()==data.running.figure;
+        const bool sameVisit=viaTerminal && terminalVisit && terminalVisit==state.terminal.back.visit.load();
+        // There is no editing deadline. A missing tick during a reload does
+        // not prove the player left the terminal. Never fake a fresh pulse.
+        const bool stalled=page==View::none && sameBody && sameVisit;
+        if (page==View::none && sameBody && !viaTerminal && now<switchGrace) return;
+        if (!sameBody || (viaTerminal && !sameVisit) || (page!=view && !stalled)) {
             log("VIEW | game menu ended");
             done(false);return;
         }
@@ -315,10 +339,17 @@ struct Menu {
             lastShown=v.shown();shownUpdates=v.updates.load();checkBy=now+2400;
             late=false;refresh();
         }
-        const bool slow=now>=checkBy && (!matches() || (!data.draft.sam() && v.updates.load()==shownUpdates));
+        const bool slow=stalled || (now>=checkBy && (!matches() || (!data.draft.sam() && v.updates.load()==shownUpdates)));
         if (slow!=late) {
             late=slow;refresh();
-            log(late?"VIEW | no matching model yet, panel retained":"VIEW | model resumed");
+            if (late) {
+                char msg[220]{};
+                sprintf_s(msg,"VIEW | slow draft=%s shown=%s field=%s saved=%s attempted=%u claim=%u ticket=%u waiting=%u updates=%u",
+                    name(data.draft.figure),name(v.shown()),name(state.bound.load()),name(state.request.load()),
+                    unsigned(v.tried.load()==v.intent.load()),unsigned(v.claim.load()!=0),unsigned(state.ticket.load()!=0),
+                    unsigned(state.waiting.load()),v.updates.load()-shownUpdates);
+                log(msg);
+            } else log("VIEW | model resumed");
         }
     }
     void reportScene(const char* event) const {
@@ -380,16 +411,18 @@ struct Menu {
         if (save && !saveLooks(file,data.draft)) {
             ioError=true;log("EDITOR | save failed, previous selection retained");refresh();return;
         }
-        const bool attempt=save && direct() && data.draft.figure!=state.bound.load();
+        const bool attempt=direct() && (save?data.draft.figure:state.request.load())!=state.bound.load()
+            && (save || explicitExit);
         const auto owner=exitOwner(explicitExit,GetTickCount64());
         terminalVisit=0;
         if (owner && usingGame()) state.terminal.back.fadeUntil=GetTickCount64()+1200;
+        const bool armed=state.combined && (save || attempt) &&
+            state.finishVisit(save?&data.draft:nullptr,attempt,GetTickCount64());
         stopView(save?"saved":"cancelled");
         reportScene("terminal close");
         viaTerminal=false;
         if (save) {
             data.saved=data.draft;
-            if (state.combined) state.choose(data.saved);
             if (!data.deferred()) data.running=data.saved;
             char msg[180]{};
             sprintf_s(msg,"EDITOR | saved %s | Porter=%08llX Bandit=%08llX | original=%u experimental=%u visible=%08llX pending=%u",
@@ -404,7 +437,7 @@ struct Menu {
             if (active && IsWindow(game)) SetForegroundWindow(game);
         }
         if (attempt) {
-            if (state.armRefresh(GetTickCount64())) {
+            if (armed) {
                 char note[100]{};
                 sprintf_s(note,"REFRESH | armed target=%s",name(data.saved.figure));
                 log(note);
@@ -424,7 +457,6 @@ struct Menu {
         const Bits before=data.draft.visual();
         if (action=='P' || action=='G' || action=='R' || action=='M') data.action(action);
         else data.change(action==VK_LEFT?-1:1);
-        if (data.current==0 && (action==VK_LEFT || action==VK_RIGHT || action==VK_SPACE)) resetFraming();
         ioError=false;publish();
         char msg[195]{};
         sprintf_s(msg,"EDIT | %s | row=%d | changed=%08llX | look=%08llX",
@@ -434,11 +466,9 @@ struct Menu {
     }
     PadPort port;
     PadInput padInput{};
-    bool padMode{},connected{},attempted{},manual{};
+    bool padMode{},connected{},attempted{};
     int choice=-1,discard{};
     bool acceptDiscard{};
-    Shot plannedShot{};
-    ULONGLONG frameAt{};
     void inputMode(bool controller) {
         if (controller==padMode) return;
         if (controller && log) log("PAD | first controller action");
@@ -449,23 +479,6 @@ struct Menu {
     void releasePort() {
         port.release();padInput={};connected=false;attempted=false;
         inputMode(false);
-    }
-    void manualCamera() {manual=true;frameAt=0;}
-    void planFrame(ULONGLONG now) {
-        if (!state.autoCamera || !viaTerminal || !canPortrait() || manual || discard) return;
-        plannedShot=shotFor(data.draft.figure,data.entry(data.current),data.draft.visual());
-        frameAt=now+260;
-    }
-    void applyFrame(ULONGLONG now) {
-        if (!frameAt || now<frameAt) return;
-        if (manual || discard || suspended || !canPortrait() || !viaTerminal || now-frameAt>1200) {
-            frameAt=0;return;
-        }
-        if (!matches() || state.view.recent(now)!=View::costume) return;
-        frameAt=0;
-        const float orientation=plannedShot.back?3.14159265f:0.f;
-        if (plannedShot.zoom!=state.view.viewport.zoom.exchange(plannedShot.zoom) && pad) InvalidateRect(pad,nullptr,FALSE);
-        if (yaw!=orientation || tilt!=0.f) turn(orientation,0.f);
     }
     void resolve(bool confirm) {
         const int action=discard;
@@ -496,7 +509,7 @@ struct Menu {
             return;
         }
         if (losesEdits(k)) {
-            endDrag();frameAt=0;pressed=false;finishKey=0;
+            endDrag();pressed=false;finishKey=0;
             discard=k;acceptDiscard=false;refresh();return;
         }
         execute(k);
@@ -525,7 +538,7 @@ struct Menu {
                 else {
                     const int tab=data.section();
                     focus(k==VK_UP?data.start(tab+1)-1:data.start(tab));
-                    planFrame(GetTickCount64());
+
                 }
                 refresh();return true;
             }
@@ -537,7 +550,7 @@ struct Menu {
             (k==VK_UP?data.current==data.start(data.section()):data.current+1==data.start(data.section()+1));
         if (end) {
             choice=-1;actionFocus=ActionFocus::save;
-            padInput.stopRepeat=true;frameAt=0;
+            padInput.stopRepeat=true;
             refresh();return true;
         }
         if (sam) {
@@ -547,7 +560,7 @@ struct Menu {
         return false;
     }
     void controller(const PadEvent& e) {
-        if (!e.active() || pressed || orbiting || lens.panning || padDown>=0 || finishKey) return;
+        if (!e.active() || suspended || pressed || orbiting || lens.panning || padDown>=0 || finishKey) return;
         inputMode(true);
         if (discard) {
             if (e.key!=VK_RETURN) key(e.key);
@@ -563,8 +576,12 @@ struct Menu {
             if (e.key==VK_RETURN && log) log("PAD | save shortcut Menu");
             actionFocus=ActionFocus::rows;choice=-1;key(e.key);return;
         }
-        if (e.zoom) nativeWheel(e.zoom*WHEEL_DELTA);
-        if (e.yaw || e.pitch) {manualCamera();turn(yaw+e.yaw,tilt+e.pitch);}
+        if ((e.zoom || e.panX || e.panY) && canPortrait()) {
+            if (e.zoom) framing.zoomBy(e.zoom);
+            if (e.panX || e.panY) framing.moveSubject(e.panX,e.panY);
+            submitFrame();
+        }
+        if (e.yaw || e.pitch) {turn(yaw+e.yaw,tilt+e.pitch);}
     }
     void controls(ULONGLONG now) {
         if (!viaTerminal || suspended || !win || !IsWindowVisible(win) || GetForegroundWindow()!=win ||
@@ -573,7 +590,6 @@ struct Menu {
             if (attempted) releasePort();
             return;
         }
-        applyFrame(now);
         if (!state.gamepad) return;
         if (!attempted) {
             attempted=true;
@@ -608,11 +624,11 @@ struct Menu {
         case VK_ESCAPE:done(false,true);break;
         default:return;
         }
-        if (k!=VK_RETURN && k!=VK_ESCAPE) planFrame(GetTickCount64());
+
     }
     // Sam has no gear settings. Offer direct choices here without cycling
     // through (and loading) unrelated models. Same draft rules as the arrows.
-    static constexpr Figure choices[]={Figure::porter,Figure::bandit,Figure::fragile};
+    static constexpr Figure choices[]={Figure::porter,Figure::bandit,Figure::fragile,Figure::soldier};
     static constexpr int choiceTop=276,choiceStep=58,choiceHeight=50;
     int choiceHit(int x,int y) const {
         if (!data.draft.sam() || !state.combined || x<tabX || x>=tabX+tabArea || y<choiceTop) return -1;
@@ -639,13 +655,13 @@ struct Menu {
         }
         if (x<tabX || x>=tabX+tabArea) return;
         if (const auto k=choiceHit(x,y);k>=0) {
-            choice=-1;data.selectFigure(choices[k]);resetFraming();ioError=false;publish();
+            choice=-1;data.selectFigure(choices[k]);ioError=false;publish();
             return;
         }
         const int i=hit(x,y);
         if (i>=0) {focus(i);key(x>=300 && x<340?VK_LEFT:VK_RIGHT);}
         else if (armorAction() && y>=armorY && y<armorY+40) key('P');
-        else if (y>=tabY && y<tabY+tabH) {switchTab((x-tabX)*data.pageCount()/tabArea);planFrame(GetTickCount64());}
+        else if (y>=tabY && y<tabY+tabH) {switchTab((x-tabX)*data.pageCount()/tabArea);}
         else if (y>=620 && y<657 && !data.draft.sam()) {
             if (x<181) key('G');
             if (x>=187 && x<349) key('R');
@@ -658,19 +674,47 @@ struct Menu {
     const wchar_t* hintText() const {
         const auto row=data.entry(data.current);
         if (ioError) return L"Profil konnte nicht gespeichert werden. Der Entwurf bleibt erhalten.";
-        if (late) return padMode?L"Vorschau lädt noch. B zum Abbrechen.":L"Vorschau lädt noch. Esc zum Abbrechen.";
+        if (late) return padMode?L"Mit der Menütaste auch ohne Vorschau speichern. B bricht ab.":L"Enter speichert die Auswahl auch ohne Vorschau. Esc bricht ab.";
         if (onActions()) return L"Links / Rechts · Auswählen    A · Bestätigen    Oben / Unten · Zurück zur Liste";
         if (padMode && !discard && row.field==Field::character)
-            return L"Steuerkreuz · Auswahl    A · Ändern    LB/RB · Seite\nRS · Drehen    LT/RT · Zoom    RS drücken · Reset";
+            return L"Steuerkreuz · Auswahl    A · Ändern    LB/RB · Seite\nLS · Verschieben    RS · Drehen    LT/RT · Zoom";
         if (row.field==Field::character) {
             if (data.draft.sam()) return L"Sam trägt seine normale Ausrüstung. Wähle eine Figur für die Vorschau.";
             if (data.deferred() && !direct()) return L"Speichern und den Privatraum betreten und verlassen, um die Figur zu wechseln.";
-            return L"Ziehen zum Drehen, Mausrad zum Zoomen. Enter übernimmt die Figur. M lädt deinen Look.";
+            return L"Links ziehen · Drehen    Rechts ziehen · Verschieben\nMausrad · Zoom    Mittelklick · Zurücksetzen";
         }
         if (row.field==Field::experimental && data.draft.experimental())
             return L"Freie Kombinationen sind aktiv. Teile können sich überschneiden oder schweben.";
         if (row.field==Field::tape && !(data.draft.visual()&(armor::plates&~armor::helmet)))
             return L"Zuerst eine Platte einblenden";
+        const auto shown=data.draft.visual();
+        if (data.draft.figure==Figure::porter && row.mask==scanner && state.scan.enabled)
+            return L"Im Feld zeigt der Porter-Kopf feste Flügel. Scannen bleibt auch ausgeblendet möglich.";
+        if (data.draft.figure==Figure::porter && (shown&raincoat)) {
+            if (row.mask==clips) return L"Beim Wechsel zur Jacke kehrt deine Einstellung zurück.";
+            if ((shown&bagR) && !(shown&pistol) && (row.mask==pistol || row.field==Field::bag))
+                return L"Die Tasche kann das Holster verdecken. Für die linke Tasche wähle Jacke → Original.";
+            if (row.field==Field::bag) return L"Der Mantel erlaubt nur die rechte Tasche. Für links wähle Jacke → Original.";
+            if (row.field==Field::cargo) return L"Die Armriemen sind Teil der Ärmel. Hier wählst du die sichtbare Fracht.";
+        }
+        if (row.mask==roomDetails && !state.room.enabled)
+            return L"Privatraum ist inaktiv. Für diese Option muss PrivateRoomSkin=1 aktiviert sein.";
+        if (data.draft.figure==Figure::porter) {
+            if ((shown&bagL) && !(shown&exo) && (row.mask==exo || row.field==Field::bag))
+                return L"Die linke Umhängetasche kann das Exoskelett berühren. Prüfe den Sitz im Feld.";
+            if ((shown&bagR) && row.field==Field::bag && !data.draft.experimental())
+                return L"Das Pistolenholster ist ausgeblendet. Mit Experimentell → Aktiv findest du es unter Ausrüstung.";
+            if ((shown&hips) && !(shown&(exo|innerOnly)) && (row.mask==hips || row.mask==exo))
+                return L"Bei manchen Skeletten können sich die linken Hüfttaschen und das Gestell überschneiden.";
+            if ((shown&bagR) && !(shown&pistol) && (row.mask==pistol || row.field==Field::bag))
+                return L"Die rechte Tasche kann das Pistolenholster verdecken. Probiere die linke Seite.";
+        }
+        if ((data.draft.isBandit() || data.draft.figure==Figure::porter) &&
+            !(shown&pack) && (shown&rack) && (row.mask==pack || row.field==Field::frame))
+            return L"Sams Rucksack und das Gestell sind beide aktiv. Blende eines von beiden aus.";
+        if (data.draft.isBandit() && data.draft.experimental() && (row.mask&armor::rig) &&
+            (shown&armor::rig) && (shown&armor::rig)!=armor::rig)
+            return L"Getrennte Taschen können offene Gurte zeigen. Im normalen Modus bleiben sie zusammen.";
         if (row.field==Field::head) {
             const auto look=data.draft.visual();
             if (look&autoHood) return L"Die Kapuze geht bei Regen hoch und im Trockenen runter. Im Editor bleibt sie oben.";
@@ -697,7 +741,7 @@ struct Menu {
         const bool sam=data.draft.sam(),bandit=data.draft.isBandit(),freeMode=data.draft.experimental();
         const bool dirty=discard || data.draft!=data.saved;
         const bool loading=late || (usingGame() && !matches());
-        const auto status=ioError?L"Speichern fehlgeschlagen":loading?L"Vorschau lädt …":
+        const auto status=ioError?L"Speichern fehlgeschlagen":late?L"Vorschau verzögert":loading?L"Vorschau lädt …":
             dirty?L"Ungespeichert":L"Gespeichert";
         text(19,10,282,48,L"Charaktereditor",3,white);
         text(300,15,216,38,status,0,ioError || dirty?warn:blue,DT_RIGHT);
@@ -745,12 +789,14 @@ struct Menu {
             text(337,y,143,line-2,value,0,row.field==Field::experimental && freeMode?warn:active?blue:hidden?sub:white,DT_CENTER);
         }
         if (armorAction()) {
-            const bool full=(data.draft.visual()&armor::plates)==armor::plates;
+            // A helmet can be selected but temporarily hidden by the hood.
+            const Bits selectedArmor=data.draft.preset?armor::initial:data.draft.bandit;
+            const bool full=(selectedArmor&armor::plates)==armor::plates;
             rect(tabX,armorY,tabArea,40,selected);
             text(tabX,armorY,tabArea,40,padMode?(full?L"View   Alle sechs Panzerteile ausblenden":L"View   Alle sechs Panzerteile einblenden"):full?L"P   Alle sechs Panzerteile ausblenden":L"P   Alle sechs Panzerteile einblenden",0,blue,DT_CENTER);
         }
         if (sam && state.combined) {
-            constexpr const wchar_t* labels[]={L"Maskierter Porter",L"Bandit",L"Fragile"};
+            constexpr const wchar_t* labels[]={L"Maskierter Porter",L"Bandit",L"Fragile",L"Soldat"};
             static_assert(std::size(labels)==std::size(choices));
             text(19,229,498,34,L"Figur auswählen",1,blue);
             for (int i=0;i<int(std::size(choices));++i) {
@@ -760,13 +806,13 @@ struct Menu {
                 text(34,y,314,choiceHeight,labels[i],2,white);
                 text(356,y,141,choiceHeight,choice==i?L"A   Ansehen":L"Ansehen  ›",0,blue,DT_RIGHT);
             }
-            text(19,459,498,34,L"Deine anderen Figuren behalten ihre Looks.",0,sub);
+            text(19,518,498,34,L"Deine anderen Figuren behalten ihre Looks.",0,sub);
         }
         rect(19,607,498,1,selected);
         if (!sam) {
             rect(19,620,162,37,panel);rect(187,620,162,37,panel);rect(355,620,162,37,panel);
             text(19,620,162,37,padMode?L"X   Grundanzug":L"G   Grundanzug",0,white,DT_CENTER);
-            text(187,620,162,37,padMode?L"LS   Original":L"R   Original",0,white,DT_CENTER);
+            text(187,620,162,37,padMode?L"LS-Klick   Original":L"R   Original",0,white,DT_CENTER);
             text(355,620,162,37,padMode?L"Y   Mein Look":L"M   Mein Look",0,white,DT_CENTER);
         }
         const bool cancelSelected=actionFocus==ActionFocus::cancel;
@@ -891,6 +937,8 @@ LRESULT CALLBACK windowProc(HWND w,UINT m,WPARAM k,LPARAM l) {
     }
     auto app=reinterpret_cast<Menu*>(GetWindowLongPtrW(w,GWLP_USERDATA));
     if (!app) return DefWindowProcW(w,m,k,l);
+    if (app->suspended && ((m>=WM_MOUSEFIRST && m<=WM_MOUSELAST) ||
+        (m>=WM_KEYFIRST && m<=WM_KEYLAST))) return 0;
     if (m==WM_MOUSEWHEEL && app->discard) return 0;
     if (m==WM_MOUSEWHEEL) app->inputMode(false);
     if (m==WM_MOUSEWHEEL && app->wheelScene({GET_X_LPARAM(l),GET_Y_LPARAM(l)},GET_WHEEL_DELTA_WPARAM(k))) return 0;
@@ -914,7 +962,7 @@ LRESULT CALLBACK windowProc(HWND w,UINT m,WPARAM k,LPARAM l) {
             if (m==WM_LBUTTONDOWN) {app->padDown=i;SetCapture(w);}
             else {
                 if (i==2 && app->padDown==2) app->resetFraming();
-                else if (i>=0 && i==app->padDown) {app->manualCamera();app->turn(i?3.14159265f:0.f,0.f);}
+                else if (i>=0 && i==app->padDown) {app->turn(i?3.14159265f:0.f,0.f);}
                 app->endDrag();
             }
             return 0;
@@ -1000,8 +1048,7 @@ void run(HMODULE instance,const wchar_t* file,Looks init,void(*log)(const char*)
     if (!app.win || !app.shield) {
         log("EDITOR | input windows unavailable");
     } else log("EDITOR | ready | terminal entry only");
-    FadeWindow curtain;
-    if (state.room.swim && !curtain.create(instance)) log("SHOWER | blackout window unavailable");
+    diag::Reporter telemetry;
     unsigned prevCreate=0,lastRoutes[2]{},lastUnknown=0;
     ULONGLONG nextLog=0;
     unsigned lastStage=0,priorPick=0,priorReject=0;
@@ -1026,10 +1073,20 @@ void run(HMODULE instance,const wchar_t* file,Looks init,void(*log)(const char*)
         DWORD pid{};GetWindowThreadProcessId(fg,&pid);
         bool playing=fg && fg!=app.win && pid==GetCurrentProcessId() &&
             !IsIconic(fg) && IsWindowVisible(fg) && !(GetWindowLongPtrW(fg,GWL_EXSTYLE)&WS_EX_TOOLWINDOW);
-        if (state.room.swim) curtain.tick(playing?fg:nullptr,t,log);
+        state.expireRefresh(t);
         if (const auto issued=state.issuedFor.exchange(0)) {
             char note[100]{};
             sprintf_s(note,"REFRESH | issued n=%u",issued);log(note);
+        }
+        if (const auto count=state.postCalls.exchange(0)) {
+            static unsigned last{},lastSec{};
+            const auto ms=state.postWaitMs.load(),seq=state.selections.load();
+            if (state.postReady || last!=seq || lastSec!=ms/2000) {
+                char line[160]{};
+                sprintf_s(line,"REFRESH | settling n=%u elapsed=%ums confirmed=%u released=%u polls=%u",
+                    seq,ms,unsigned(state.postSeen.load()),state.postReady.exchange(0),count);
+                log(line);last=seq;lastSec=ms/2000;
+            }
         }
         if (const auto reason=state.declined.exchange(0)) {
             char note[100]{};
@@ -1039,6 +1096,9 @@ void run(HMODULE instance,const wchar_t* file,Looks init,void(*log)(const char*)
             const auto visit=state.room.visits.load(),actors=state.room.observed.load();
             const auto showers=state.room.showers.load(),seen=state.room.showerSeen.load();
             const auto wetHair=state.room.waterHair.load();
+            if (state.room.traceShower)
+                telemetry.report(t,showers,state.room.showerActive.load(),seen,wetHair,state.room.showerGuard.load(),
+                                 diag::observation.load(std::memory_order_relaxed),log);
             if (showers && (priorShowers!=showers || priorSwimSeen!=seen || priorWaterHair!=wetHair)) {
                 char note[100]{};
                 const auto guard=state.room.showerGuard.load();
@@ -1060,7 +1120,8 @@ void run(HMODULE instance,const wchar_t* file,Looks init,void(*log)(const char*)
             const auto bound=state.bound.load();
             app.onBound(bound);
             char note[112]{};
-            sprintf_s(note,"SWITCH | n=%u body=%s ms=%llu",count,name(bound),state.selectedAt.load());
+            sprintf_s(note,"SWITCH | n=%u body=%s requested=%s ms=%llu",count,name(bound),
+                name(state.request.load()),state.selectedAt.load());
             log(note);priorPick=count;
             app.reportScene("body selection");
         }
@@ -1148,11 +1209,40 @@ void run(HMODULE instance,const wchar_t* file,Looks init,void(*log)(const char*)
                 sprintf_s(note,"WEAR | %s frame=%u mount=%u (1 present, 3 hidden)",actor?"Bandit":"Porter",sample&3,sample>>2);log(note);
             }
         }
+        // Log only when a previously unseen request appears.
+        static Bits routes[4][3]{};
+        for (const auto actor:{Figure::porter,Figure::bandit,Figure::fragile,Figure::soldier}) {
+            const auto i=profileIndex(actor);
+            for (unsigned j=0;j<3;++j) {
+                const auto sample=state.routes[i][j].load(std::memory_order_relaxed);
+                if (sample==routes[i][j]) continue;
+                routes[i][j]=sample;
+                char note[120]{};
+                sprintf_s(note,"GEAR | %s %s requested=%05X forwarded=%05X",name(actor),
+                    j==2?"preview":j?"detached":"attached",unsigned(sample&0x7ffff),unsigned(sample>>19));
+                log(note);
+            }
+        }
+        static unsigned lastSoldierPack{};
+        const auto packState=state.worn[2].stable.load()&3;
+        if (packState!=lastSoldierPack && packState!=2) {
+            lastSoldierPack=packState;
+            if (packState) log(packState==1?"WEAR | Soldier backpack attached":"WEAR | Soldier backpack detached");
+        }
         static unsigned lastFeet{};
         const auto feet=state.view.samFeet.load();
         if (feet!=lastFeet && feet) {
             lastFeet=feet;
             log(feet==1?"VIEW | Sam preview feet restored":"VIEW | Sam preview feet pending");
+        }
+        static unsigned lastScan{};
+        const auto scan=state.scan.report.load();
+        if (scan && scan!=lastScan) {
+            lastScan=scan;
+            char note[144]{};
+            sprintf_s(note,"ODRADEK | status=%u switches=%u restores=%u failures=%u",
+                scan,state.scan.switches.load(),state.scan.restores.load(),state.scan.failures.load());
+            log(note);
         }
         static unsigned lastCylinder{};
         const auto cylinder=state.cylinder.report.load();
@@ -1172,13 +1262,16 @@ void run(HMODULE instance,const wchar_t* file,Looks init,void(*log)(const char*)
         }
         if (app.suspended) {
             if (!IsWindow(app.game)) app.done(false);
-            else app.returnFocus(t,playing && fg==app.game);
+            else {
+                app.hideIfMinimized();
+                app.returnFocus(t,fg==app.win || (playing && fg==app.game));
+            }
             playing=false;
         }
-        if (app.usingGame() && IsWindowVisible(app.win) && GetForegroundWindow()!=app.win) {
+        if (!app.suspended && app.usingGame() && IsWindowVisible(app.win) && GetForegroundWindow()!=app.win) {
             if (fg==app.game && playing) {
                 if (!SetForegroundWindow(app.win) && GetForegroundWindow()!=app.win) {
-                    log("VIEW | could not recover focus");app.done(false);
+                    app.suspend();
                 } else app.cover();
             } else if (fg || IsIconic(app.game)) {
                 app.suspend();
@@ -1211,7 +1304,7 @@ void run(HMODULE instance,const wchar_t* file,Looks init,void(*log)(const char*)
         }
         if (t>=nextLayout) {
             nextLayout=t+240;
-            if (IsWindowVisible(app.win)) {
+            if (!app.suspended && IsWindowVisible(app.win)) {
                 app.checkView(t);
                 if (IsWindowVisible(app.win)) {app.place(app.win,false);app.cover();}
             }

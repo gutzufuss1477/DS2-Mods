@@ -6,9 +6,10 @@
 #include <atomic>
 namespace wardrobe {
 struct PadEvent {
-    int key{},zoom{};
-    float yaw{},pitch{};
-    bool active() const {return key || zoom || yaw || pitch;}
+    int key{};
+    float zoom{};
+    float yaw{},pitch{},panX{},panY{};
+    bool active() const {return key || zoom || yaw || pitch || panX || panY;}
 };
 
 // Pure edge/repeat handling. A new owner, a return from Alt+Tab or an
@@ -16,27 +17,26 @@ struct PadEvent {
 struct PadInput {
     bool ready{},stopRepeat{};
     WORD last{},held{};
-    int arrow{},trigger{};
+    int arrow{};
     ULONGLONG repeat{},stamp{};
     PadEvent sample(const XINPUT_GAMEPAD& p,ULONGLONG now) noexcept {
         PadEvent event;
         const WORD buttons=p.wButtons;
-        const int dx=((buttons&XINPUT_GAMEPAD_DPAD_RIGHT)!=0 || p.sThumbLX>17500)-
-                     ((buttons&XINPUT_GAMEPAD_DPAD_LEFT)!=0 || p.sThumbLX<-17500);
-        const int dy=((buttons&XINPUT_GAMEPAD_DPAD_DOWN)!=0 || p.sThumbLY<-17500)-
-                     ((buttons&XINPUT_GAMEPAD_DPAD_UP)!=0 || p.sThumbLY>17500);
+        const int dx=int(bool(buttons&XINPUT_GAMEPAD_DPAD_RIGHT))-int(bool(buttons&XINPUT_GAMEPAD_DPAD_LEFT));
+        const int dy=int(bool(buttons&XINPUT_GAMEPAD_DPAD_DOWN))-int(bool(buttons&XINPUT_GAMEPAD_DPAD_UP));
         const auto direction=dy?(dy>0?VK_DOWN:VK_UP):dx?(dx>0?VK_RIGHT:VK_LEFT):0;
         if (!direction) stopRepeat=false;
-        const int z=int(p.bRightTrigger>140)-int(p.bLeftTrigger>140);
+        const int z=std::max(0,int(p.bRightTrigger)-64)-std::max(0,int(p.bLeftTrigger)-64);
         auto axis=[](int raw) {
             constexpr int dead=9200;
             return std::copysign(std::clamp(float(std::abs(raw)-dead)/(32767-dead),0.f,1.f),float(raw));
         };
         const float x=axis(p.sThumbRX),y=axis(p.sThumbRY);
-        const float dt=std::min(50ULL,now-stamp)*.001f;
+        const float lx=axis(p.sThumbLX),ly=axis(p.sThumbLY);
+        const float dt=now>stamp?float(std::min(50ULL,now-stamp))*.001f:0.f;
         stamp=now;
         if (!ready) {
-            ready=!buttons && !direction && p.bRightTrigger<65 && p.bLeftTrigger<65 && !x && !y;
+            ready=!buttons && !direction && p.bRightTrigger<65 && p.bLeftTrigger<65 && !x && !y && !lx && !ly;
             return event;
         }
         const auto edge=buttons&~last;
@@ -57,7 +57,7 @@ struct PadInput {
         else if (edge&XINPUT_GAMEPAD_RIGHT_SHOULDER) event.key=VK_NEXT;
         else if (edge&XINPUT_GAMEPAD_X) event.key='G';
         else if (edge&XINPUT_GAMEPAD_Y) event.key='M';
-        else if (edge&XINPUT_GAMEPAD_LEFT_THUMB) event.key='R';
+        else if ((edge&XINPUT_GAMEPAD_LEFT_THUMB) && !lx && !ly) event.key='R';
         else if (edge&XINPUT_GAMEPAD_RIGHT_THUMB) event.key=VK_CLEAR;
         else if (edge&XINPUT_GAMEPAD_BACK) event.key='P';
         else if (direction && !stopRepeat && (direction!=arrow || ((direction==VK_UP || direction==VK_DOWN) && now>=repeat))) {
@@ -65,8 +65,14 @@ struct PadInput {
             repeat=now+(direction==arrow?135:385);
         }
         arrow=direction;
-        if (z && !trigger) {event.zoom=z;trigger=z;}
-        if (p.bRightTrigger<65 && p.bLeftTrigger<65) trigger=0;
+        // Fractions of the view height per tick. Diagonal movement has the
+        // same maximum speed. Stick motion never generates a menu key.
+        const float stride=.64f*dt/std::max(1.f,std::sqrt(lx*lx+ly*ly));
+        // The stick moves the camera. Mouse drag moves the subject in the
+        // opposite direction, so convert only the pad to drag coordinates.
+        event.panX=-lx*stride;
+        event.panY=-ly*stride;
+        event.zoom=(float(z)/191.f)*dt*1.5f;
         event.yaw=-x*dt*3.3f;
         event.pitch=-y*dt*1.35f;
         return event;

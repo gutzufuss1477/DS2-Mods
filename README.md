@@ -40,7 +40,7 @@ Current Nexus-published mods by gutzufuss1477. Names and file versions follow Ne
 
 | Mod | Source and planned download |
 | --- | --- |
-| [DS2 Character Customizer - Masked Porter - Bandit and Fragile](mods/ds2-character-customizer/) | [1.1.0 source](https://github.com/gutzufuss1477/DS2-Mods/tree/ds2-character-customizer-v1.1.0/mods/ds2-character-customizer) · [Nexus Mods #138](https://www.nexusmods.com/deathstranding2onthebeach/mods/138) |
+| [DS2 Character Customizer - Masked Porter - Bandit and Fragile](mods/ds2-character-customizer/) | [1.2.1 source](https://github.com/gutzufuss1477/DS2-Mods/tree/ds2-character-customizer-v1.2.1/mods/ds2-character-customizer) · [Changelog](mods/ds2-character-customizer/CHANGELOG.md) · [Nexus Mods #138](https://www.nexusmods.com/deathstranding2onthebeach/mods/138) |
 
 ## Downloads and source
 

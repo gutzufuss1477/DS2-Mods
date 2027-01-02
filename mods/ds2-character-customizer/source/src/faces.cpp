@@ -20,8 +20,8 @@ bool showing(const BYTE* part) {return part[0x2c]==1 && part[0x2d]==1;}
 bool hidden(const BYTE* part) {return !part[0x2c] && !part[0x2d];}
 }
 // Work on the owning model update thread. Return 1 on agreement, 2..8 for
-// diagnostic stages. No model pointer or view instance survives the call.
-unsigned selectFace(BYTE* table,const DWORD* keys,bool bandit,int count,unsigned target) {
+// diagnostic stages. Mask validation and rollback use 9 and 10. No model pointer or view instance survives the call.
+unsigned selectFace(BYTE* table,const DWORD* keys,bool bandit,int count,unsigned target,bool split) {
     const unsigned shift=count==suitCount(bandit)?9u:0u;
     const unsigned base=(bandit?81u:61u)+shift;
     if (count!=int(base)+(bandit?14:15)+(shift?10:0) || target>=std::size(pairs) || keys[base]!=0x29c63061) return 2;
@@ -62,13 +62,45 @@ unsigned selectFace(BYTE* table,const DWORD* keys,bool bandit,int count,unsigned
         auto children=read<BYTE* const*>(part,0x20);
         if (!children || children[0]!=part+stride) return 6;
     }
-    if (aligned) return 1;
+    // 53284:2352 slots 1 and 2. Only change the two validated leaves.
+    // Validate before any write. A failed swap must keep the old cover.
     auto& api=state.native;
+    if (!bandit && (split || (keys[base+1]==0x1a232368 && !hidden(root+stride)))) {
+        constexpr DWORD names[]={0x1a232368,0x7801aa51};
+        auto alt=root+stride;
+        auto original=alt+stride;
+        if (read<int>(alt,0x28)==read<int>(original,0x28)) return 9;
+        for (int j=0;j<2;++j) {
+            auto part=alt+j*stride;
+            const auto node=read<BYTE*>(part,0);
+            const int mesh=read<int>(part,0x28);
+            if (keys[base+1+j]!=names[j] || !node || read<DWORD>(node,0xd0)!=names[j] ||
+                read<BYTE*>(part,8)!=owner || read<BYTE*>(part,0x10)!=root ||
+                read<int>(part,0x18)!=0 || mesh<0 || mesh>=meshes ||
+                part[0x2c]>1 || part[0x2d]>1) return 9;
+        }
+        auto wanted=split?alt:original;
+        auto previous=split?original:alt;
+        if (!showing(wanted) || !hidden(previous)) {
+            api.begin(model,1);
+            if (!showing(wanted)) api.part(wanted,1);
+            if (showing(wanted) && !hidden(previous)) api.part(previous,0);
+            if (!showing(wanted) || !hidden(previous)) {
+                if (!showing(previous)) api.part(previous,1);
+                if (showing(previous) && !hidden(wanted)) api.part(wanted,0);
+                api.end(model);
+                return 10;
+            }
+            api.end(model);
+            state.changed.fetch_or(splitEyes,std::memory_order_relaxed);
+        }
+    }
+    if (aligned) return 1;
     auto next=skin[target];
     const bool hadSkin=next[0x2c]!=0,hadEyes=next[stride+0x2c]!=0;
     api.begin(model,1);
     // Enable the replacement first. Both parts must be effective before
-    // removing any existing face. Never change the root or either mask.
+    // removing any existing face. Never change the root here.
     if (!showing(next)) api.part(next,1);
     if (showing(next) && !showing(next+stride)) api.part(next+stride,1);
     if (!showing(next) || !showing(next+stride)) {

@@ -43,7 +43,7 @@ HANDLE selectGraph(HANDLE original,DWORD access,DWORD share,LPSECURITY_ATTRIBUTE
         const Plan* choice{};
         {
             Mapping m(original);
-            choice=choose(mode,m.data,m.size);
+            choice=choose(mode,m.data,m.size,wardrobe::state.scan.enabled);
             if (!choice) {record("PASS original | unknown graph or access mode");return original;}
             // The new graph references its own hash-named link table. Prepare
             // that dependency first, without redirecting any shared stream.
@@ -72,7 +72,7 @@ HANDLE selectGraph(HANDLE original,DWORD access,DWORD share,LPSECURITY_ATTRIBUTE
         if (!applied.exchange(true)) {
             char msg[150]{};
             if (mode==Mode::editor || mode==Mode::room || mode==Mode::swim)
-                sprintf_s(msg,"GRAPH_OPEN | %s | %s | Sam, Bandit, Porter, Fragile | links %.12s",
+                sprintf_s(msg,"GRAPH_OPEN | %s | %s | Sam, Bandit, Porter, Fragile, Soldier | links %.12s",
                           choice->profile,choice->outfit,choice->table.result);
             else sprintf_s(msg,"GRAPH_OPEN | %s | %s | Suit 39986:3 | NPC %s | 88+4 helpers | links %.12s",
                       choice->profile,choice->outfit,mode==Mode::bandit?"54101":"53284",choice->table.result);
@@ -137,6 +137,14 @@ bool attach(BYTE* base) {
     }
     return ok;
 }
+// Legacy profiles can carry FragileQuickShower=1 from 1.1.0.
+// Always leave playback and the decision to skip to the player.
+void configureRoom(wardrobe::RoomSkin& room,bool combined,const wchar_t* ini) {
+    room.enabled=combined && GetPrivateProfileIntW(L"MaskedPorter",L"PrivateRoomSkin",0,ini)==1;
+    room.swim=room.enabled && GetPrivateProfileIntW(L"MaskedPorter",L"FragileSwim",0,ini)==1;
+    room.quickShower=false;
+    room.traceShower=room.swim && GetPrivateProfileIntW(L"MaskedPorter",L"FragileDiagnostics",0,ini)==1;
+}
 #ifndef PORTER_TEST
 HMODULE self{};
 void init() {
@@ -191,19 +199,23 @@ void init() {
     // Only Hood has both bags. Its slots 10 and 57 carry the exact same
     // skinned resources as Vest. Switch parts, never swap a live skeleton.
     const bool combined=editor && GetPrivateProfileIntW(L"MaskedPorter",L"RoomSwitch",0,ini)==1;
-    if (editor && !combined && looks.isFragile()) {record("OFF | Fragile requires RoomSwitch=1");return;}
+    if (editor && !combined && (looks.isFragile() || looks.isSoldier())) {record("OFF | Fragile or Soldier requires RoomSwitch=1");return;}
     if (editor) mode=combined?Mode::editor:looks.isBandit()?Mode::bandit:Mode::hood;
-    wardrobe::state.room.enabled=combined && GetPrivateProfileIntW(L"MaskedPorter",L"PrivateRoomSkin",0,ini)==1;
-    wardrobe::state.room.swim=wardrobe::state.room.enabled && GetPrivateProfileIntW(L"MaskedPorter",L"FragileSwim",0,ini)==1;
-    wardrobe::state.room.quickShower=wardrobe::state.room.swim &&
-        GetPrivateProfileIntW(L"MaskedPorter",L"FragileQuickShower",1,ini)==1;
+    configureRoom(wardrobe::state.room,combined,ini);
+    if (wardrobe::state.room.swim && !verifySkin(packageFolder)) {
+        record("OFF | Missing or incorrect Fragile skin stream");return;
+    }
     if (wardrobe::state.room.enabled) mode=wardrobe::state.room.swim?Mode::swim:Mode::room;
     const bool useGraph=combined || !looks.sam();
     if (combined || (mode==Mode::bandit && !looks.sam())) {
         wchar_t parent[1024]{};
         if (swprintf_s(parent,L"%s\\LocalCacheWinGame\\package",root)<0 || !prepareLayers(parent,packageFolder)) {
-            record("OFF | Bandit equipment stream unavailable");return;
+            record("OFF | Outfit layers unavailable, check the H3 panel file and cache");return;
         }
+        if (combined && GetPrivateProfileIntW(L"MaskedPorter",L"PorterScanner",0,ini)==1) {
+            wardrobe::state.scan.enabled=prepareScanner(parent,packageFolder);
+            record(wardrobe::state.scan.enabled?"ODRADEK | private head verified":"ODRADEK | resource unavailable, stock graph");
+        } else if (combined) record("ODRADEK | stock scanner selected, no private head");
     }
     wardrobe::state.combined=combined;
     for (auto& worn:wardrobe::state.worn)
@@ -213,13 +225,13 @@ void init() {
     wardrobe::state.terminal.back.enabled=combined && GetPrivateProfileIntW(L"MaskedPorter",L"TerminalReturn",0,ini)==1;
     wardrobe::state.terminal.enabled=wardrobe::state.view.enabled && GetPrivateProfileIntW(L"MaskedPorter",L"TerminalEntry",0,ini)==1;
     wardrobe::state.gamepad=GetPrivateProfileIntW(L"MaskedPorter",L"Gamepad",1,ini)==1;
-    wardrobe::state.autoCamera=GetPrivateProfileIntW(L"MaskedPorter",L"AutoCamera",1,ini)==1;
     wardrobe::state.confirmDiscard=GetPrivateProfileIntW(L"MaskedPorter",L"ConfirmDiscard",1,ini)==1;
     auto& viewport=wardrobe::state.view.viewport;
     viewport.clean=GetPrivateProfileIntW(L"MaskedPorter",L"CleanView",0,ini)==1;
     viewport.closeup=GetPrivateProfileIntW(L"MaskedPorter",L"PortraitCamera",0,ini)==1;
     viewport.drag=GetPrivateProfileIntW(L"MaskedPorter",L"DragCamera",0,ini)==1;
     wardrobe::state.bound.store(looks.figure);
+    wardrobe::state.privateLook[3].store(looks.effective(wardrobe::Figure::soldier));
     wardrobe::state.privateLook[2].store(looks.effective(wardrobe::Figure::fragile));
     wardrobe::state.privateLook[0].store(looks.effective(wardrobe::Figure::porter));
     wardrobe::state.privateLook[1].store(looks.effective(wardrobe::Figure::bandit));
@@ -235,7 +247,7 @@ void init() {
     if (!editor) {record("EDITOR OFF | static outfit from INI");return;}
     if (combined) record("SWITCH | Waiting for natural Suit selection");
     if (looks.sam()) record("LOOK | Sam | original");
-    else record(looks.isFragile()?"LOOK | Fragile":looks.isBandit()?"LOOK | Bandit":"LOOK | Porter");
+    else record(looks.isSoldier()?"LOOK | Soldier":looks.isFragile()?"LOOK | Fragile":looks.isBandit()?"LOOK | Bandit":"LOOK | Porter");
     if (wardrobe::state.terminalSwitch) record("REFRESH | terminal enabled");
     const auto status=wardrobe::install(reinterpret_cast<BYTE*>(host));
     if (status!=wardrobe::Status::active) {
@@ -243,14 +255,15 @@ void init() {
             status==wardrobe::Status::critical?"EDITOR OFF | restoration failed":"EDITOR OFF | hooks unavailable");
         return;
     }
-    if (wardrobe::state.room.swim) record(wardrobe::state.room.quickShower?
-        "SHOWER | quick return enabled":"SHOWER | blackout only");
+    if (wardrobe::state.room.traceShower)
+        record("DS2TRACE | v=1 event=ready profile=43774 cadenceMs=100");
+    if (wardrobe::state.room.swim) record("SHOWER | Fragile H3 full scene");
     if (combined) record(wardrobe::state.view.enabled?"VIEW | native menu support enabled":"VIEW | terminal preview disabled");
     if (wardrobe::state.view.enabled) {
         record(viewport.clean?"VIEW | separate 2D pass enabled":"VIEW | stock 2D pass");
         record(wardrobe::state.terminal.back.enabled?"TERMINAL | return enabled":"TERMINAL | manual return");
         record(wardrobe::state.terminal.enabled?"TERMINAL | native row enabled":"TERMINAL | entry disabled");
-        record(viewport.closeup?"CAMERA | native wheel zoom enabled":"CAMERA | digital magnification fallback");
+        record(viewport.closeup?"CAMERA | continuous native FOV and pan enabled":"CAMERA | digital magnification fallback");
         record(viewport.drag?"VIEW | native drag enabled":"VIEW | original camera controls");
     }
     if (useGraph) {

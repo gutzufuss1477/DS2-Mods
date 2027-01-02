@@ -9,9 +9,10 @@ constexpr Bits test7Jacket=bit(28);
 bool validOld(Bits b) {
     return !(b&~(gear|oldParts)) && (!(b&pod) || (b&pod)==pod) && !((b&bagL) && (b&(hips|bagR)));
 }
-int serialize(char (&buf)[256],const Looks& s,int version=8,const char* build=PORTER_PROFILE_BUILD) {
-    char storyLine[72]{};
-    if (version==8) sprintf_s(storyLine,"Fragile=%016llX\r\nBuild=%s\r\n",s.fragile,build);
+int serialize(char (&buf)[256],const Looks& s,int version=12,const char* build=PORTER_PROFILE_BUILD) {
+    char storyLine[104]{};
+    if (version>=9) sprintf_s(storyLine,"Fragile=%016llX\r\nSoldier=%016llX\r\nBuild=%s\r\n",s.fragile,s.soldier,build);
+    else if (version==8) sprintf_s(storyLine,"Fragile=%016llX\r\nBuild=%s\r\n",s.fragile,build);
     else if (version==7) sprintf_s(storyLine,"Fragile=%016llX\r\n",s.fragile);
     return sprintf_s(buf,"[PorterEditor%d]\r\nCharacter=%s\r\nPorter=%016llX\r\nBandit=%016llX\r\n"
                      "PorterExperimental=%u\r\nBanditExperimental=%u\r\nOriginal=%u\r\n%s",
@@ -56,7 +57,15 @@ bool load(const wchar_t* path,Looks& out,bool legacy,bool startup=false) {
         const bool test10=strncmp(buf,"[PorterEditor4]",15)==0;
         const bool seven=strncmp(buf,"[PorterEditor7]",15)==0;
         const bool eight=strncmp(buf,"[PorterEditor8]",15)==0;
-        if (eight) {
+        const bool twelve=strncmp(buf,"[PorterEditor12]",16)==0;
+        const bool eleven=twelve || strncmp(buf,"[PorterEditor11]",16)==0;
+        const bool ten=eleven || strncmp(buf,"[PorterEditor10]",16)==0;
+        const bool nine=ten || strncmp(buf,"[PorterEditor9]",15)==0;
+        if (nine) {
+            const auto row=strstr(buf,"\r\nSoldier=");
+            if (!row || sscanf_s(row,"\r\nSoldier=%16llX",&snap.soldier)!=1) return false;
+        }
+        if (eight || nine) {
             const auto row=strstr(buf,"\r\nBuild=");
             if (!row || sscanf_s(row,"\r\nBuild=%23[0-9.]",build,24u)!=1) return false;
         }
@@ -70,14 +79,14 @@ bool load(const wchar_t* path,Looks& out,bool legacy,bool startup=false) {
                          "PorterExperimental=%1u\r\nBanditExperimental=%1u\r\nBanditBase=%1u\r\nOriginal=%1u",
                          who,8u,&snap.porter,&snap.bandit,&pe,&be,&oldType,&original)!=7 ||
                          oldType<1 || oldType>4) return false;
-        } else if (sscanf_s(buf,"[PorterEditor%*[5678]]\r\nCharacter=%7[A-Za-z]\r\nPorter=%16llX\r\nBandit=%16llX\r\n"
+        } else if (sscanf_s(buf,"[PorterEditor%*2[0123456789]]\r\nCharacter=%7[A-Za-z]\r\nPorter=%16llX\r\nBandit=%16llX\r\n"
                          "PorterExperimental=%1u\r\nBanditExperimental=%1u\r\nOriginal=%1u",
                          who,8u,&snap.porter,&snap.bandit,&pe,&be,&original)!=6) return false;
-        if (seven || eight) {
+        if (seven || eight || nine) {
             const auto row=strstr(buf,"\r\nFragile=");
             if (!row || sscanf_s(row,"\r\nFragile=%16llX",&snap.fragile)!=1) return false;
         }
-        snap.figure=(seven || eight) && !strcmp(who,"Fragile")?Figure::fragile:!strcmp(who,"Sam")?Figure::sam:!strcmp(who,"Bandit")?Figure::bandit:Figure::porter;
+        snap.figure=nine && !strcmp(who,"Soldier")?Figure::soldier:(seven || eight || nine) && !strcmp(who,"Fragile")?Figure::fragile:!strcmp(who,"Sam")?Figure::sam:!strcmp(who,"Bandit")?Figure::bandit:Figure::porter;
         if (pe>1 || be>1 || original>(snap.sam()?0u:test10 && snap.isBandit()?4u:1u)) return false;
         snap.porterExperimental=pe!=0;snap.banditExperimental=be!=0;snap.preset=original!=0;
         if (test9) {
@@ -91,7 +100,7 @@ bool load(const wchar_t* path,Looks& out,bool legacy,bool startup=false) {
             // The old toggle implicitly changed the bags on a hooded character.
             if (snap.bandit&armor::leftBag)
                 snap.bandit=(snap.bandit&~armor::pouches)|((snap.bandit&armor::hoodSet)?armor::offsetPouches:armor::pouches);
-        } else size=serialize(expected,snap,eight?8:seven?7:test11?5:6,build);
+        } else size=serialize(expected,snap,twelve?12:eleven?11:ten?10:nine?9:eight?8:seven?7:test11?5:6,build);
         if (test9 || test10 || test11) {
             if (snap.bandit&armor::details) return false;
             // Preserve the previous fixed kit on dressed profiles. G stays stripped.
@@ -102,11 +111,24 @@ bool load(const wchar_t* path,Looks& out,bool legacy,bool startup=false) {
         }
         if ((test9 || test10) && (snap.bandit&armor::thighPlates)) snap.bandit|=armor::hipPlates;
     }
+    // Validate old records against their own schema, before accepting new
+    // combinations. Keep the exact serialized-byte check for every version.
+    const bool hasHeadSchema=strncmp(buf,"[PorterEditor12]",16)==0;
+    if (!hasHeadSchema && (snap.porter&npcHead)) return false;
+    const bool hasCoatSchema=hasHeadSchema || strncmp(buf,"[PorterEditor11]",16)==0;
+    if (!hasCoatSchema && (snap.porter&raincoat)) return false;
+    const bool oldSchema=!hasCoatSchema && strncmp(buf,"[PorterEditor10]",16)!=0;
+    if (oldSchema) {
+        const auto head=snap.porter&headwear;
+        if ((snap.porter&porterV10) || (snap.bandit&roomDetails) || (head&(head-1)) ||
+            ((snap.bandit&armor::helmet) && ((snap.bandit&autoHood) ||
+             (!snap.banditExperimental && (snap.bandit&armor::hoodSet))))) return false;
+    }
     if (!valid(snap) || size!=static_cast<int>(n) || memcmp(expected,buf,n)) return false;
     // A clean install or different release starts on vanilla Sam. Import
     // the custom outfits verbatim. Only an explicit save opts into resuming
     // a character on subsequent launches of this release.
-    if (startup && strcmp(build,PORTER_PROFILE_BUILD)) {
+    if (startup && (!hasHeadSchema || strcmp(build,PORTER_PROFILE_BUILD))) {
         snap.figure=Figure::sam;snap.preset=false;
     }
     out=snap;return true;
@@ -116,16 +138,17 @@ bool valid(const Looks& s) {
     const auto b=s.porter;
     return faceIndex(b)<6 && faceIndex(s.bandit)<6 &&
            (!(b&autoHood) || (b&hood)) &&
-           (!(s.bandit&autoHood) || ((s.bandit&armor::hoodSet) && !(s.bandit&armor::helmet))) &&
-           (s.sam() || s.isBandit() || s.isFragile() || s.figure==Figure::porter) &&
+           (!(s.bandit&autoHood) || (s.bandit&armor::hoodSet)) &&
+           (s.sam() || s.isBandit() || s.isSoldier() || s.isFragile() || s.figure==Figure::porter) &&
+           (s.soldier&gear)==gear && infantry::valid(s.soldier&~gear) &&
            !(s.sam() && s.preset) && (s.fragile&gear)==gear && !(s.fragile&~story::allowed) &&
            (!(s.fragile&story::altSkin) || (s.fragile&story::bareHands)) &&
            !((s.bandit&armor::leftBag) && (s.bandit&armor::leftGrenades)) &&
            !((s.bandit&armor::rightBag) && (s.bandit&armor::rightExtra)) &&
            !((s.bandit&armor::hoodSet) && (s.bandit&armor::collar)) &&
-           (s.banditExperimental || !(s.bandit&armor::hoodSet) || !(s.bandit&armor::helmet)) &&
-           !(b&~all) && validOld(b&(gear|oldParts)) && (!(b&extended) || (b&rack)) &&
-           !((b&headwear)&((b&headwear)-1)) && !((b&vestLarge) && (b&vestSmall)) &&
+           !(b&~all) && (b&(scanner|npcHead))!=(scanner|npcHead) && validOld(b&(gear|oldParts)) && (!(b&extended) || (b&rack)) &&
+           (!(b&pouchMode) || ((b&hips) && (b&pouchMode)!=pouchMode)) &&
+           (b&waistMode)!=waistMode && !((b&hood) && (b&foldedHood)) && !((b&vestLarge) && (b&vestSmall)) &&
            (!(b&vestBags) || (b&vestRig)) && (!(b&vestRig) || !(b&(bagL|bagR))) &&
            !(s.bandit&~armor::allowed) && validOld(s.bandit&gear) &&
            (!(s.bandit&extended) || (s.bandit&rack));
@@ -166,25 +189,27 @@ void Session::action(int key) {
     if (key=='G') b=baseOutfit(draft.figure,b);
     if (key=='P') {
         if ((b&armor::plates)==armor::plates) b&=~armor::plates;
-        else {
-            b|=armor::plates;
-            if ((!draft.experimental() || (b&autoHood)) && (b&armor::hoodSet)) b&=~(armor::hoodSet|autoHood);
-        }
+        else b|=armor::plates;
     }
 }
 void Session::change(int delta) {
     if (current<0 || current>=count()) return;
     const auto e=entry(current);
+    if (draft.figure==Figure::porter && e.mask==clips && (draft.visual()&raincoat)) return;
     if (e.field==Field::tape && !(draft.visual()&(armor::plates&~armor::helmet))) return;
     auto cycle=[&](int value){return (value+(delta<0?2:1))%3;};
     if (e.field==Field::character) {
-        const int total=state.combined?4:3;
+        const int total=state.combined?5:3;
         const auto target=static_cast<Figure>((static_cast<int>(draft.figure)+(delta<0?total-1:1))%total);
         selectFigure(target);
         return;
     }
     draft.customize();
     auto& b=draft.currentLook();
+    if (draft.isSoldier()) {
+        b=infantry::change(b,e.mask,delta);
+        return;
+    }
     if (draft.isFragile()) {
         b=story::wearable(b);
         if (e.mask==story::relaxed) {
@@ -207,15 +232,31 @@ void Session::change(int delta) {
     case Field::experimental:
         if (draft.isBandit()) {
             draft.banditExperimental=!draft.banditExperimental;
-            if (!draft.experimental() && (b&armor::helmet) && (b&armor::hoodSet))
-                b&=~(armor::hoodSet|autoHood);
         }
         else draft.porterExperimental=!draft.porterExperimental;
         break;
     case Field::head: {
-        constexpr Bits choices[]={0,hood,hood|autoHood,foldedHood,porterHat,headset};
-        const int i=b&autoHood?2:b&hood?1:b&foldedHood?3:b&porterHat?4:b&headset?5:0;
-        b=(b&~(headwear|autoHood))|choices[(i+(delta<0?5:1))%6];
+        constexpr Bits choices[]={0,hood,hood|autoHood,foldedHood};
+        const int i=b&autoHood?2:b&hood?1:b&foldedHood?3:0;
+        b=(b&~(hood|foldedHood|autoHood))|choices[(i+(delta<0?3:1))%4];
+        break;
+    }
+    case Field::hipBags: {
+        constexpr Bits choices[]={0,hips,hips|innerOnly,hips|outerOnly};
+        const int i=b&innerOnly?2:b&outerOnly?3:b&hips?1:0;
+        b=(b&~(hips|pouchMode))|choices[(i+(delta<0?3:1))%4];
+        if (b&hips) b&=~bagL;
+        break;
+    }
+    case Field::waist: {
+        const int next=cycle(b&waistOn?1:b&waistOff?2:0);
+        b=(b&~waistMode)|(next==1?waistOn:next==2?waistOff:0);
+        break;
+    }
+    case Field::shoulders: {
+        const int next=cycle(equipment::pinned(b)?(b&shoulder?1:2):0);
+        b=(b&~(shoulder|manualShoulders))|(next?manualShoulders:0)|
+            ((next==1 || (!next && (b&arms)))?shoulder:0);
         break;
     }
     case Field::leftLeg:case Field::rightLeg:case Field::vestCenter: {
@@ -233,13 +274,17 @@ void Session::change(int delta) {
     case Field::cargo: {
         const int position=(b&arms)?((b&legs)?3:1):((b&legs)?2:0);
         const int next=(position+(delta<0?3:1))%4;
+        if (!draft.isBandit()) {
+            if (equipment::pinned(b)) b|=manualShoulders;
+            else b=(b&~shoulder)|((next&1)?shoulder:0);
+        }
         b=(b&~(arms|legs)) | ((next&1)?arms:0u) | ((next&2)?legs:0u);
         break;
     }
     case Field::bag: {
-        const int i=cycle((b&bagL)?1:(b&bagR)?2:0);
+        const int i=(b&raincoat)?((b&bagR)?0:2):cycle((b&bagL)?1:(b&bagR)?2:0);
         b&=~(bagL|bagR);
-        if (i==1) b=(b&~hips)|bagL;
+        if (i==1) b=(b&~(hips|pouchMode))|bagL;
         if (i==2) b|=bagR;
         if (i) b&=~(vestRig|vestBags);
         break;
@@ -253,13 +298,21 @@ void Session::change(int delta) {
         break;
     }
     case Field::switchPart:
+        if (draft.figure==Figure::porter && e.mask==scanner) {
+            const int next=state.scan.enabled?cycle(b&scanner?2:b&npcHead?1:0):((b&scanner)?0:2);
+            b=(b&~(scanner|npcHead))|(next==2?scanner:next==1?npcHead:0);
+            break;
+        }
+        if (draft.isBandit() && e.mask==armor::rig) {
+            b=(b&armor::rig)?b&~armor::rig:b|armor::rig;
+            break;
+        }
         if (draft.isBandit() && e.mask==armor::hoodSet) {
             const int next=cycle(b&autoHood?2:b&armor::hoodSet?1:0);
             b&=~(armor::hoodSet|autoHood);
             if (next) {
                 b=(b&~armor::collar)|armor::hoodSet;
                 if (next==2) b|=autoHood;
-                if (next==2 || !draft.experimental()) b&=~armor::helmet;
             }
             break;
         }
@@ -271,10 +324,9 @@ void Session::change(int delta) {
             b|=armor::front;
         else b^=e.mask;
         if (draft.isBandit() && (b&e.mask)) {
-            if (e.mask==armor::collar || (e.mask==armor::helmet && (!draft.experimental() || (b&autoHood)))) b&=~(armor::hoodSet|autoHood);
+            if (e.mask==armor::collar) b&=~(armor::hoodSet|autoHood);
             if (e.mask==armor::front && !draft.experimental()) b|=armor::thighPlates;
         }
-        if (!draft.isBandit() && e.mask==hips && (b&hips)) b&=~bagL;
         if (!draft.isBandit() && e.mask==vestRig && !(b&vestRig)) b&=~vestBags;
         break;
     }
@@ -286,9 +338,42 @@ void Session::change(int delta) {
 const wchar_t* Session::label(int i) const {
     if (i<0 || i>=count()) return L"";
     const auto e=entry(i);const auto b=draft.visual();
+    if (draft.isBandit() && !draft.experimental() && e.mask==armor::helmet &&
+        !draft.preset && (draft.bandit&armor::helmet) && !(b&armor::helmet)) return L"Bei Kapuze aus";
+    if (draft.figure==Figure::porter) {
+        if (e.mask==scanner && state.scan.enabled && (b&npcHead)) return L"Porter (Test)";
+        if (e.mask==raincoat) return b&raincoat?L"Regenmantel":L"Original";
+        if (b&raincoat) {
+            if (e.mask==clips) return L"Nur mit Jacke";
+            if (e.field==Field::bag && (draft.porter&bagL)) return L"Links pausiert";
+        }
+    }
+    if (e.mask==splitEyes) return b&splitEyes?L"Zwei Öffnungen":L"Original";
+    if (e.mask==roomDetails) return b&roomDetails?L"Mit Zubehör":L"Grundanzug";
+    if ((draft.isBandit() && e.mask==armor::helmet && (b&armor::helmet) && (b&autoHood)) ||
+        (draft.figure==Figure::porter && e.mask==headset && (b&headset) && (b&hood)))
+        return b&autoHood?L"Nur trocken":L"Bei Kapuze aus";
     if (draft.isBandit() && e.mask==armor::hoodSet && (b&autoHood)) return L"Automatisch";
     if (draft.isBandit() && e.mask==armor::respirator)
         return b&armor::respirator?L"Filtermaske":L"Stoffmaske";
+    if (draft.isSoldier()) {
+        if (!i) return L"Soldat";
+        static constexpr const wchar_t* uniforms[]={L"Original",L"1 / 12",L"2 / 12",L"3 / 12",L"4 / 12",
+            L"5 / 12",L"6 / 12",L"7 / 12",L"8 / 12",L"9 / 12",L"10 / 12",L"11 / 12",L"12 / 12",L"Individuell"};
+        if (!e.mask) return uniforms[infantry::variant(b)];
+        const auto n=infantry::get(b,e.mask);
+        static constexpr const wchar_t* hats[]={L"Helm",L"Kappe",L"Strickmütze"};
+        static constexpr const wchar_t* coats[]={L"1 / 6",L"2 / 6",L"3 / 6",L"4 / 6",L"5 / 6",L"6 / 6"};
+        static constexpr const wchar_t* pants[]={L"1 / 4",L"2 / 4",L"3 / 4",L"4 / 4"};
+        static constexpr const wchar_t* vests[]={L"Keine Weste",L"1 / 3",L"2 / 3",L"3 / 3"};
+        static constexpr const wchar_t* kits[]={L"Gurtzeug",L"Gurtzeug",L"Rucksack"};
+        if (e.mask==infantry::head) return hats[n];
+        if (e.mask==infantry::jacket) return coats[n];
+        if (e.mask==infantry::trousers) return pants[n];
+        if (e.mask==infantry::vest) return vests[n];
+        if (e.mask==infantry::back) return kits[n];
+        return n?L"Sichtbar":L"Ausgeblendet";
+    }
     if (draft.isFragile()) {
         if (i==0) return L"Fragile";
         if (e.mask==story::wetHair) return b&e.mask?L"Nasses Kurzhaar":L"Kurzhaar";
@@ -303,7 +388,10 @@ const wchar_t* Session::label(int i) const {
         return pairs[idx<6?idx:0];
     }
     case Field::character: return draft.sam()?L"Sam":draft.isBandit()?L"Bandit":L"Maskierter Porter";
-    case Field::head: return b&autoHood?L"Kapuze · Auto":b&foldedHood?L"Kapuze unten":b&hood?L"Kapuze oben":b&porterHat?L"Schirmmütze":b&headset?L"Headset":L"Ausgeblendet";
+    case Field::head: return b&autoHood?L"Kapuze · Auto":b&foldedHood?L"Kapuze unten":b&hood?L"Kapuze oben":L"Ausgeblendet";
+    case Field::hipBags: return b&innerOnly?L"Nur innen":b&outerOnly?L"Nur außen":b&hips?L"Beide":L"Ausgeblendet";
+    case Field::waist: return b&waistOn?L"Sichtbar":b&waistOff?L"Ausgeblendet":L"Mit Taschen";
+    case Field::shoulders: return !equipment::pinned(b)?L"Mit Armhaltern":b&shoulder?L"Sichtbar":L"Ausgeblendet";
     case Field::leftLeg: return b&armor::leftGrenades?L"4 Granaten":b&armor::leftBag?L"Doppeltasche":L"Ausgeblendet";
     case Field::rightLeg: return b&armor::rightExtra?L"Mit Zusatztasche":b&armor::rightBag?L"Doppeltasche":L"Ausgeblendet";
     case Field::vestCenter: return b&vestLarge?L"Groß":b&vestSmall?L"Klein":L"Ausgeblendet";

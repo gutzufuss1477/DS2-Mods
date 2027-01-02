@@ -1,4 +1,5 @@
 #include "editor.h"
+#include "steam_image.h"
 #include <bcrypt.h>
 #include <cstring>
 #include <cwchar>
@@ -9,9 +10,11 @@
 namespace wardrobe {
 extern "C" { BYTE* sceneArtReturn=nullptr; BYTE* suitReturn=nullptr; BYTE* equalReturn=nullptr; BYTE* refreshReturn=nullptr; }
 namespace {
-constexpr DWORD imageSize = 0x0B292000;
+using steam_image::functionAt;
+using steam_image::dataAt;
 constexpr DWORD stamp = 0x6A3DAE46;
 bool readable(const BYTE* image, DWORD offset, size_t length) {
+    if (!image || !steam_image::image.contains(offset,length)) return false;
     MEMORY_BASIC_INFORMATION m{};
     const auto p = image + offset;
     constexpr DWORD readableModes = PAGE_EXECUTE_READ | PAGE_EXECUTE_READWRITE |
@@ -27,16 +30,73 @@ bool supported(const BYTE* image) {
     if (dos->e_magic != IMAGE_DOS_SIGNATURE || dos->e_lfanew < 64 || dos->e_lfanew > 0xc00)
         return false;
     const auto nt = reinterpret_cast<const IMAGE_NT_HEADERS64*>(image + dos->e_lfanew);
-    return nt->Signature == IMAGE_NT_SIGNATURE &&
+    const auto first=IMAGE_FIRST_SECTION(nt);
+    if (nt->FileHeader.SizeOfOptionalHeader!=sizeof(IMAGE_OPTIONAL_HEADER64) ||
+        nt->FileHeader.NumberOfSections<3 || reinterpret_cast<const BYTE*>(first+3)>image+4096) return false;
+    auto match=[](const IMAGE_SECTION_HEADER& s,steam_image::Range expect,bool code) {
+        return s.VirtualAddress==expect.start && s.Misc.VirtualSize==expect.bytes &&
+            (s.Characteristics&IMAGE_SCN_MEM_READ) && bool(s.Characteristics&IMAGE_SCN_MEM_EXECUTE)==code;
+    };
+    return match(first[0],steam_image::text,true) && match(first[1],steam_image::constants,false) &&
+        match(first[2],steam_image::data,false) && nt->Signature == IMAGE_NT_SIGNATURE &&
         nt->FileHeader.Machine == IMAGE_FILE_MACHINE_AMD64 &&
         nt->FileHeader.TimeDateStamp == stamp &&
         nt->OptionalHeader.Magic == IMAGE_NT_OPTIONAL_HDR64_MAGIC &&
-        nt->OptionalHeader.SizeOfImage == imageSize;
+        nt->OptionalHeader.SizeOfImage == steam_image::size;
 }
 
 } // namespace
 
 namespace {
+// Validate the very same values that will be published. No independently
+// maintained list of expected offsets in the test harness.
+template<class Bind> void visitBindings(Bind bind) {
+    auto& t=state.terminal;
+    auto& v=state.view;
+    auto& p=v.viewport;
+    bind(state.room.continueSkip,functionAt(continueSkipTarget));
+    bind(t.back.rootSlot,dataAt(uiRegistry));
+    bind(t.back.cancel,functionAt(outfitCancel));
+    bind(t.child,functionAt(0x232b3d0));
+    bind(t.fill,functionAt(0x1506b00));
+    bind(t.trim,functionAt(trimList));
+    bind(t.makeString,functionAt(0xa3620));
+    bind(t.dropString,functionAt(0xa38a0));
+    bind(t.setString,functionAt(0x1489de0));
+    bind(t.empty,dataAt(0x3b34ca0));
+    bind(p.blendIn,functionAt(blendInTarget));
+    bind(p.blendOut,functionAt(blendOutTarget));
+    bind(p.draw,functionAt(drawWidget));
+    bind(p.camera,functionAt(getCamera));
+    bind(p.angles,functionAt(setAngles));
+    bind(p.cameraClass,dataAt(camTable));
+    bind(state.sceneClass,dataAt(sceneTable));
+    bind(v.equipmentClass,dataAt(equipmentTable));
+    bind(v.menuClass[0],dataAt(cargoTable));
+    bind(v.menuClass[1],dataAt(costumeTable));
+    bind(v.step[0],functionAt(cargoStep));
+    bind(v.step[1],functionAt(costumeStep));
+    bind(v.children,functionAt(childVisibility));
+    bind(sceneArtReturn,functionAt(artBinding));
+    bind(suitReturn,functionAt(bodyResume));
+    bind(equalReturn,functionAt(equalResume));
+    bind(refreshReturn,functionAt(refreshResume));
+    bind(state.accept,functionAt(confirmAction));
+    bind(state.cylinder.lookup,functionAt(findComponent));
+    bind(state.cylinder.type,dataAt(backpackType));
+    bind(state.scan.armType,dataAt(0x434d020));
+    bind(state.scan.bodyType,dataAt(0x434cec0));
+    bind(state.room.sequenceType,dataAt(sequenceComponentType));
+    bind(state.room.bindActor,functionAt(actorBindTarget));
+    bind(state.native.entity,functionAt(entitySetter));
+    bind(state.native.slot,functionAt(slotSetter));
+    bind(state.native.step,functionAt(modelStep));
+    bind(state.native.part,functionAt(setPart));
+    bind(state.native.focus,functionAt(terminalFocus));
+    bind(state.native.begin,functionAt(beginChange));
+    bind(state.native.end,functionAt(endChange));
+    bind(state.native.bind,functionAt(bindType));
+}
 struct Guard { DWORD start; BYTE data[16]; };
 constexpr Guard uiGuards[] = {
     {0x235cfd0,{0x48,0x8b,0x43,0x70,0x48,0x8b,0x34,0xf8,0x48,0x83,0xbe,0x38,0x01,0x00,0x00,0x00}},
@@ -69,6 +129,13 @@ constexpr Guard rowGuards[] = {
     {0x1516af0,{0x00,0x48,0x8b,0xcb,0xe8,0x37,0xf1,0xfe,0xff,0x88,0x83,0x8c,0x00,0x00,0x00,0x48}}
 };
 constexpr Guard closeupGuards[] = {
+    {0xf2a0e2,{0xf6,0xc2,0x2,0x74,0x63,0xc5,0xf8,0x10,0x93,0xf0,0xd,0x0,0x0,0xc5,0xe8,0xc2}},
+    {0xf2a14a,{0xf6,0xc2,0x4,0x74,0x52,0xc5,0xfa,0x10,0x8b,0x40,0xe,0x0,0x0,0xc5,0xf8,0x2e}},
+    {0xf2a937,{0x89,0xbb,0xb0,0xd,0x0,0x0,0x48,0x8b,0xbc,0x24,0x38,0x1,0x0,0x0,0x48,0x8b}},
+    {0xf1ae26,{0x83,0x88,0xb0,0xd,0x0,0x0,0x2,0xc5,0xfc,0x10,0x44,0x24,0x20,0xc5,0xfc,0x11}},
+    {0xf1ae8e,{0x83,0x88,0xb0,0xd,0x0,0x0,0x4,0xc5,0xf8,0x10,0x4c,0x24,0x40,0xc5,0xf2,0x10}},
+    {0xf1cacc,{0xc5,0xf8,0x11,0x87,0x0,0x9,0x0,0x0,0x41,0x80,0xb8,0xa0,0x0,0x0,0x0,0x0}},
+    {0xf1cb02,{0xe8,0xb9,0x2c,0xf0,0xff,0xc5,0xfa,0x11,0x87,0x14,0x9,0x0,0x0,0x80,0xbf,0x1e}},
     {0xeeba98,{0x44,0x38,0xab,0xe1,0x07,0x00,0x00,0x75,0x13,0x0f,0xb7,0x44,0x24,0x40,0x66,0x89}},
     {0xeebaa8,{0x83,0x92,0x07,0x00,0x00,0x44,0x89,0xab,0xb0,0x07,0x00,0x00,0xc5,0xfa,0x10,0x84}},
     {0xeebb30,{0x95,0x9c,0x13,0xc5,0xfa,0x11,0x44,0x24,0x20,0x41,0x0f,0xb6,0xd0,0xc5,0xf8,0x77}},
@@ -104,6 +171,8 @@ constexpr Guard viewGuards[] = {
     {0x1496ee0,{0x40,0x53,0x48,0x83,0xec,0x30,0x48,0x8b,0x91,0xb0,0x00,0x00,0x00,0x48,0x8b,0xd9}}
 };
 constexpr Guard refreshGuards[] = {
+    {0xe62090,{0x3c,0x9,0x74,0x5,0x3a,0x46,0x6c,0x75,0x39,0x84,0xc9,0x75,0x20,0xc5,0xfa,0x10}},
+    {0xe620b0,{0xca,0x58,0xc0,0xc5,0xfa,0x11,0x86,0x98,0,0,0,0xeb,0x18,0x33,0xd2,0x48}},
     {0xe62490,{0x8b,0xcb,0xff,0x15,0x50,0x4f,0xdb,0x01,0x0f,0xb6,0x56,0x6e,0x80,0xfa,0x09,0x75}},
     {0xe624a0,{0x11,0x0f,0xb6,0x56,0x70,0x80,0xfa,0x09,0x0f,0x84,0xe7,0x00,0x00,0x00,0xc6,0x46}},
     {0xe624c0,{0x86,0x80,0x00,0x00,0x00,0x48,0x85,0xc0,0x74,0x1f,0x48,0x8b,0x08,0x48,0x85,0xc9}},
@@ -185,6 +254,7 @@ bool viewSupported(BYTE* image) {
     for (auto& g:viewGuards)
         if (!readable(image,g.start,16) || std::memcmp(image+g.start,g.data,16)) return false;
     auto target=[&](DWORD slot,DWORD rva) {
+        if (!steam_image::valid(rva,true)) return false;
         auto expected=image+rva;
         return readable(image,slot,8) && std::memcmp(image+slot,&expected,8)==0;
     };
@@ -272,7 +342,10 @@ BYTE* relays(BYTE* image) {
     jump(p+192,&onParallelType);
     jump(p+224,&suitRelay);
     jump(p+256,&onConfirm);
-    if (state.terminalSwitch) jump(p+288,&equalRelay);
+    if (state.terminalSwitch) {
+        jump(p+288,&equalRelay);
+        jump(p+640,&timerRelay);
+    }
     if (state.view.enabled) {
         // Menu: R13 = equipment manager, RDI = slot index (0..18).
         constexpr BYTE capture[]{0x4d,0x89,0xe9,0x49,0xc1,0xe1,0x08,0x49,0x09,0xf9};
@@ -296,7 +369,7 @@ BYTE* relays(BYTE* image) {
     }
     DWORD old;
     if (VirtualProtect(p,4096,PAGE_EXECUTE_READ,&old) &&
-        FlushInstructionCache(GetCurrentProcess(),p,640)) return p;
+        FlushInstructionCache(GetCurrentProcess(),p,672)) return p;
     VirtualFree(p,0,MEM_RELEASE);
     return nullptr;
 }
@@ -333,9 +406,10 @@ Status install(BYTE* image, decltype(&FlushInstructionCache) flush) {
         {listFinishCall,{0x5c,0x51,0xe2,0x00,0x48,0x8b,0xce,0xe8,0x74,0x20,0x00,0x00,0x0f,0xb6,0x7d,0x67}},
         {packParentCall,{0xce,0xe8,0xfa,0x8d,0xd5,0x00,0x40,0x84,0xff,0x4c,0x8d,0x05,0x48,0xba,0xe9,0x01}},
         {actorBindCall,{0x48,0x8b,0xcb,0xe8,0xe8,0xee,0xfe,0xff,0xc5,0xf8,0x28,0xce,0x48,0x8b,0xcb,0xe8}},
-        {showerSkipCall,{0x00,0x00,0x48,0x8b,0xcf,0xe8,0x96,0xa5,0xc4,0xff,0x84,0xc0,0x0f,0x84,0x32,0x01}}
+        {showerSkipCall,{0x00,0x00,0x48,0x8b,0xcf,0xe8,0x96,0xa5,0xc4,0xff,0x84,0xc0,0x0f,0x84,0x32,0x01}},
+        {suitTimer,{0x86,0x98,0,0,0,0xc5,0xf8,0x2f,0x05,0x5f,0,0x60,0x02,0x77,0x0e,0xc5}}
     };
-    static_assert(std::size(sites)==29);
+    static_assert(std::size(sites)==30);
     auto& v=state.view;
     // An unrelated menu modification may disable the optional view. Never
     // disable a running installation if a second installation was rejected.
@@ -371,56 +445,26 @@ Status install(BYTE* image, decltype(&FlushInstructionCache) flush) {
     const bool quick=state.room.swim && state.room.quickShower && matches(sites[28],quickGuards);
     if (quick) sites[count++]=sites[28];
     if (!state.terminalSwitch) sites[15]=sites[--count];
+    else sites[count++]=sites[29];
     std::span<Edit> edits{sites,count};
     // Sam Overhaul's optional hide-spares change. Preserve it byte for byte.
     if (readable(image,startOf(edits[1]),16) &&
         !std::memcmp(image+startOf(edits[1]),spareHidden.bytes,16)) edits[1].before = spareHidden;
     if (!check(image,edits,false)) return Status::conflict;
+    bool mapped=true;
+    visitBindings([&](auto&,steam_image::Target target) {
+        if (!readable(image,target.offset,8)) mapped=false;
+    });
+    if (!mapped) return Status::conflict;
+
     state.room.quickShower=quick;
-    state.room.continueSkip=reinterpret_cast<RoomSkin::ContinueSkip>(image+continueSkipTarget);
     v.enabled=useView;
-    auto& terminal=state.terminal;
-    terminal.enabled=row;
-    terminal.back.enabled=back;
-    terminal.back.rootSlot=image+uiRegistry;
-    terminal.back.cancel=reinterpret_cast<OutfitExit::Cancel>(image+outfitCancel);
-    terminal.child=reinterpret_cast<Terminal::Child>(image+0x232b3d0);
-    terminal.fill=reinterpret_cast<Terminal::Fill>(image+0x1506b00);
-    terminal.trim=reinterpret_cast<Terminal::Trim>(image+trimList);
-    terminal.makeString=reinterpret_cast<Terminal::MakeString>(image+0xa3620);
-    terminal.dropString=reinterpret_cast<Terminal::DropString>(image+0xa38a0);
-    terminal.setString=reinterpret_cast<Terminal::SetString>(image+0x1489de0);
-    terminal.empty=reinterpret_cast<const char*>(image+0x3b34ca0);
+    state.terminal.enabled=row;
+    state.terminal.back.enabled=back;
     viewport.clean=isolate;viewport.drag=drag;viewport.closeup=closeup;
-    viewport.blendIn=reinterpret_cast<Viewport::BlendIn>(image+blendInTarget);
-    viewport.blendOut=reinterpret_cast<Viewport::BlendOut>(image+blendOutTarget);
-    viewport.draw=reinterpret_cast<Viewport::Draw>(image+drawWidget);
-    viewport.camera=reinterpret_cast<Viewport::GetCamera>(image+getCamera);
-    viewport.angles=reinterpret_cast<Viewport::SetAngles>(image+setAngles);
-    viewport.cameraClass=reinterpret_cast<uintptr_t>(image+camTable);
-    // Publish original targets before changing any call. All callbacks remain
-    // transparent until the matching graph and editor state are ready.
-    state.sceneClass=reinterpret_cast<uintptr_t>(image+sceneTable);
-    v.equipmentClass=reinterpret_cast<uintptr_t>(image+equipmentTable);
-    v.menuClass[0]=reinterpret_cast<uintptr_t>(image+cargoTable);
-    v.menuClass[1]=reinterpret_cast<uintptr_t>(image+costumeTable);
-    v.step[0]=reinterpret_cast<ViewTick>(image+cargoStep);
-    v.step[1]=reinterpret_cast<ViewTick>(image+costumeStep);
-    v.children=reinterpret_cast<Baggage>(image+childVisibility);
-    sceneArtReturn=image+artBinding;
-    suitReturn=image+bodyResume;
-    equalReturn=image+equalResume;
-    refreshReturn=image+refreshResume;
-    state.accept=reinterpret_cast<AcceptAction>(image+confirmAction);
-    state.cylinder.lookup=reinterpret_cast<CylinderView::Lookup>(image+findComponent);
-    state.cylinder.type=image+backpackType;
-    state.room.sequenceType=image+sequenceComponentType;
-    state.room.bindActor=reinterpret_cast<RoomSkin::ActorBind>(image+actorBindTarget);
-    state.native={reinterpret_cast<Visibility>(image+entitySetter),
-        reinterpret_cast<Baggage>(image+slotSetter),reinterpret_cast<NativeStep>(image+modelStep),
-        reinterpret_cast<SetPart>(image+setPart),reinterpret_cast<Focus>(image+terminalFocus),
-        reinterpret_cast<BeginChange>(image+beginChange),reinterpret_cast<NativeStep>(image+endChange),
-        reinterpret_cast<BindType>(image+bindType)};
+    visitBindings([&]<typename T>(T& dst,steam_image::Target target) {
+        dst=reinterpret_cast<T>(image+target.offset);
+    });
     BYTE* relay = relays(image);
     if (!relay) return Status::failed;
     for (auto& e : edits) {
@@ -430,9 +474,14 @@ Status install(BYTE* image, decltype(&FlushInstructionCache) flush) {
             e.call==mainTypeCall ? 160 : e.call==parallelTypeCall ? 192 :
             e.call==bodyJump ? 224 : e.call==confirmJump ? 256 : e.call==suitEqual ? 288 :
             e.call==sceneEntityCall ? 320 : e.call==sceneCargoCall ? 352 : e.call==sceneArtCall ? 384 :
-            e.call==widgetCall ? 416 : e.call==camCall ? 448 : e.call==blendInCall ? 480 : e.call==blendOutCall ? 512 : e.call==listFinishCall ? 544 : e.call==actorBindCall ? 576 : e.call==showerSkipCall ? 608 : 32));
+            e.call==widgetCall ? 416 : e.call==camCall ? 448 : e.call==blendInCall ? 480 : e.call==blendOutCall ? 512 : e.call==listFinishCall ? 544 : e.call==actorBindCall ? 576 : e.call==showerSkipCall ? 608 : e.call==suitTimer ? 640 : 32));
         const auto delta = static_cast<int32_t>(dest-reinterpret_cast<intptr_t>(image+e.call+5));
         e.after = e.before;
+        if (e.call==suitTimer) {
+            // Replace exactly one 8-byte comparison, leaving both branches intact.
+            e.after.bytes[5]=0xe8;
+            e.after.bytes[10]=e.after.bytes[11]=e.after.bytes[12]=0x90;
+        }
         BYTE value[4]{};
         std::memcpy(value,&delta,sizeof(value));
         for (DWORD n=0;n<4;n++) {
